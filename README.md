@@ -8,7 +8,7 @@ A simple 2D pixel-art pet game for kids, played on iPhone: brush your teeth to e
 2. **Gift.** Each finished session earns a gift box. Opening it gives 2–3 kinds of food (1–3 of each) and one wearable or location you don't own yet. Rarer items show up less often. Once everything is collected, gifts are all food.
 3. **Feed.** Open the food drawer and drag a food onto the pet. It poops about 2 seconds later.
 4. **Clean.** Tap a poop to clean it. A poop left for 30 minutes makes the pet **angry**, and an angry pet refuses food until it's cleaned up.
-5. **Dress.** Open the dress drawer and drag an item onto the pet (drag places into the scene). Tap an item marked ON to take it off. Hats, shirts, pants, gear (sunglasses, katana…) and places (the background). Locked items show as "?".
+5. **Dress.** Open the dress drawer and drag an item onto the pet (drag places into the scene). Tap an item marked ON to take it off. Hats, shirts, pants, gear (sunglasses, katana…) and places (the background). The drawer shows what you own and a collected count per tab.
 
 All timings and gift sizes live in `BrushWatch/Data/Rules.swift`.
 
