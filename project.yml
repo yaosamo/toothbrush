@@ -2,7 +2,7 @@ name: BrushWatch
 options:
   bundleIdPrefix: com.michael
   deploymentTarget:
-    iOS: "18.0"
+    iOS: "17.0"
 targets:
   BrushWatch:
     type: application
@@ -16,7 +16,28 @@ targets:
         SWIFT_VERSION: "5.0"
         TARGETED_DEVICE_FAMILY: "1"
         GENERATE_INFOPLIST_FILE: YES
-        INFOPLIST_KEY_NSBluetoothAlwaysUsageDescription: "BrushWatch uses Bluetooth to notice when the toothbrush is turned on."
+        INFOPLIST_KEY_CFBundleDisplayName: BrushWatch
         INFOPLIST_KEY_UILaunchScreen_Generation: YES
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: YES
         INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+  BrushWatchTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [BrushWatchTests]
+    dependencies:
+      - target: BrushWatch
+    settings:
+      base:
+        DEVELOPMENT_TEAM: 6J57A4298A
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_VERSION: "5.0"
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  BrushWatch:
+    build:
+      targets:
+        BrushWatch: all
+    run:
+      config: Debug
+    test:
+      targets: [BrushWatchTests]

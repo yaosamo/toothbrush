@@ -1,0 +1,51 @@
+import Foundation
+
+/// Everything that is saved. Plain data, no logic: `GameStore` owns the rules.
+/// New fields need a default value so older save files still decode.
+struct GameState: Codable, Equatable {
+    var brushCount = 0
+    /// When each completed brushing session ended.
+    var brushLog: [Date] = []
+    /// Gifts earned by brushing but not opened yet.
+    var pendingGifts = 0
+
+    /// Food inventory: item ID → how many.
+    var food: [String: Int] = [:]
+    /// Unlocked wearables and locations.
+    var unlocked: Set<String> = []
+    /// What the pet wears: slot (`ItemCategory.rawValue`) → item ID.
+    var equipped: [String: String] = [:]
+
+    /// Meals being digested: the time each one comes out as poop.
+    var digesting: [Date] = []
+    var poops: [Poop] = []
+    var lastFedAt: Date?
+    var mealsEaten = 0
+    var poopsCleaned = 0
+
+    init() {}
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let d = GameState()
+        brushCount = try c.decodeIfPresent(Int.self, forKey: .brushCount) ?? d.brushCount
+        brushLog = try c.decodeIfPresent([Date].self, forKey: .brushLog) ?? d.brushLog
+        pendingGifts = try c.decodeIfPresent(Int.self, forKey: .pendingGifts) ?? d.pendingGifts
+        food = try c.decodeIfPresent([String: Int].self, forKey: .food) ?? d.food
+        unlocked = try c.decodeIfPresent(Set<String>.self, forKey: .unlocked) ?? d.unlocked
+        equipped = try c.decodeIfPresent([String: String].self, forKey: .equipped) ?? d.equipped
+        digesting = try c.decodeIfPresent([Date].self, forKey: .digesting) ?? d.digesting
+        poops = try c.decodeIfPresent([Poop].self, forKey: .poops) ?? d.poops
+        lastFedAt = try c.decodeIfPresent(Date.self, forKey: .lastFedAt)
+        mealsEaten = try c.decodeIfPresent(Int.self, forKey: .mealsEaten) ?? d.mealsEaten
+        poopsCleaned = try c.decodeIfPresent(Int.self, forKey: .poopsCleaned) ?? d.poopsCleaned
+    }
+}
+
+struct Poop: Codable, Equatable, Identifiable {
+    var id = UUID()
+    var droppedAt: Date
+    /// Position in the scene, 0...1 on both axes.
+    var x: Double
+    var y: Double
+}

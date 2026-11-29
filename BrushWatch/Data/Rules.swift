@@ -1,0 +1,42 @@
+import Foundation
+
+/// Every tunable number in the game in one place.
+struct Rules {
+    /// One full brushing session.
+    var brushDuration: TimeInterval = 120
+
+    /// How long after eating the pet poops.
+    var digestDelay: TimeInterval = 10 * 60
+    /// A poop left this long makes the pet angry.
+    var angerDelay: TimeInterval = 30 * 60
+    /// Meals the pet can digest at once before it's "full" and refuses food.
+    var maxDigesting = 3
+    /// Fed within this window (and no mess) → happy.
+    var happyWindow: TimeInterval = 6 * 60 * 60
+
+    /// Different foods per gift, and how many of each.
+    var giftFoodKinds = 2...3
+    var giftFoodQuantity = 1...3
+    /// Wearables or locations per gift (only ones the player doesn't have yet).
+    var giftGearCount = 1
+
+    /// What a brand new player starts with.
+    var starterFood: [String: Int] = ["food_apple": 2, "food_carrot": 1]
+    var starterUnlocked: [String] = ["loc_meadow"]
+    var starterEquipped: [ItemCategory: String] = [.location: "loc_meadow"]
+
+    static let standard = Rules()
+
+    /// Short timers for testing on a device. Launch with `-fast`.
+    static let fast: Rules = {
+        var r = Rules()
+        r.brushDuration = 12
+        r.digestDelay = 5
+        r.angerDelay = 20
+        return r
+    }()
+
+    static var current: Rules {
+        ProcessInfo.processInfo.arguments.contains("-fast") ? .fast : .standard
+    }
+}

@@ -1,0 +1,235 @@
+import Foundation
+import Testing
+@testable import BrushWatch
+
+/// A controllable clock.
+final class Clock {
+    var now = Date(timeIntervalSince1970: 1_000_000)
+    func advance(_ s: TimeInterval) { now += s }
+}
+
+@MainActor
+struct GameStoreTests {
+    let clock = Clock()
+
+    func makeStore(rules: Rules = .standard, persistence: Persistence? = nil, catalog: Catalog = .bundled) -> GameStore {
+        GameStore(catalog: catalog, rules: rules, persistence: persistence, seed: 42, now: { [clock] in clock.now })
+    }
+
+    // MARK: Catalog
+
+    @Test func bundledCatalogIsValid() {
+        let c = Catalog.bundled
+        #expect(c.items(in: .food).count >= 200)
+        for slot in ItemCategory.slots { #expect(!c.items(in: slot).isEmpty, "no \(slot)") }
+        #expect(Set(c.items.map(\.id)).count == c.items.count, "duplicate IDs")
+        let r = Rules.standard
+        for id in Array(r.starterFood.keys) + r.starterUnlocked { #expect(c[id] != nil, "starter \(id) missing") }
+    }
+
+    // MARK: New game
+
+    @Test func newGameHasStarterKit() {
+        let s = makeStore()
+        #expect(s.state.brushCount == 0)
+        #expect(s.state.food["food_apple"] == 2)
+        #expect(s.equipped(.location)?.id == "loc_meadow")
+        #expect(s.mood == .okay)
+    }
+
+    // MARK: Brushing & gifts
+
+    @Test func brushingCountsAndEarnsGift() {
+        let s = makeStore()
+        s.completeBrushing()
+        s.completeBrushing()
+        #expect(s.state.brushCount == 2)
+        #expect(s.state.brushLog.count == 2)
+        #expect(s.state.pendingGifts == 2)
+    }
+
+    @Test func openingGiftAddsFoodAndOneNewGear() throws {
+        let s = makeStore()
+        #expect(s.openGift() == nil)
+        s.completeBrushing()
+        let foodBefore = s.state.food.values.reduce(0, +)
+        let rewards = try #require(s.openGift())
+        #expect(s.state.pendingGifts == 0)
+
+        let gear = rewards.filter { $0.item.category != .food }
+        let food = rewards.filter { $0.item.category == .food }
+        #expect(gear.count == 1)
+        #expect((2...3).contains(food.count))
+        #expect(s.isUnlocked(gear[0].item))
+        #expect(s.state.food.values.reduce(0, +) == foodBefore + food.map(\.quantity).reduce(0, +))
+    }
+
+    @Test func giftsNeverRepeatOwnedGearAndFallBackToFood() {
+        let s = makeStore()
+        let gearCount = ItemCategory.slots.flatMap(s.catalog.items(in:)).count
+        var seen = Set(s.state.unlocked)
+        for _ in 0..<(gearCount + 5) {
+            s.debugGiveGift()
+            for r in s.openGift()! where r.item.category != .food {
+                #expect(!seen.contains(r.item.id), "repeat \(r.item.id)")
+                seen.insert(r.item.id)
+            }
+        }
+        #expect(seen.count == gearCount)
+        // Everything owned: gifts are all food, one extra kind.
+        s.debugGiveGift()
+        let last = s.openGift()!
+        #expect(last.allSatisfy { $0.item.category == .food })
+        #expect((3...4).contains(last.count))
+    }
+
+    @Test func rarityWeightsFavorCommon() {
+        var rng = SplitMix64(seed: 7)
+        let items = Catalog.bundled.items(in: .food)
+        var counts: [Rarity: Int] = [:]
+        for _ in 0..<5000 { counts[RewardEngine.weightedPick(items, rng: &rng)!.rarity, default: 0] += 1 }
+        #expect(counts[.common, default: 0] > counts[.rare, default: 0])
+        #expect(counts[.rare, default: 0] > counts[.legendary, default: 0])
+    }
+
+    // MARK: Feeding → poop → anger
+
+    @Test func feedingUsesFoodAndPoopsLater() {
+        let s = makeStore()
+        #expect(s.feed("food_apple") == .ate)
+        #expect(s.state.food["food_apple"] == 1)
+        #expect(s.mood == .happy)
+        #expect(s.state.poops.isEmpty)
+
+        clock.advance(s.rules.digestDelay - 1); s.tick()
+        #expect(s.state.poops.isEmpty)
+        clock.advance(1); s.tick()
+        #expect(s.state.poops.count == 1)
+        #expect(s.state.digesting.isEmpty)
+        #expect(s.mood == .uneasy)
+    }
+
+    @Test func runningOutRemovesFood() {
+        let s = makeStore()
+        s.feed("food_carrot")
+        #expect(s.state.food["food_carrot"] == nil)
+        #expect(s.feed("food_carrot") == .none)
+        #expect(s.feed("food_does_not_exist") == .none)
+    }
+
+    @Test func petGetsFull() {
+        var rules = Rules.standard
+        rules.starterFood = ["food_apple": 10]
+        let s = makeStore(rules: rules)
+        for _ in 0..<rules.maxDigesting { #expect(s.feed("food_apple") == .ate) }
+        #expect(s.feed("food_apple") == .full)
+        #expect(s.state.food["food_apple"] == 10 - rules.maxDigesting)
+    }
+
+    @Test func uncleanedPoopMakesPetAngryAndRefuseFood() {
+        let s = makeStore()
+        s.feed("food_apple")
+        clock.advance(s.rules.digestDelay); s.tick()
+        clock.advance(s.rules.angerDelay - 1)
+        #expect(s.mood == .uneasy)
+        clock.advance(1)
+        #expect(s.mood == .angry)
+        #expect(s.feed("food_apple") == .angry)
+        #expect(s.state.food["food_apple"] == 1)
+
+        s.clean(s.state.poops[0].id)
+        #expect(s.state.poops.isEmpty)
+        #expect(s.state.poopsCleaned == 1)
+        #expect(s.mood != .angry)
+        #expect(s.feed("food_apple") == .ate)
+    }
+
+    @Test func angerCountsFromDropNotFromAppOpen() {
+        // App closed through digestion and anger: on next launch the poop is already old.
+        let s = makeStore()
+        s.feed("food_apple")
+        clock.advance(s.rules.digestDelay + s.rules.angerDelay)
+        s.tick()
+        #expect(s.mood == .angry)
+    }
+
+    // MARK: Wardrobe
+
+    @Test func equipOnlyUnlockedAndToggleOff() throws {
+        let s = makeStore()
+        let hat = try #require(s.catalog.items(in: .headgear).first)
+        s.toggle(hat)
+        #expect(s.equipped(.headgear) == nil, "locked item equipped")
+
+        s.debugGiveGift()
+        while !s.isUnlocked(hat) { s.debugGiveGift(); _ = s.openGift() }
+        s.toggle(hat)
+        #expect(s.equipped(.headgear) == hat)
+        s.toggle(hat)
+        #expect(s.equipped(.headgear) == nil)
+    }
+
+    @Test func locationCannotBeRemoved() throws {
+        let s = makeStore()
+        let meadow = try #require(s.catalog["loc_meadow"])
+        s.toggle(meadow)
+        #expect(s.equipped(.location) == meadow)
+    }
+
+    // MARK: Persistence
+
+    @Test func stateSurvivesRelaunch() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("bw-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let p = Persistence(url: url)
+
+        let a = makeStore(persistence: p)
+        a.completeBrushing()
+        _ = a.openGift()
+        a.feed("food_apple")
+        let saved = a.state
+
+        let b = makeStore(persistence: p)
+        #expect(b.state == saved)
+    }
+
+    @Test func oldSaveFilesWithMissingFieldsStillLoad() throws {
+        let json = #"{"brushCount": 5, "food": {"food_apple": 1}}"#
+        let s = try JSONDecoder().decode(GameState.self, from: Data(json.utf8))
+        #expect(s.brushCount == 5)
+        #expect(s.poops.isEmpty)
+        #expect(s.pendingGifts == 0)
+    }
+
+    @Test func corruptSaveStartsFresh() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("bw-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: url); try? FileManager.default.removeItem(at: url.appendingPathExtension("corrupt")) }
+        try Data("not json".utf8).write(to: url)
+        let s = makeStore(persistence: Persistence(url: url))
+        #expect(s.state.brushCount == 0)
+        #expect(FileManager.default.fileExists(atPath: url.appendingPathExtension("corrupt").path))
+    }
+}
+
+struct BrushingPlanTests {
+    let plan = BrushingPlan(duration: 120)
+
+    @Test func walksQuadrantsAndSurfacesInOrder() {
+        #expect(plan.step(at: 0) == .init(quadrant: .upperRight, surface: .outside))
+        #expect(plan.step(at: 10) == .init(quadrant: .upperRight, surface: .inside))
+        #expect(plan.step(at: 29.9) == .init(quadrant: .upperRight, surface: .chewing))
+        #expect(plan.step(at: 30) == .init(quadrant: .upperLeft, surface: .outside))
+        #expect(plan.step(at: 60)?.quadrant == .lowerLeft)
+        #expect(plan.step(at: 119.9) == .init(quadrant: .lowerRight, surface: .chewing))
+        #expect(plan.step(at: 120) == nil)
+        #expect(plan.step(at: -1) == nil)
+    }
+
+    @Test func tracksDoneQuadrants() {
+        #expect(!plan.isDone(.upperRight, at: 29))
+        #expect(plan.isDone(.upperRight, at: 30))
+        #expect(!plan.isDone(.upperLeft, at: 30))
+        #expect(BrushingPlan.Quadrant.allCases.allSatisfy { plan.isDone($0, at: 120) })
+        #expect(plan.progress(at: 60) == 0.5)
+    }
+}
