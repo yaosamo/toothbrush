@@ -76,7 +76,7 @@ final class GameStore {
             let due = s.digesting.filter { $0 <= t }
             s.digesting.removeAll { $0 <= t }
             for date in due {
-                s.poops.append(Poop(droppedAt: date, x: .random(in: 0.12...0.88, using: &rng), y: .random(in: 0.78...0.94, using: &rng)))
+                s.poops.append(Poop(droppedAt: date, x: .random(in: 0.12...0.88, using: &rng), y: .random(in: 0.8...0.94, using: &rng)))
             }
         }
     }
@@ -164,6 +164,12 @@ final class GameStore {
     }
 
     func isUnlocked(_ item: Item) -> Bool { state.unlocked.contains(item.id) }
+
+    /// Wears an unlocked item (replacing whatever was in that slot).
+    func equip(_ item: Item) {
+        guard item.category != .food, isUnlocked(item) else { return }
+        mutate { $0.equipped[item.category.rawValue] = item.id }
+    }
 
     /// Wears an unlocked item, or takes it off if it's already on. The location slot can't be emptied.
     func toggle(_ item: Item) {

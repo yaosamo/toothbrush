@@ -6,9 +6,9 @@ A simple 2D pixel-art pet game for kids, played on iPhone: brush your teeth to e
 
 1. **Brush teeth.** A guided 2-minute session. The mouth map lights up the quadrant to brush (top right → top left → bottom left → bottom right, 30 s each), and each quadrant goes outside → inside → chewing tops. A haptic buzz marks each change. The brush counter goes up when you finish.
 2. **Gift.** Each finished session earns a gift box. Opening it gives 2–3 kinds of food (1–3 of each) and one wearable or location you don't own yet. Rarer items show up less often. Once everything is collected, gifts are all food.
-3. **Feed.** Tap a food in the pantry. Ten minutes later the pet poops. It can digest 3 meals at once, then it's full.
+3. **Feed.** Open the food drawer and drag a food onto the pet. It poops about 2 seconds later.
 4. **Clean.** Tap a poop to clean it. A poop left for 30 minutes makes the pet **angry**, and an angry pet refuses food until it's cleaned up.
-5. **Dress.** Hats, shirts, pants, gear (sunglasses, katana…) and places (the background). Locked items show as "?".
+5. **Dress.** Open the dress drawer and drag an item onto the pet (drag places into the scene). Tap an item marked ON to take it off. Hats, shirts, pants, gear (sunglasses, katana…) and places (the background). Locked items show as "?".
 
 All timings and gift sizes live in `BrushWatch/Data/Rules.swift`.
 
@@ -39,7 +39,7 @@ xcodegen generate
 open BrushWatch.xcodeproj     # pick your iPhone, ⌘R
 ```
 
-- Launch argument `-fast` sets brushing to 12 s, digestion to 5 s and anger to 20 s.
+- Launch argument `-fast` sets brushing to 12 s, digestion to 1 s and anger to 20 s.
 - Debug builds have a 🐞 menu to finish brushing, add a gift, drop or age a poop, or reset the game.
 - Tests: `xcodebuild test -scheme BrushWatch -destination 'platform=iOS Simulator,name=iPhone 16'`
 

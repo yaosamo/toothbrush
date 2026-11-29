@@ -169,6 +169,18 @@ struct GameStoreTests {
         #expect(s.equipped(.headgear) == nil)
     }
 
+    @Test func equipReplacesSlotAndIgnoresLocked() throws {
+        let s = makeStore()
+        let hats = s.catalog.items(in: .headgear)
+        s.equip(hats[0])
+        #expect(s.equipped(.headgear) == nil)
+        while !(s.isUnlocked(hats[0]) && s.isUnlocked(hats[1])) { s.debugGiveGift(); _ = s.openGift() }
+        s.equip(hats[0]); s.equip(hats[0])
+        #expect(s.equipped(.headgear) == hats[0], "equip must not toggle off")
+        s.equip(hats[1])
+        #expect(s.equipped(.headgear) == hats[1])
+    }
+
     @Test func locationCannotBeRemoved() throws {
         let s = makeStore()
         let meadow = try #require(s.catalog["loc_meadow"])

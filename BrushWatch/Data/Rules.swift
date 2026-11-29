@@ -5,8 +5,8 @@ struct Rules {
     /// One full brushing session.
     var brushDuration: TimeInterval = 120
 
-    /// How long after eating the pet poops.
-    var digestDelay: TimeInterval = 10 * 60
+    /// How long after eating the pet poops (a short beat so you see it eat first).
+    var digestDelay: TimeInterval = 2
     /// A poop left this long makes the pet angry.
     var angerDelay: TimeInterval = 30 * 60
     /// Meals the pet can digest at once before it's "full" and refuses food.
@@ -31,7 +31,7 @@ struct Rules {
     static let fast: Rules = {
         var r = Rules()
         r.brushDuration = 12
-        r.digestDelay = 5
+        r.digestDelay = 1
         r.angerDelay = 20
         return r
     }()
