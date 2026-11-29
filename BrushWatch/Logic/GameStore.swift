@@ -223,6 +223,12 @@ final class GameStore {
         mutate { $0.equipped[item.category.rawValue] = item.id }
     }
 
+    /// Takes off whatever is in a slot. The location can't be emptied.
+    func unequip(_ slot: ItemCategory) {
+        guard slot != .location, ItemCategory.slots.contains(slot) else { return }
+        mutate { $0.equipped[slot.rawValue] = nil }
+    }
+
     /// Wears an unlocked item, or takes it off if it's already on. The location slot can't be emptied.
     func toggle(_ item: Item) {
         guard ItemCategory.slots.contains(item.category), isUnlocked(item) else { return }
@@ -244,5 +250,15 @@ final class GameStore {
     func debugUnlockAll(_ category: ItemCategory) {
         mutate { s in for i in catalog.items(in: category) { s.unlocked.insert(i.id) } }
     }
+    /// In-memory game with plenty of everything, for UI tests (`-uiTesting`). Nothing is saved.
+    static func forUITests() -> GameStore {
+        let store = GameStore(rules: .standard, persistence: nil, seed: 1)
+        store.mutate { s in
+            for c in ItemCategory.unlockables { for i in store.catalog.items(in: c) { s.unlocked.insert(i.id) } }
+            for i in store.catalog.items(in: .food).prefix(40) { s.food[i.id] = 3 }
+        }
+        return store
+    }
+
     func reset() { mutate { $0 = GameStore.newGame(rules) } }
 }

@@ -14,6 +14,10 @@ A simple 2D pixel-art pet game for kids, played on iPhone: brush your teeth to e
 
 All timings and gift sizes live in `BrushWatch/Data/Rules.swift`.
 
+## Drawers
+
+Feed, Dress, Tricks and Places open a tray at the bottom. It scrolls sideways (two rows). **Pull an item up** to lift it out and drag it; sideways movement scrolls instead. Drop food, clothes or tricks on the pet (it grows a little when you're over it); anywhere else, the item flies back. Clothes on the pet can be **dragged off** to remove them (hat, gear, shirt or pants), or tapped in the drawer where they're marked ON. With a drawer open the pet steps back so the tray never covers it.
+
 ## Code
 
 | Path | What |
@@ -49,6 +53,7 @@ open BrushWatch.xcodeproj     # pick your iPhone, ⌘R
 
 - Launch argument `-fast` sets brushing to 12 s, digestion to 1 s and anger to 20 s.
 - Debug builds have a 🐞 menu to finish brushing, add a gift, drop or age a poop, or reset the game.
-- Tests: `xcodebuild test -scheme BrushWatch -destination 'platform=iOS Simulator,name=iPhone 16'`
+- Tests: `xcodebuild test -scheme BrushWatch -destination 'platform=iOS Simulator,name=iPhone 16'` runs the unit tests and the drawer UI tests (`BrushWatchUITests`), which drive real drags in the simulator. The app runs them with `-uiTesting`: an in-memory game with everything unlocked.
+- Drawer screenshots: add `TEST_RUNNER_SHOT_DIR=/some/dir` to that command and `testScreenshots` saves one PNG per drawer.
 
 The earlier 3D temple scene and Sonicare Bluetooth detection are in git history (`4e3d1c8`) if we want brush auto-detection back.

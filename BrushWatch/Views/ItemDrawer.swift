@@ -1,103 +1,223 @@
 import SwiftUI
 
+/// The four bottom drawers.
+enum DrawerKind: String, CaseIterable, Identifiable {
+    case feed, dress, tricks, places
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .feed: "FEED"
+        case .dress: "DRESS"
+        case .tricks: "TRICKS"
+        case .places: "PLACES"
+        }
+    }
+
+    var color: Color {
+        switch self {
+        case .feed: Color(hex: "9AF0B0")
+        case .dress: Color(hex: "C8B8FF")
+        case .tricks: Color(hex: "9AD8F2")
+        case .places: Color(hex: "F5D88A")
+        }
+    }
+
+    /// One-line instruction next to the title.
+    var hint: String {
+        switch self {
+        case .feed: "Drag food up to me"
+        case .dress: "Drag on · drag off me to remove"
+        case .tricks: "Tap a trick"
+        case .places: "Tap a place"
+        }
+    }
+}
+
 struct DrawerEntry: Identifiable {
     var id: String { item.id }
     let item: Item
-    /// Small label in the corner, e.g. "x3" or "ON".
+    /// Small label in the corner, e.g. "x3", "ON" or "HERE".
     var badge: String?
     var highlighted = false
 }
 
-/// A bottom drawer of items to drag into the scene. Paged instead of scrolling so dragging an item
-/// never fights a scroll gesture. Drag positions are reported in the "home" coordinate space.
+/// A bottom tray of items. Scrolls sideways; pulling an item *up* lifts it out to drag it onto the pet.
+/// Positions are reported in the home coordinate space.
 struct ItemDrawer: View {
-    let title: String
+    let kind: DrawerKind
     var tabs: [ItemCategory] = []
     @Binding var tab: ItemCategory
     let entries: [DrawerEntry]
-    var emptyText: String
-    var footer: String?
+    let emptyText: String
+    var counter: String?
+    /// The item currently lifted out of this drawer (its tile dims, and the tray stops scrolling).
+    var liftedID: String?
     let onClose: () -> Void
     let onTap: (Item) -> Void
-    let onDrag: (Item, CGPoint) -> Void
-    let onDrop: (Item, CGPoint) -> Void
+    let onDrag: (Item, _ at: CGPoint, _ from: CGPoint) -> Void
+    let onDrop: (Item, _ at: CGPoint, _ from: CGPoint) -> Void
+    let onCancel: (Item) -> Void
 
-    @State private var page = 0
-    private let columns = 5, rows = 2
-    private var perPage: Int { columns * rows }
-    private var pageCount: Int { max(1, Int(ceil(Double(entries.count) / Double(perPage)))) }
+    static let tile = CGSize(width: 78, height: 92)
 
     var body: some View {
-        VStack(spacing: 10) {
-            HStack {
-                Text(title).font(.pixel(18))
-                if let footer { Text(footer).font(.pixel(12)).opacity(0.7) }
-                Spacer()
-                Button(action: onClose) { Image(systemName: "xmark").font(.pixel(16)).padding(8).pixelPanel() }
-                    .buttonStyle(.plain)
-            }
-
-            if !tabs.isEmpty {
-                HStack(spacing: 6) {
-                    ForEach(tabs) { t in
-                        Button { tab = t } label: {
-                            Text(t.title).font(.pixel(11)).lineLimit(1).minimumScaleFactor(0.7)
-                                .frame(maxWidth: .infinity).padding(.vertical, 6)
-                                .pixelPanel(t == tab ? .accent : .paper)
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-
-            if entries.isEmpty {
-                Text(emptyText).font(.pixel(14)).multilineTextAlignment(.center)
-                    .frame(maxWidth: .infinity, minHeight: 150)
-            } else {
-                HStack(spacing: 6) {
-                    pageButton("chevron.left", enabled: page > 0) { page -= 1 }
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 6), count: columns), spacing: 8) {
-                        ForEach(entries.dropFirst(page * perPage).prefix(perPage)) { cell($0) }
-                        // Keep the grid height steady on a short last page.
-                        ForEach(0..<max(0, perPage - pageSlice.count), id: \.self) { _ in Color.clear.frame(height: 66) }
-                    }
-                    pageButton("chevron.right", enabled: page < pageCount - 1) { page += 1 }
-                }
-            }
+        VStack(spacing: 12) {
+            header
+            if !tabs.isEmpty { tabBar }
+            content
+                .frame(height: Self.tile.height * 2 + 10 + 4)
         }
-        .padding(12)
-        .pixelPanel()
-        .onChange(of: tab) { page = 0 }
-        .onChange(of: entries.count) { page = min(page, pageCount - 1) }
+        .padding(.top, 14)
+        .padding(.bottom, 10)
+        .frame(maxWidth: .infinity)
+        .background(alignment: .top) {
+            // Extends under the home indicator; a colored lip along the top edge.
+            ZStack(alignment: .top) {
+                Color.paper
+                Rectangle().fill(kind.color).frame(height: 8)
+                Rectangle().fill(Color.ink).frame(height: 3)
+            }
+            .ignoresSafeArea(edges: .bottom)
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("drawer.\(kind.rawValue)")
     }
 
-    private var pageSlice: ArraySlice<DrawerEntry> { entries.dropFirst(page * perPage).prefix(perPage) }
-
-    private func pageButton(_ icon: String, enabled: Bool, action: @escaping () -> Void) -> some View {
-        Button(action: action) { Image(systemName: icon).font(.pixel(16)).frame(width: 22, height: 66) }
+    private var header: some View {
+        HStack(alignment: .center, spacing: 8) {
+            Text(kind.title).font(.pixel(22))
+            if let counter { Text(counter).font(.pixel(13)).opacity(0.6) }
+            Spacer(minLength: 4)
+            Text(kind.hint).font(.pixel(11)).opacity(0.6).lineLimit(1).minimumScaleFactor(0.7)
+            Button(action: onClose) {
+                Image(systemName: "xmark").font(.system(size: 14, weight: .black))
+                    .frame(width: 34, height: 34).pixelPanel()
+            }
             .buttonStyle(.plain)
-            .opacity(enabled ? 1 : 0.2)
-            .disabled(!enabled)
+            .accessibilityIdentifier("drawer.close")
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
     }
 
-    private func cell(_ e: DrawerEntry) -> some View {
-        VStack(spacing: 2) {
-            ItemIcon(item: e.item, size: 38)
-            Text(e.item.name).font(.pixel(8)).lineLimit(1).minimumScaleFactor(0.5)
+    private var tabBar: some View {
+        HStack(spacing: 8) {
+            ForEach(tabs) { t in
+                Button { withAnimation(.easeInOut(duration: 0.2)) { tab = t } } label: {
+                    Text(t.title).font(.pixel(13)).lineLimit(1).minimumScaleFactor(0.7)
+                        .frame(maxWidth: .infinity).padding(.vertical, 7)
+                        .pixelPanel(t == tab ? kind.color : .paper)
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("tab.\(t.rawValue)")
+            }
         }
-        .frame(maxWidth: .infinity, minHeight: 66)
-        .background(e.highlighted ? Color.accent : e.item.rarity == .common ? Color.white.opacity(0.6) : e.item.rarity.color.opacity(0.45))
-        .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
+        .padding(.horizontal, 16)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if entries.isEmpty {
+            Text(emptyText).font(.pixel(15)).multilineTextAlignment(.center).opacity(0.7)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .id(tab)
+                .transition(.opacity)
+        } else {
+            ScrollView(.horizontal, showsIndicators: false) {
+                LazyHGrid(rows: [GridItem(.fixed(Self.tile.height), spacing: 10),
+                                 GridItem(.fixed(Self.tile.height))], spacing: 12) {
+                    ForEach(entries) { e in
+                        DrawerTile(entry: e, tint: kind.color, lifted: e.id == liftedID,
+                                   onTap: { onTap(e.item) },
+                                   onDrag: { onDrag(e.item, $0, $1) },
+                                   onDrop: { onDrop(e.item, $0, $1) },
+                                   onCancel: { onCancel(e.item) })
+                    }
+                }
+                // Room for the tiles' offset shadows and corner badges.
+                .padding(.leading, 16).padding(.trailing, 20).padding(.top, 6).padding(.bottom, 4)
+            }
+            .scrollDisabled(liftedID != nil)
+            .accessibilityIdentifier("drawer.scroll")
+            .id(tab)
+            .transition(.opacity)
+        }
+    }
+}
+
+/// One item in a drawer. Tap it, scroll past it sideways, or pull it up to drag it out.
+struct DrawerTile: View {
+    let entry: DrawerEntry
+    let tint: Color
+    let lifted: Bool
+    let onTap: () -> Void
+    let onDrag: (_ at: CGPoint, _ from: CGPoint) -> Void
+    let onDrop: (_ at: CGPoint, _ from: CGPoint) -> Void
+    let onCancel: () -> Void
+
+    private enum Intent { case undecided, drag, scroll }
+    @State private var intent = Intent.undecided
+    @GestureState private var touching = false
+
+    var body: some View {
+        let item = entry.item
+        VStack(spacing: 4) {
+            ItemIcon(item: item, size: 48)
+            Text(item.name).font(.pixel(11)).lineLimit(1).minimumScaleFactor(0.55)
+                .padding(.horizontal, 4)
+        }
+        .frame(width: ItemDrawer.tile.width, height: ItemDrawer.tile.height)
+        .background(entry.highlighted ? tint : Color.white.opacity(0.85))
+        .overlay(alignment: .bottom) {
+            if item.rarity != .common { Rectangle().fill(item.rarity.color).frame(height: 5) }
+        }
+        .overlay(Rectangle().stroke(Color.ink, lineWidth: 2.5))
+        .background(Rectangle().fill(Color.ink).offset(x: 3, y: 3))
         .overlay(alignment: .topTrailing) {
-            if let b = e.badge { Text(b).font(.pixel(9)).padding(.horizontal, 3).background(Color.ink).foregroundStyle(.white) }
+            if let b = entry.badge {
+                Text(b).font(.pixel(11)).foregroundStyle(.white)
+                    .padding(.horizontal, 4).padding(.vertical, 1)
+                    .background(Color.ink)
+                    .offset(x: 4, y: -5)
+            }
         }
+        .opacity(lifted ? 0.3 : 1)
+        .scaleEffect(touching && intent != .scroll ? 0.94 : 1)
+        .animation(.spring(duration: 0.2), value: touching)
         .contentShape(Rectangle())
-        .onTapGesture { onTap(e.item) }
-        .gesture(
-            DragGesture(minimumDistance: 4, coordinateSpace: .named(HomeView.space))
-                .onChanged { onDrag(e.item, $0.location) }
-                .onEnded { onDrop(e.item, $0.location) }
+        .onTapGesture(perform: onTap)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 6, coordinateSpace: .named(HomeView.space))
+                .updating($touching) { _, state, _ in state = true }
+                .onChanged { v in
+                    switch intent {
+                    case .undecided:
+                        let dx = v.translation.width, dy = v.translation.height
+                        // Mostly upward = lift the item out; anything else = let the tray scroll.
+                        if dy < -6, abs(dy) > abs(dx) * 0.8 {
+                            intent = .drag
+                            onDrag(v.location, v.startLocation)
+                        } else if abs(dx) > 6 || dy > 6 {
+                            intent = .scroll
+                        }
+                    case .drag:
+                        onDrag(v.location, v.startLocation)
+                    case .scroll:
+                        break
+                    }
+                }
+                .onEnded { v in
+                    if intent == .drag { onDrop(v.location, v.startLocation) }
+                    intent = .undecided
+                }
         )
+        // If the system cancels the touch mid-drag, onEnded never fires: send the item home.
+        .onChange(of: touching) { _, now in
+            if !now, intent == .drag { intent = .undecided; onCancel() }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("tile.\(item.id)")
     }
 }
 

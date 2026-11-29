@@ -1,28 +1,30 @@
 import SwiftUI
 import UIKit
 
-/// The pet's room. The pet stands in the middle; poops, the dropped gift, effects and the dragged item
-/// are drawn in one layer positioned in the "home" coordinate space around the pet's frame.
-/// Feed, Dress and Tricks open bottom drawers; items are dragged onto the pet.
+/// The pet's room. The pet stands on the floor of the location background; poops, the dropped gift,
+/// effects and the dragged item are drawn in layers positioned in the "home" coordinate space.
+/// Feed, Dress, Tricks and Places open bottom drawers; items are dragged onto (and off) the pet.
 struct HomeView: View {
     static let space = "home"
+
+    /// Where the pet's feet stand, as a fraction of the full screen height. Background images are
+    /// composed with their wall/floor line at `floorLine` (see README), so the pet stands on the floor.
+    /// With a drawer open the pet steps back a little so the tray never covers it.
+    static let floorLine = 0.53, feetLine = 0.61, feetLineWithDrawer = 0.555
 
     @Environment(GameStore.self) private var store
     @State private var brushing = false
     @State private var rewards: [Reward]?
-    @State private var drawer: Drawer?
+    @State private var drawer: DrawerKind?
     @State private var dressTab: ItemCategory = .headgear
     @State private var speech: String?
-    @State private var dragging: (item: Item, at: CGPoint)?
+    @State private var held: Held?
     @State private var petFrame: CGRect = .zero
     @State private var drawerFrame: CGRect = .zero
     @State private var pose = PetPose()
     @State private var cheering = false
     @State private var motionTask: Task<Void, Never>?
     @State private var bursts: [Burst] = []
-    @State private var puffs: [Burst] = []
-
-    enum Drawer { case feed, dress, tricks, places }
 
     struct Burst: Identifiable {
         let id = UUID()
@@ -30,15 +32,33 @@ struct HomeView: View {
         let at: CGPoint
     }
 
-    /// Where the pet's feet stand, as a fraction of the full screen height. Background images are
-    /// composed with their wall/floor line at `floorLine` (see README), so the pet stands on the floor.
-    static let floorLine = 0.53, feetLine = 0.61
+    /// The item under the finger, from a drawer or taken off the pet.
+    struct Held: Equatable {
+        enum Source: Equatable { case drawer, pet(ItemCategory) }
+        let item: Item
+        let source: Source
+        var at: CGPoint
+        /// Where it came from, to fly back to when dropped somewhere useless.
+        let home: CGPoint
+        /// Set once released: the ghost animates to `at` with this scale, then disappears.
+        var landing: (scale: CGFloat, fade: Bool)?
+
+        static func == (a: Held, b: Held) -> Bool {
+            a.item == b.item && a.source == b.source && a.at == b.at && a.landing?.scale == b.landing?.scale
+        }
+
+        /// Drawn above the finger so the finger doesn't hide it.
+        static let lift: CGFloat = 44
+        var visual: CGPoint { landing == nil ? CGPoint(x: at.x, y: at.y - Self.lift) : at }
+    }
+
+    private let drawerAnimation = Animation.spring(response: 0.38, dampingFraction: 0.86)
 
     var body: some View {
         GeometryReader { geo in
             let insets = geo.safeAreaInsets
             let fullHeight = geo.size.height + insets.top + insets.bottom
-            let feetY = Self.feetLine * fullHeight - insets.top
+            let feetY = (drawer == nil ? Self.feetLine : Self.feetLineWithDrawer) * fullHeight - insets.top
             // Redraw every second so mood follows the clock (poops turning into anger).
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 let mood = store.mood(at: ctx.date)
@@ -47,19 +67,26 @@ struct HomeView: View {
                     pet(mood: mood, width: geo.size.width, feetY: feetY)
                     objects(mood: mood, bounds: CGRect(origin: .zero, size: geo.size))
 
-                    VStack(spacing: 12) {
-                        topBar(mood: mood)
+                    VStack(spacing: 0) {
+                        topBar(mood: mood).padding(.horizontal, 16)
                         Spacer()
-                        bottom.readFrame(in: Self.space) { drawerFrame = $0 }
+                        if drawer == nil {
+                            actions
+                                .padding(.horizontal, 16).padding(.bottom, 8)
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
+                        }
                     }
-                    .padding(.horizontal, 16).padding(.bottom, 8)
 
-                    if let dragging {
-                        ItemIcon(item: dragging.item, size: 64)
-                            .scaleEffect(overPet ? 1.25 : 1)
-                            .position(dragging.at)
-                            .allowsHitTesting(false)
+                    if let drawer {
+                        VStack(spacing: 0) {
+                            Spacer()
+                            drawerView(drawer)
+                                .readFrame(in: Self.space) { drawerFrame = $0 }
+                        }
+                        .transition(.offset(y: 460))
                     }
+
+                    if let held { ghost(held) }
 
                     if let rewards {
                         GiftOverlay(rewards: rewards) { withAnimation { self.rewards = nil } }
@@ -67,10 +94,10 @@ struct HomeView: View {
                     }
                 }
                 .coordinateSpace(name: Self.space)
+                .animation(drawerAnimation, value: drawer)
             }
         }
         .foregroundStyle(Color.ink)
-        .animation(.spring(duration: 0.3), value: drawer)
         .task {
             while !Task.isCancelled {
                 store.tick()
@@ -98,6 +125,8 @@ struct HomeView: View {
                     .clipped()
             }
             .ignoresSafeArea()
+            .id(name)
+            .transition(.opacity.animation(.easeInOut(duration: 0.35)))
         } else {
             // Placeholder for places without art yet: tinted wall and floor split at the same line.
             let tint = loc?.tint ?? Color(hex: "7CC86A")
@@ -113,16 +142,22 @@ struct HomeView: View {
                 }
             }
             .ignoresSafeArea()
+            .id(loc?.id)
+            .transition(.opacity.animation(.easeInOut(duration: 0.35)))
         }
     }
 
+    /// The held item is over the pet (and would be eaten, worn or performed if dropped).
     private var overPet: Bool {
-        guard let d = dragging, d.item.category != .location else { return false }
-        return petFrame.insetBy(dx: -24, dy: -24).contains(d.at)
+        guard let h = held, h.landing == nil, h.item.category != .location else { return false }
+        let zone = petFrame.insetBy(dx: -28, dy: -28)
+        return zone.contains(h.at) || zone.contains(h.visual)
     }
 
     private func pet(mood: PetMood, width w: CGFloat, feetY: CGFloat) -> some View {
         let petSize = min(w * 0.5, 230)
+        // A worn item being dragged off is hidden on the pet (but stays in place to keep its gesture alive).
+        var lifted: ItemCategory? { if case .pet(let s)? = held?.source { s } else { nil } }
         return ZStack {
             PetView(mood: mood,
                     headgear: store.equipped(.headgear),
@@ -130,7 +165,10 @@ struct HomeView: View {
                     bottoms: store.equipped(.bottoms),
                     accessory: store.equipped(.accessory),
                     airborne: pose.y < -8,
-                    cheering: cheering)
+                    cheering: cheering,
+                    lifted: lifted,
+                    onGrab: grab,
+                    onRelease: release)
                 .frame(width: petSize, height: petSize)
                 // Read the resting frame before any motion so things placed around the pet stay put.
                 .readFrame(in: Self.space) { petFrame = $0 }
@@ -139,12 +177,15 @@ struct HomeView: View {
                 .offset(x: pose.x, y: pose.y)
                 .animation(.spring(duration: 0.2), value: overPet)
                 .onTapGesture { run(.squash) }
+                .accessibilityElement(children: .contain)
+                .accessibilityIdentifier("pet")
                 .position(x: w / 2, y: feetY - petSize / 2)
 
             Text(speech ?? mood.line).font(.pixel(16)).multilineTextAlignment(.center)
                 .padding(10).pixelPanel()
                 .frame(maxWidth: w - 40)
                 .fixedSize()
+                .accessibilityIdentifier("speech")
                 .position(x: w / 2, y: feetY - petSize * 1.25 - 30)
         }
     }
@@ -166,10 +207,6 @@ struct HomeView: View {
                     .transition(.scale(scale: 0.2, anchor: .bottom).combined(with: .opacity))
             }
 
-            ForEach(puffs) { b in
-                EffectBurst(glyph: b.glyph).position(b.at)
-            }
-
             if store.state.pendingGifts > 0, rewards == nil {
                 DroppingGift(fallFrom: petFrame.maxY + 120, count: store.state.pendingGifts, onTap: openGift)
                     .position(x: petFrame.midX, y: petFrame.maxY - 18)
@@ -181,6 +218,16 @@ struct HomeView: View {
                 EffectBurst(glyph: b.glyph).position(b.at)
             }
         }
+    }
+
+    private func ghost(_ h: Held) -> some View {
+        ItemIcon(item: h.item, size: 64)
+            .shadow(color: .black.opacity(h.landing == nil ? 0.35 : 0), radius: 0, x: 4, y: 6)
+            .scaleEffect(h.landing?.scale ?? (overPet ? 1.25 : 1.1))
+            .opacity(h.landing?.fade == true ? 0 : 1)
+            .position(h.visual)
+            .allowsHitTesting(false)
+            .animation(.spring(duration: 0.15), value: overPet)
     }
 
     // MARK: HUD
@@ -199,62 +246,6 @@ struct HomeView: View {
         }
     }
 
-    @ViewBuilder
-    private var bottom: some View {
-        switch drawer {
-        case .feed:
-            ItemDrawer(title: "FOOD", tab: .constant(.food),
-                       entries: store.pantry.map { DrawerEntry(item: $0.item, badge: "x\($0.count)") },
-                       emptyText: "No food yet.\nBrush your teeth to earn gifts!",
-                       footer: "drag to pet",
-                       onClose: { drawer = nil },
-                       onTap: { _ in say("Drag food to me! 😋") },
-                       onDrag: { dragging = ($0, $1) },
-                       onDrop: drop)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-        case .dress:
-            let items = store.catalog.items(in: dressTab)
-            ItemDrawer(title: "DRESS", tabs: ItemCategory.wearables, tab: $dressTab,
-                       entries: items.filter(store.isUnlocked).map { item in
-                           let on = store.equipped(item.category)?.id == item.id
-                           return DrawerEntry(item: item, badge: on ? "ON" : nil, highlighted: on)
-                       },
-                       emptyText: "Nothing here yet.\nBrush to find more!",
-                       footer: "\(items.filter(store.isUnlocked).count)/\(items.count)",
-                       onClose: { drawer = nil },
-                       onTap: tapWearable,
-                       onDrag: { dragging = ($0, $1) },
-                       onDrop: drop)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-        case .tricks:
-            ItemDrawer(title: "TRICKS", tab: .constant(.action),
-                       entries: store.tricks.map { DrawerEntry(item: $0) },
-                       emptyText: "No tricks yet.\nBrush to unlock some!",
-                       footer: "\(store.tricks.count)/\(store.catalog.items(in: .action).count) · tap",
-                       onClose: { drawer = nil },
-                       onTap: perform,
-                       onDrag: { dragging = ($0, $1) },
-                       onDrop: drop)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-        case .places:
-            let places = store.catalog.items(in: .location)
-            ItemDrawer(title: "PLACES", tab: .constant(.location),
-                       entries: places.filter(store.isUnlocked).map { item in
-                           let on = store.equipped(.location)?.id == item.id
-                           return DrawerEntry(item: item, badge: on ? "HERE" : nil, highlighted: on)
-                       },
-                       emptyText: "No places yet.\nBrush to find more!",
-                       footer: "\(places.filter(store.isUnlocked).count)/\(places.count) · tap",
-                       onClose: { drawer = nil },
-                       onTap: goTo,
-                       onDrag: { dragging = ($0, $1) },
-                       onDrop: drop)
-                .transition(.move(edge: .bottom).combined(with: .opacity))
-        case nil:
-            actions.transition(.opacity)
-        }
-    }
-
     private var actions: some View {
         VStack(spacing: 14) {
             Button { brushing = true } label: {
@@ -262,24 +253,183 @@ struct HomeView: View {
             }
             .buttonStyle(PixelButtonStyle())
             HStack(spacing: 8) {
-                drawerButton("FEED", .feed, Color(hex: "9AF0B0"))
-                drawerButton("DRESS", .dress, Color(hex: "C8B8FF"))
-                drawerButton("TRICKS", .tricks, Color(hex: "9AD8F2"))
-                drawerButton("PLACES", .places, Color(hex: "F5D88A"))
+                ForEach(DrawerKind.allCases) { kind in
+                    Button { drawer = kind } label: { Text(kind.title).frame(maxWidth: .infinity) }
+                        .buttonStyle(PixelButtonStyle(fill: kind.color, compact: true))
+                        .accessibilityIdentifier("open.\(kind.rawValue)")
+                }
             }
         }
     }
 
-    private func drawerButton(_ title: String, _ d: Drawer, _ fill: Color) -> some View {
-        Button { drawer = d } label: { Text(title).frame(maxWidth: .infinity) }
-            .buttonStyle(PixelButtonStyle(fill: fill, compact: true))
+    // MARK: Drawers
+
+    private func drawerView(_ kind: DrawerKind) -> some View {
+        let liftedID: String? = held?.source == .drawer ? held?.item.id : nil
+        let close = { drawer = nil }
+        switch kind {
+        case .feed:
+            return ItemDrawer(kind: kind, tab: .constant(.food),
+                              entries: store.pantry.map { DrawerEntry(item: $0.item, badge: "x\($0.count)") },
+                              emptyText: "No food yet.\nBrush your teeth to earn gifts!",
+                              counter: "\(store.pantry.reduce(0) { $0 + $1.count }) snacks",
+                              liftedID: liftedID,
+                              onClose: close, onTap: { _ in say("Drag food up to me! 😋") },
+                              onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag)
+        case .dress:
+            let items = store.catalog.items(in: dressTab)
+            let owned = items.filter(store.isUnlocked)
+            return ItemDrawer(kind: kind, tabs: ItemCategory.wearables, tab: $dressTab,
+                              entries: owned.map { item in
+                                  let on = store.equipped(item.category)?.id == item.id
+                                  return DrawerEntry(item: item, badge: on ? "ON" : nil, highlighted: on)
+                              },
+                              emptyText: "No \(dressTab.title.lowercased()) yet.\nBrush to find more!",
+                              counter: "\(owned.count)/\(items.count)",
+                              liftedID: liftedID,
+                              onClose: close, onTap: tapWearable,
+                              onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag)
+        case .tricks:
+            return ItemDrawer(kind: kind, tab: .constant(.action),
+                              entries: store.tricks.map { DrawerEntry(item: $0) },
+                              emptyText: "No tricks yet.\nBrush to unlock some!",
+                              counter: "\(store.tricks.count)/\(store.catalog.items(in: .action).count)",
+                              liftedID: liftedID,
+                              onClose: close, onTap: perform,
+                              onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag)
+        case .places:
+            let places = store.catalog.items(in: .location)
+            // Places with real art first.
+            let owned = places.filter(store.isUnlocked).sorted { ($0.sprite != nil ? 0 : 1) < ($1.sprite != nil ? 0 : 1) }
+            return ItemDrawer(kind: kind, tab: .constant(.location),
+                              entries: owned.map { item in
+                                  let here = store.equipped(.location)?.id == item.id
+                                  return DrawerEntry(item: item, badge: here ? "HERE" : nil, highlighted: here)
+                              },
+                              emptyText: "No places yet.\nBrush to find more!",
+                              counter: "\(owned.count)/\(places.count)",
+                              liftedID: liftedID,
+                              onClose: close, onTap: goTo,
+                              onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag)
+        }
+    }
+
+    /// Tap a worn item in the drawer to take it off; tapping anything else explains dragging.
+    private func tapWearable(_ item: Item) {
+        if store.equipped(item.category)?.id == item.id {
+            takeOff(item.category)
+        } else {
+            say("Drag it up onto me!")
+        }
     }
 
     private func goTo(_ place: Item) {
         guard store.equipped(.location)?.id != place.id else { return }
-        store.equip(place)
+        withAnimation(.easeInOut(duration: 0.35)) { store.equip(place) }
         say("Ooh, \(place.name)!")
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
+    }
+
+    // MARK: Drag & drop
+
+    private func dragFromDrawer(_ item: Item, at: CGPoint, from: CGPoint) {
+        if held == nil {
+            held = Held(item: item, source: .drawer, at: at, home: from)
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        } else if held?.landing == nil {
+            held?.at = at
+        }
+    }
+
+    private func dropFromDrawer(_ item: Item, at point: CGPoint, from: CGPoint) {
+        guard held?.landing == nil else { return }
+        held?.at = point
+        let onPet = overPet
+        var used = false
+        switch item.category {
+        case .food where onPet:
+            switch store.feed(item.id) {
+            case .ate: say("Munch munch! \(item.glyph ?? "")"); run(.squash); cheer(); used = true
+            case .angry: say("Hmph! Clean up first!"); run(.shake)
+            case .full: say("I'm full!")
+            case .none: break
+            }
+        case .location where !drawerFrame.contains(point):
+            goTo(item); used = true
+        case .action where onPet:
+            perform(item); used = true
+        case .headgear, .shirt, .bottoms, .accessory:
+            if onPet {
+                store.equip(item)
+                say("Looking good! \(item.glyph ?? "")")
+                run(.bounce); used = true
+            }
+        default:
+            break
+        }
+        if used {
+            land(at: CGPoint(x: petFrame.midX, y: petFrame.midY), scale: 0.2)
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        } else {
+            flyHome()
+        }
+    }
+
+    private func cancelDrag(_ item: Item) { flyHome() }
+
+    /// Start (or continue) dragging a worn item off the pet.
+    private func grab(_ slot: ItemCategory, at: CGPoint, from: CGPoint) {
+        if held == nil {
+            guard let item = store.equipped(slot) else { return }
+            held = Held(item: item, source: .pet(slot), at: at, home: from)
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        } else if held?.landing == nil {
+            held?.at = at
+        }
+    }
+
+    /// Dropped back on the pet: keep it on. Anywhere else: it comes off.
+    private func release(_ slot: ItemCategory, at point: CGPoint, from: CGPoint) {
+        guard case .pet(slot)? = held?.source, held?.landing == nil else { return }
+        held?.at = point
+        if petFrame.insetBy(dx: -8, dy: -8).contains(point) {
+            flyHome()
+        } else {
+            takeOff(slot, animateFrom: true)
+        }
+    }
+
+    private func takeOff(_ slot: ItemCategory, animateFrom ghost: Bool = false) {
+        guard let item = store.equipped(slot) else { return }
+        store.unequip(slot)
+        say("Took off the \(item.name.lowercased())")
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        if ghost {
+            // Into the open drawer if there is one, else just poof where it was dropped.
+            if drawerFrame != .zero, drawer != nil {
+                land(at: CGPoint(x: drawerFrame.midX, y: drawerFrame.minY + 60), scale: 0.4)
+            } else {
+                land(at: held?.visual ?? .zero, scale: 0.4)
+            }
+        }
+    }
+
+    private func flyHome() {
+        guard let h = held else { return }
+        land(at: h.home, scale: 0.6)
+    }
+
+    /// Animates the ghost to a point while shrinking and fading, then removes it.
+    private func land(at point: CGPoint, scale: CGFloat) {
+        guard held != nil else { return }
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.8)) {
+            held?.at = point
+            held?.landing = (scale, true)
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(0.3))
+            held = nil
+        }
     }
 
     // MARK: Gift
@@ -293,49 +443,15 @@ struct HomeView: View {
 
     private func clean(_ p: Poop, at point: CGPoint) {
         withAnimation(.spring) { store.clean(p.id) }
-        let puff = Burst(glyph: "💨", at: point)
-        puffs.append(puff)
-        Task { try? await Task.sleep(for: .seconds(1.4)); puffs.removeAll { $0.id == puff.id } }
+        burst("💨", at: point)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         if store.state.poops.isEmpty { say("Ahh, much better!") }
     }
 
-    // MARK: Drag & drop
-
-    private func drop(_ item: Item, at point: CGPoint) {
-        let onPet = overPet
-        dragging = nil
-        switch item.category {
-        case .food:
-            guard onPet else { return }
-            switch store.feed(item.id) {
-            case .ate: say("Munch munch! \(item.glyph ?? "")"); run(.squash); cheer()
-            case .angry: say("Hmph! Clean up first!"); run(.shake)
-            case .full: say("I'm full!")
-            case .none: break
-            }
-        case .location:
-            guard !drawerFrame.contains(point) else { return }
-            store.equip(item)
-            say("Ooh, \(item.name)!")
-        case .action:
-            if onPet { perform(item) }
-        default:
-            guard onPet else { return }
-            store.equip(item)
-            say("Looking good! \(item.glyph ?? "")")
-            run(.bounce)
-        }
-        UIImpactFeedbackGenerator(style: .light).impactOccurred()
-    }
-
-    /// Tap an item that's on to take it off; tapping anything else explains dragging.
-    private func tapWearable(_ item: Item) {
-        if store.equipped(item.category)?.id == item.id, item.category != .location {
-            store.toggle(item)
-        } else {
-            say(item.category == .location ? "Drag it into the scene!" : "Drag it onto me!")
-        }
+    private func burst(_ glyph: String, at point: CGPoint) {
+        let b = Burst(glyph: glyph, at: point)
+        bursts.append(b)
+        Task { try? await Task.sleep(for: .seconds(1.4)); bursts.removeAll { $0.id == b.id } }
     }
 
     // MARK: Tricks
@@ -347,9 +463,7 @@ struct HomeView: View {
             run(PetMotion(rawValue: trick.motion ?? "") ?? .jump)
             if let fx = trick.effect, petFrame != .zero {
                 let side: CGFloat = Bool.random() ? 1 : -1
-                let b = Burst(glyph: fx, at: CGPoint(x: petFrame.midX + side * petFrame.width * 0.45, y: petFrame.midY))
-                bursts.append(b)
-                Task { try? await Task.sleep(for: .seconds(1.4)); bursts.removeAll { $0.id == b.id } }
+                burst(fx, at: CGPoint(x: petFrame.midX + side * petFrame.width * 0.45, y: petFrame.midY))
             }
             UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
         case .angry:

@@ -13,22 +13,52 @@ struct PetView: View {
     var airborne = false
     /// Brief closed-eye grin (after eating). Otherwise the eyes are always open.
     var cheering = false
+    /// A worn item that's being dragged off: drawn invisible but kept in place, so its drag gesture keeps running.
+    var lifted: ItemCategory?
+    /// Worn items can be grabbed and dragged off. Positions are in the home coordinate space.
+    var onGrab: ((ItemCategory, _ at: CGPoint, _ from: CGPoint) -> Void)?
+    var onRelease: ((ItemCategory, _ at: CGPoint, _ from: CGPoint) -> Void)?
 
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width
+            // The sprite is fitted by height: one sprite pixel, and the left edge of the drawing.
+            let px = geo.size.height / CGFloat(Panda.height)
+            let ox = (w - px * CGFloat(Panda.width)) / 2
             ZStack {
                 sprite
+                if let shirt {
+                    grabArea(.shirt, item: shirt)
+                        .frame(width: 14 * px, height: 4 * px)
+                        .position(x: ox + 11 * px, y: 19 * px)
+                }
+                if let bottoms {
+                    grabArea(.bottoms, item: bottoms)
+                        .frame(width: 14 * px, height: 4 * px)
+                        .position(x: ox + 11 * px, y: 23 * px)
+                }
                 if let headgear {
-                    ItemIcon(item: headgear, size: w * 0.42).offset(y: -w * 0.5)
+                    ItemIcon(item: headgear, size: w * 0.42)
+                        .opacity(lifted == .headgear ? 0 : 1)
+                        .grabbable(.headgear, onGrab: onGrab, onRelease: onRelease)
+                        .offset(y: -w * 0.5)
                 }
                 if let accessory {
-                    ItemIcon(item: accessory, size: w * 0.32).offset(x: w * 0.42, y: w * 0.2)
+                    ItemIcon(item: accessory, size: w * 0.32)
+                        .opacity(lifted == .accessory ? 0 : 1)
+                        .grabbable(.accessory, onGrab: onGrab, onRelease: onRelease)
+                        .offset(x: w * 0.42, y: w * 0.2)
                 }
             }
             .frame(width: w, height: geo.size.height)
         }
         .aspectRatio(1, contentMode: .fit)
+    }
+
+    /// Invisible touch area over a tinted clothing region.
+    private func grabArea(_ slot: ItemCategory, item: Item) -> some View {
+        Color.clear.contentShape(Rectangle())
+            .grabbable(slot, onGrab: onGrab, onRelease: onRelease)
     }
 
     @ViewBuilder
@@ -50,10 +80,28 @@ struct PetView: View {
     private var palette: [Character: Color] {
         var p = Panda.palette
         // Clothing regions: torso ("S") and hips/upper legs ("Q", "q") show fur unless something is worn.
+        let shirt = lifted == .shirt ? nil : shirt
+        let bottoms = lifted == .bottoms ? nil : bottoms
         p["S"] = shirt?.tint ?? Panda.palette["W"]
         p["Q"] = bottoms?.tint ?? Panda.palette["W"]
         p["q"] = bottoms?.tint ?? Panda.palette["B"]
         return p
+    }
+}
+
+private extension View {
+    /// Drag to take a worn item off the pet.
+    func grabbable(_ slot: ItemCategory,
+                   onGrab: ((ItemCategory, CGPoint, CGPoint) -> Void)?,
+                   onRelease: ((ItemCategory, CGPoint, CGPoint) -> Void)?) -> some View {
+        gesture(
+            DragGesture(minimumDistance: 6, coordinateSpace: .named(HomeView.space))
+                .onChanged { onGrab?(slot, $0.location, $0.startLocation) }
+                .onEnded { onRelease?(slot, $0.location, $0.startLocation) }
+        )
+        .accessibilityElement()
+        .accessibilityIdentifier("worn.\(slot.rawValue)")
+        .accessibilityAddTraits(.isButton)
     }
 }
 
