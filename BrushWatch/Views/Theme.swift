@@ -95,7 +95,7 @@ struct ItemIcon: View {
             if let name = item.sprite, UIImage(named: name) != nil {
                 Image(name).interpolation(.none).resizable().scaledToFit()
             } else {
-                Text(item.glyph ?? String(item.name.prefix(1)))
+                Text(item.glyph ?? item.effect ?? (item.category == .action ? "⭐" : String(item.name.prefix(1))))
                     .font(.system(size: size * 0.62))
                     .minimumScaleFactor(0.3)
             }

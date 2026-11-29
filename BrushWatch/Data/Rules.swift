@@ -7,6 +7,8 @@ struct Rules {
 
     /// How long after eating the pet poops (a short beat so you see it eat first).
     var digestDelay: TimeInterval = 2
+    /// Chance of a meal making 1, 2 or 3 piles.
+    var pileWeights: [Double] = [0.6, 0.3, 0.1]
     /// A poop left this long makes the pet angry.
     var angerDelay: TimeInterval = 30 * 60
     /// Meals the pet can digest at once before it's "full" and refuses food.
@@ -17,12 +19,12 @@ struct Rules {
     /// Different foods per gift, and how many of each.
     var giftFoodKinds = 2...3
     var giftFoodQuantity = 1...3
-    /// Wearables or locations per gift (only ones the player doesn't have yet).
+    /// Wearables, locations or tricks per gift (only ones the player doesn't have yet).
     var giftGearCount = 1
 
     /// What a brand new player starts with.
     var starterFood: [String: Int] = ["food_apple": 2, "food_carrot": 1]
-    var starterUnlocked: [String] = ["loc_meadow"]
+    var starterUnlocked: [String] = ["loc_meadow", "act_jump"]
     var starterEquipped: [ItemCategory: String] = [.location: "loc_meadow"]
 
     static let standard = Rules()

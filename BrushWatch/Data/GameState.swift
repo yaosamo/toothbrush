@@ -22,6 +22,7 @@ struct GameState: Codable, Equatable {
     var lastFedAt: Date?
     var mealsEaten = 0
     var poopsCleaned = 0
+    var tricksPerformed = 0
 
     init() {}
 
@@ -39,13 +40,28 @@ struct GameState: Codable, Equatable {
         lastFedAt = try c.decodeIfPresent(Date.self, forKey: .lastFedAt)
         mealsEaten = try c.decodeIfPresent(Int.self, forKey: .mealsEaten) ?? d.mealsEaten
         poopsCleaned = try c.decodeIfPresent(Int.self, forKey: .poopsCleaned) ?? d.poopsCleaned
+        tricksPerformed = try c.decodeIfPresent(Int.self, forKey: .tricksPerformed) ?? d.tricksPerformed
     }
 }
 
+/// One pile, placed next to the pet.
 struct Poop: Codable, Equatable, Identifiable {
     var id = UUID()
     var droppedAt: Date
-    /// Position in the scene, 0...1 on both axes.
-    var x: Double
-    var y: Double
+    /// Horizontal offset from the pet's center, in pet widths. Negative = left side.
+    var dx: Double
+    /// Height above the pet's feet, in pet heights.
+    var dy: Double
+
+    init(id: UUID = UUID(), droppedAt: Date, dx: Double, dy: Double) {
+        self.id = id; self.droppedAt = droppedAt; self.dx = dx; self.dy = dy
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decodeIfPresent(UUID.self, forKey: .id) ?? UUID()
+        droppedAt = try c.decode(Date.self, forKey: .droppedAt)
+        dx = try c.decodeIfPresent(Double.self, forKey: .dx) ?? 0.7
+        dy = try c.decodeIfPresent(Double.self, forKey: .dy) ?? 0.05
+    }
 }

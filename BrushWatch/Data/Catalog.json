@@ -1831,6 +1831,610 @@
    "rarity": "legendary",
    "glyph": "🏰",
    "color": "#8A8AA8"
+  },
+  {
+   "id": "act_jump",
+   "name": "Jump",
+   "category": "action",
+   "rarity": "common",
+   "motion": "jump"
+  },
+  {
+   "id": "act_spin",
+   "name": "Spin",
+   "category": "action",
+   "rarity": "common",
+   "motion": "spin",
+   "effect": "🌀"
+  },
+  {
+   "id": "act_wiggle",
+   "name": "Wiggle",
+   "category": "action",
+   "rarity": "common",
+   "motion": "wiggle"
+  },
+  {
+   "id": "act_squish",
+   "name": "Squish",
+   "category": "action",
+   "rarity": "common",
+   "motion": "squash"
+  },
+  {
+   "id": "act_bounce",
+   "name": "Bounce",
+   "category": "action",
+   "rarity": "common",
+   "motion": "bounce"
+  },
+  {
+   "id": "act_head_tilt",
+   "name": "Head Tilt",
+   "category": "action",
+   "rarity": "common",
+   "motion": "tilt",
+   "effect": "❓"
+  },
+  {
+   "id": "act_wave",
+   "name": "Wave",
+   "category": "action",
+   "rarity": "common",
+   "motion": "tilt",
+   "effect": "👋"
+  },
+  {
+   "id": "act_backflip",
+   "name": "Backflip",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "flip",
+   "effect": "✨"
+  },
+  {
+   "id": "act_frontflip",
+   "name": "Frontflip",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "flip",
+   "effect": "💫"
+  },
+  {
+   "id": "act_cartwheel",
+   "name": "Cartwheel",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "spin",
+   "effect": "🤸"
+  },
+  {
+   "id": "act_shake_it",
+   "name": "Shake It",
+   "category": "action",
+   "rarity": "common",
+   "motion": "shake",
+   "effect": "🎶"
+  },
+  {
+   "id": "act_float",
+   "name": "Float",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "float",
+   "effect": "✨"
+  },
+  {
+   "id": "act_zoomies",
+   "name": "Zoomies",
+   "category": "action",
+   "rarity": "common",
+   "motion": "dash",
+   "effect": "💨"
+  },
+  {
+   "id": "act_grow_big",
+   "name": "Grow Big",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "grow",
+   "effect": "⬆️"
+  },
+  {
+   "id": "act_tiny_mode",
+   "name": "Tiny Mode",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "shrink",
+   "effect": "🔍"
+  },
+  {
+   "id": "act_play_dead",
+   "name": "Play Dead",
+   "category": "action",
+   "rarity": "common",
+   "motion": "flop",
+   "effect": "💀"
+  },
+  {
+   "id": "act_roll_over",
+   "name": "Roll Over",
+   "category": "action",
+   "rarity": "common",
+   "motion": "spin",
+   "effect": "🐾"
+  },
+  {
+   "id": "act_chase_tail",
+   "name": "Chase Tail",
+   "category": "action",
+   "rarity": "common",
+   "motion": "spin",
+   "effect": "🌀"
+  },
+  {
+   "id": "act_fart",
+   "name": "Fart",
+   "category": "action",
+   "rarity": "common",
+   "motion": "squash",
+   "effect": "💨"
+  },
+  {
+   "id": "act_mega_fart",
+   "name": "Mega Fart",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "jump",
+   "effect": "💨"
+  },
+  {
+   "id": "act_silent_fart",
+   "name": "Silent Fart",
+   "category": "action",
+   "rarity": "common",
+   "motion": "tilt",
+   "effect": "🤫"
+  },
+  {
+   "id": "act_barf",
+   "name": "Barf",
+   "category": "action",
+   "rarity": "common",
+   "motion": "shake",
+   "effect": "🤮"
+  },
+  {
+   "id": "act_rainbow_barf",
+   "name": "Rainbow Barf",
+   "category": "action",
+   "rarity": "epic",
+   "motion": "shake",
+   "effect": "🌈"
+  },
+  {
+   "id": "act_burp",
+   "name": "Burp",
+   "category": "action",
+   "rarity": "common",
+   "motion": "squash",
+   "effect": "🫧"
+  },
+  {
+   "id": "act_sneeze",
+   "name": "Sneeze",
+   "category": "action",
+   "rarity": "common",
+   "motion": "shake",
+   "effect": "🤧"
+  },
+  {
+   "id": "act_hiccup",
+   "name": "Hiccup",
+   "category": "action",
+   "rarity": "common",
+   "motion": "bounce",
+   "effect": "🫧"
+  },
+  {
+   "id": "act_drool",
+   "name": "Drool",
+   "category": "action",
+   "rarity": "common",
+   "motion": "tilt",
+   "effect": "💧"
+  },
+  {
+   "id": "act_nose_pick",
+   "name": "Nose Pick",
+   "category": "action",
+   "rarity": "common",
+   "motion": "tilt",
+   "effect": "👃"
+  },
+  {
+   "id": "act_raspberry",
+   "name": "Raspberry",
+   "category": "action",
+   "rarity": "common",
+   "motion": "shake",
+   "effect": "👅"
+  },
+  {
+   "id": "act_cross_eyes",
+   "name": "Cross Eyes",
+   "category": "action",
+   "rarity": "common",
+   "motion": "tilt",
+   "effect": "😵"
+  },
+  {
+   "id": "act_belly_flop",
+   "name": "Belly Flop",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "flop",
+   "effect": "💦"
+  },
+  {
+   "id": "act_kung_fu_kick",
+   "name": "Kung Fu Kick",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "dash",
+   "effect": "💥"
+  },
+  {
+   "id": "act_karate_chop",
+   "name": "Karate Chop",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "shake",
+   "effect": "🥋"
+  },
+  {
+   "id": "act_crane_stance",
+   "name": "Crane Stance",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "float",
+   "effect": "🦢"
+  },
+  {
+   "id": "act_tiger_claw",
+   "name": "Tiger Claw",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "dash",
+   "effect": "🐯"
+  },
+  {
+   "id": "act_dragon_punch",
+   "name": "Dragon Punch",
+   "category": "action",
+   "rarity": "epic",
+   "motion": "jump",
+   "effect": "🐉"
+  },
+  {
+   "id": "act_drunken_master",
+   "name": "Drunken Master",
+   "category": "action",
+   "rarity": "epic",
+   "motion": "wiggle",
+   "effect": "🌀"
+  },
+  {
+   "id": "act_flying_kick",
+   "name": "Flying Kick",
+   "category": "action",
+   "rarity": "epic",
+   "motion": "flip",
+   "effect": "💥"
+  },
+  {
+   "id": "act_nunchuck_spin",
+   "name": "Nunchuck Spin",
+   "category": "action",
+   "rarity": "epic",
+   "motion": "spin",
+   "effect": "⚡"
+  },
+  {
+   "id": "act_ninja_vanish",
+   "name": "Ninja Vanish",
+   "category": "action",
+   "rarity": "epic",
+   "motion": "shrink",
+   "effect": "💨"
+  },
+  {
+   "id": "act_meditate",
+   "name": "Meditate",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "float",
+   "effect": "🧘"
+  },
+  {
+   "id": "act_shaolin_stance",
+   "name": "Shaolin Stance",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "squash",
+   "effect": "🥋"
+  },
+  {
+   "id": "act_iron_fist",
+   "name": "Iron Fist",
+   "category": "action",
+   "rarity": "epic",
+   "motion": "grow",
+   "effect": "👊"
+  },
+  {
+   "id": "act_moonwalk",
+   "name": "Moonwalk",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "dash",
+   "effect": "🌙"
+  },
+  {
+   "id": "act_disco",
+   "name": "Disco",
+   "category": "action",
+   "rarity": "common",
+   "motion": "wiggle",
+   "effect": "🪩"
+  },
+  {
+   "id": "act_robot",
+   "name": "Robot",
+   "category": "action",
+   "rarity": "common",
+   "motion": "shake",
+   "effect": "🤖"
+  },
+  {
+   "id": "act_floss",
+   "name": "Floss",
+   "category": "action",
+   "rarity": "common",
+   "motion": "wiggle",
+   "effect": "🕺"
+  },
+  {
+   "id": "act_breakdance",
+   "name": "Breakdance",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "spin",
+   "effect": "🎧"
+  },
+  {
+   "id": "act_ballet_twirl",
+   "name": "Ballet Twirl",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "spin",
+   "effect": "🩰"
+  },
+  {
+   "id": "act_conga",
+   "name": "Conga",
+   "category": "action",
+   "rarity": "common",
+   "motion": "bounce",
+   "effect": "🎶"
+  },
+  {
+   "id": "act_chicken_dance",
+   "name": "Chicken Dance",
+   "category": "action",
+   "rarity": "common",
+   "motion": "wiggle",
+   "effect": "🐔"
+  },
+  {
+   "id": "act_the_worm",
+   "name": "The Worm",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "squash",
+   "effect": "🐛"
+  },
+  {
+   "id": "act_hula",
+   "name": "Hula",
+   "category": "action",
+   "rarity": "common",
+   "motion": "wiggle",
+   "effect": "🌺"
+  },
+  {
+   "id": "act_tap_dance",
+   "name": "Tap Dance",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "bounce",
+   "effect": "👞"
+  },
+  {
+   "id": "act_snore",
+   "name": "Snore",
+   "category": "action",
+   "rarity": "common",
+   "motion": "float",
+   "effect": "💤"
+  },
+  {
+   "id": "act_yawn",
+   "name": "Yawn",
+   "category": "action",
+   "rarity": "common",
+   "motion": "grow",
+   "effect": "🥱"
+  },
+  {
+   "id": "act_giggle",
+   "name": "Giggle",
+   "category": "action",
+   "rarity": "common",
+   "motion": "bounce",
+   "effect": "😂"
+  },
+  {
+   "id": "act_scream",
+   "name": "Scream",
+   "category": "action",
+   "rarity": "common",
+   "motion": "grow",
+   "effect": "😱"
+  },
+  {
+   "id": "act_faint",
+   "name": "Faint",
+   "category": "action",
+   "rarity": "common",
+   "motion": "flop",
+   "effect": "😵‍💫"
+  },
+  {
+   "id": "act_sing",
+   "name": "Sing",
+   "category": "action",
+   "rarity": "common",
+   "motion": "float",
+   "effect": "🎵"
+  },
+  {
+   "id": "act_blow_kiss",
+   "name": "Blow Kiss",
+   "category": "action",
+   "rarity": "common",
+   "motion": "tilt",
+   "effect": "😘"
+  },
+  {
+   "id": "act_flex",
+   "name": "Flex",
+   "category": "action",
+   "rarity": "common",
+   "motion": "grow",
+   "effect": "💪"
+  },
+  {
+   "id": "act_salute",
+   "name": "Salute",
+   "category": "action",
+   "rarity": "common",
+   "motion": "tilt",
+   "effect": "🫡"
+  },
+  {
+   "id": "act_peekaboo",
+   "name": "Peekaboo",
+   "category": "action",
+   "rarity": "common",
+   "motion": "shrink",
+   "effect": "🙈"
+  },
+  {
+   "id": "act_sneaky_tiptoe",
+   "name": "Sneaky Tiptoe",
+   "category": "action",
+   "rarity": "common",
+   "motion": "dash",
+   "effect": "🤫"
+  },
+  {
+   "id": "act_air_guitar",
+   "name": "Air Guitar",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "wiggle",
+   "effect": "🎸"
+  },
+  {
+   "id": "act_sneeze_rocket",
+   "name": "Sneeze Rocket",
+   "category": "action",
+   "rarity": "epic",
+   "motion": "jump",
+   "effect": "🤧"
+  },
+  {
+   "id": "act_teleport",
+   "name": "Teleport",
+   "category": "action",
+   "rarity": "epic",
+   "motion": "shrink",
+   "effect": "✨"
+  },
+  {
+   "id": "act_fire_breath",
+   "name": "Fire Breath",
+   "category": "action",
+   "rarity": "epic",
+   "motion": "shake",
+   "effect": "🔥"
+  },
+  {
+   "id": "act_lightning_pose",
+   "name": "Lightning Pose",
+   "category": "action",
+   "rarity": "epic",
+   "motion": "jump",
+   "effect": "⚡"
+  },
+  {
+   "id": "act_levitate",
+   "name": "Levitate",
+   "category": "action",
+   "rarity": "epic",
+   "motion": "float",
+   "effect": "🔮"
+  },
+  {
+   "id": "act_clone_jutsu",
+   "name": "Clone Jutsu",
+   "category": "action",
+   "rarity": "epic",
+   "motion": "dash",
+   "effect": "👥"
+  },
+  {
+   "id": "act_supernova",
+   "name": "Supernova",
+   "category": "action",
+   "rarity": "legendary",
+   "motion": "grow",
+   "effect": "🌟"
+  },
+  {
+   "id": "act_black_hole",
+   "name": "Black Hole",
+   "category": "action",
+   "rarity": "legendary",
+   "motion": "shrink",
+   "effect": "🕳️"
+  },
+  {
+   "id": "act_dragon_dance",
+   "name": "Dragon Dance",
+   "category": "action",
+   "rarity": "legendary",
+   "motion": "wiggle",
+   "effect": "🐲"
+  },
+  {
+   "id": "act_thunder_fart",
+   "name": "Thunder Fart",
+   "category": "action",
+   "rarity": "legendary",
+   "motion": "jump",
+   "effect": "🌩️"
   }
  ]
 }

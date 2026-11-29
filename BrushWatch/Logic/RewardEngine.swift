@@ -15,7 +15,7 @@ enum RewardEngine {
         var gear: [Item] = []
 
         // Gear the player doesn't own yet. If they own everything, they get extra food instead.
-        var locked = ItemCategory.slots.flatMap(catalog.items(in:)).filter { !state.unlocked.contains($0.id) }
+        var locked = ItemCategory.unlockables.flatMap(catalog.items(in:)).filter { !state.unlocked.contains($0.id) }
         var extraFood = 0
         for _ in 0..<rules.giftGearCount {
             guard let pick = weightedPick(locked, rng: &rng) else { extraFood += 1; continue }

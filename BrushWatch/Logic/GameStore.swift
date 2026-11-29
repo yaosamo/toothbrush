@@ -14,6 +14,13 @@ enum PetMood: String {
     }
 }
 
+enum TrickResult: Equatable {
+    case performed
+    case locked
+    /// Sulks instead of performing until the mess is cleaned.
+    case angry
+}
+
 enum FeedResult: Equatable {
     case ate
     /// Doesn't own that food.
@@ -75,9 +82,20 @@ final class GameStore {
         mutate { s in
             let due = s.digesting.filter { $0 <= t }
             s.digesting.removeAll { $0 <= t }
-            for date in due {
-                s.poops.append(Poop(droppedAt: date, x: .random(in: 0.12...0.88, using: &rng), y: .random(in: 0.8...0.94, using: &rng)))
-            }
+            for date in due { s.poops += makePiles(at: date) }
+        }
+    }
+
+    /// 1–3 piles beside the pet: first on a random side, second on the other, third further out.
+    private func makePiles(at date: Date) -> [Poop] {
+        let roll = Double.random(in: 0..<rules.pileWeights.reduce(0, +), using: &rng)
+        var acc = 0.0
+        let count = (rules.pileWeights.firstIndex { acc += $0; return roll < acc } ?? 0) + 1
+        let firstSide: Double = Bool.random(using: &rng) ? 1 : -1
+        return (0..<count).map { i in
+            let side = i == 1 ? -firstSide : firstSide
+            let dx = side * (0.62 + (i == 2 ? 0.3 : 0) + .random(in: 0...0.1, using: &rng))
+            return Poop(droppedAt: date, dx: dx, dy: .random(in: 0...0.12, using: &rng))
         }
     }
 
@@ -147,6 +165,18 @@ final class GameStore {
         return .ate
     }
 
+    // MARK: Tricks
+
+    var tricks: [Item] { catalog.items(in: .action).filter(isUnlocked) }
+
+    @discardableResult
+    func perform(_ trickID: String) -> TrickResult {
+        guard let item = catalog[trickID], item.category == .action, isUnlocked(item) else { return .locked }
+        if mood == .angry { return .angry }
+        mutate { $0.tricksPerformed += 1 }
+        return .performed
+    }
+
     // MARK: Cleaning
 
     func clean(_ poopID: UUID) {
@@ -167,13 +197,13 @@ final class GameStore {
 
     /// Wears an unlocked item (replacing whatever was in that slot).
     func equip(_ item: Item) {
-        guard item.category != .food, isUnlocked(item) else { return }
+        guard ItemCategory.slots.contains(item.category), isUnlocked(item) else { return }
         mutate { $0.equipped[item.category.rawValue] = item.id }
     }
 
     /// Wears an unlocked item, or takes it off if it's already on. The location slot can't be emptied.
     func toggle(_ item: Item) {
-        guard item.category != .food, isUnlocked(item) else { return }
+        guard ItemCategory.slots.contains(item.category), isUnlocked(item) else { return }
         let slot = item.category.rawValue
         mutate { s in
             if s.equipped[slot] == item.id {
@@ -189,5 +219,8 @@ final class GameStore {
     func debugGiveGift() { mutate { $0.pendingGifts += 1 } }
     func debugDropPoop() { mutate { $0.digesting.append(now()) }; tick() }
     func debugAgePoops() { mutate { s in for i in s.poops.indices { s.poops[i].droppedAt -= rules.angerDelay } } }
+    func debugUnlockAll(_ category: ItemCategory) {
+        mutate { s in for i in catalog.items(in: category) { s.unlocked.insert(i.id) } }
+    }
     func reset() { mutate { $0 = GameStore.newGame(rules) } }
 }

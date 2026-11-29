@@ -1,9 +1,10 @@
 import Foundation
 
-/// Every kind of thing a gift can contain. Everything except `.food` is also an equipment slot:
+/// Every kind of thing a gift can contain. Wearables and `.location` are equipment slots:
 /// the pet wears one item per slot, and the `.location` slot is the scene background.
+/// `.action` items are tricks the pet can perform once unlocked.
 enum ItemCategory: String, Codable, CaseIterable, Identifiable {
-    case food, headgear, shirt, bottoms, accessory, location
+    case food, headgear, shirt, bottoms, accessory, location, action
 
     var id: String { rawValue }
 
@@ -15,11 +16,15 @@ enum ItemCategory: String, Codable, CaseIterable, Identifiable {
         case .bottoms: "Pants"
         case .accessory: "Gear"
         case .location: "Places"
+        case .action: "Tricks"
         }
     }
 
     /// Slots the player can equip, in wardrobe tab order.
     static let slots: [ItemCategory] = [.headgear, .shirt, .bottoms, .accessory, .location]
+
+    /// Collected once and kept forever (everything but food).
+    static let unlockables: [ItemCategory] = slots + [.action]
 }
 
 enum Rarity: String, Codable, CaseIterable, Comparable {
@@ -52,4 +57,7 @@ struct Item: Codable, Identifiable, Hashable {
     var color: String?
     /// Name of the pixel-art image in the asset catalog. Placeholder art is drawn when it's missing.
     var sprite: String?
+    /// Tricks only: how the pet moves (`PetMotion` raw value) and the emoji that pops out.
+    var motion: String?
+    var effect: String?
 }

@@ -21,6 +21,9 @@ struct GameStoreTests {
     @Test func bundledCatalogIsValid() {
         let c = Catalog.bundled
         #expect(c.items(in: .food).count >= 200)
+        let tricks = c.items(in: .action)
+        #expect(tricks.count >= 70)
+        for t in tricks { #expect(PetMotion(rawValue: t.motion ?? "") != nil, "\(t.id) has unknown motion") }
         for slot in ItemCategory.slots { #expect(!c.items(in: slot).isEmpty, "no \(slot)") }
         #expect(Set(c.items.map(\.id)).count == c.items.count, "duplicate IDs")
         let r = Rules.standard
@@ -66,7 +69,7 @@ struct GameStoreTests {
 
     @Test func giftsNeverRepeatOwnedGearAndFallBackToFood() {
         let s = makeStore()
-        let gearCount = ItemCategory.slots.flatMap(s.catalog.items(in:)).count
+        let gearCount = ItemCategory.unlockables.flatMap(s.catalog.items(in:)).count
         var seen = Set(s.state.unlocked)
         for _ in 0..<(gearCount + 5) {
             s.debugGiveGift()
@@ -104,9 +107,66 @@ struct GameStoreTests {
         clock.advance(s.rules.digestDelay - 1); s.tick()
         #expect(s.state.poops.isEmpty)
         clock.advance(1); s.tick()
-        #expect(s.state.poops.count == 1)
+        #expect((1...3).contains(s.state.poops.count))
         #expect(s.state.digesting.isEmpty)
         #expect(s.mood == .uneasy)
+    }
+
+    @Test func mealsMakeOneToThreePilesBesideThePet() {
+        var rules = Rules.standard
+        rules.starterFood = ["food_apple": 200]
+        rules.maxDigesting = 1000
+        let s = makeStore(rules: rules)
+        var counts: Set<Int> = []
+        for _ in 0..<60 {
+            let before = s.state.poops.count
+            s.feed("food_apple")
+            clock.advance(rules.digestDelay); s.tick()
+            let made = s.state.poops.count - before
+            counts.insert(made)
+            let new = s.state.poops.suffix(made)
+            if made >= 2 { #expect(Set(new.map { $0.dx > 0 }).count == 2, "2+ piles should use both sides") }
+        }
+        #expect(counts == [1, 2, 3])
+        for p in s.state.poops {
+            #expect((0.6...1.05).contains(abs(p.dx)), "pile not beside pet: \(p.dx)")
+            #expect((0...0.13).contains(p.dy))
+        }
+    }
+
+    @Test func oldPoopFormatStillLoads() throws {
+        let json = #"{"poops": [{"id": "6F9619FF-8B86-D011-B42D-00C04FC964FF", "droppedAt": 0, "x": 0.5, "y": 0.9}]}"#
+        let s = try JSONDecoder().decode(GameState.self, from: Data(json.utf8))
+        #expect(s.poops.count == 1)
+    }
+
+    // MARK: Tricks
+
+    @Test func tricksUnlockAndPerform() {
+        let s = makeStore()
+        #expect(s.tricks.map(\.id) == ["act_jump"])
+        #expect(s.perform("act_jump") == .performed)
+        #expect(s.perform("act_fart") == .locked)
+        #expect(s.perform("food_apple") == .locked)
+        #expect(s.state.tricksPerformed == 1)
+        s.debugUnlockAll(.action)
+        #expect(s.perform("act_fart") == .performed)
+    }
+
+    @Test func angryPetRefusesTricks() {
+        let s = makeStore()
+        s.feed("food_apple")
+        clock.advance(s.rules.digestDelay + s.rules.angerDelay); s.tick()
+        #expect(s.perform("act_jump") == .angry)
+        for p in s.state.poops { s.clean(p.id) }
+        #expect(s.perform("act_jump") == .performed)
+    }
+
+    @Test func tricksCannotBeEquipped() throws {
+        let s = makeStore()
+        let jump = try #require(s.catalog["act_jump"])
+        s.equip(jump); s.toggle(jump)
+        #expect(s.state.equipped["action"] == nil)
     }
 
     @Test func runningOutRemovesFood() {
@@ -137,9 +197,10 @@ struct GameStoreTests {
         #expect(s.feed("food_apple") == .angry)
         #expect(s.state.food["food_apple"] == 1)
 
-        s.clean(s.state.poops[0].id)
+        let piles = s.state.poops.count
+        for p in s.state.poops { s.clean(p.id) }
         #expect(s.state.poops.isEmpty)
-        #expect(s.state.poopsCleaned == 1)
+        #expect(s.state.poopsCleaned == piles)
         #expect(s.mood != .angry)
         #expect(s.feed("food_apple") == .ate)
     }
