@@ -332,3 +332,20 @@ struct BrushingPlanTests {
         #expect(plan.progress(at: 60) == 0.5)
     }
 }
+
+struct PandaSpriteTests {
+    @Test func gridsAreRectangularAndFit() {
+        let heads = [Panda.headSparkly, Panda.headBlink, Panda.headHappy, Panda.headSmug, Panda.headAngry]
+        for h in heads {
+            #expect(h.count == 17)
+            #expect(h.allSatisfy { $0.count == Panda.width })
+        }
+        for b in [Panda.body, Panda.bodyJump] { #expect(b.allSatisfy { $0.count == 16 }) }
+        for airborne in [false, true] {
+            for layer in Panda.layers(head: Panda.headSparkly, airborne: airborne, bob: 0) {
+                #expect(layer.y >= 0 && layer.y + layer.rows.count <= Panda.height)
+                #expect(layer.x >= 0 && layer.x + (layer.rows.map(\.count).max() ?? 0) <= Panda.width)
+            }
+        }
+    }
+}

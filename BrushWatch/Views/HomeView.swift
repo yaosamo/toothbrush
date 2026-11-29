@@ -127,7 +127,8 @@ struct HomeView: View {
                     headgear: store.equipped(.headgear),
                     shirt: store.equipped(.shirt),
                     bottoms: store.equipped(.bottoms),
-                    accessory: store.equipped(.accessory))
+                    accessory: store.equipped(.accessory),
+                    airborne: pose.y < -8)
                 .frame(width: petSize, height: petSize)
                 // Read the resting frame before any motion so things placed around the pet stay put.
                 .readFrame(in: Self.space) { petFrame = $0 }

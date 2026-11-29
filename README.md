@@ -31,7 +31,9 @@ All timings and gift sizes live in `BrushWatch/Data/Rules.swift`.
 
 **Backgrounds:** Bathroom (the default), Forest, Beach, Classroom and Temple come from the canvas prototype in `~/Documents/Games/Prototypes/KungFuPanda/index.html`. `tools/render_backgrounds.py` draws each scene there in headless Chrome and extends it to a 192×340 portrait image, with the wall/floor line at 53% of the height so the pet stands on the floor (`HomeView.floorLine` / `feetLine`). Rerun it after changing the prototype. Places without art still use the tinted placeholder.
 
-Placeholders are emoji plus pixel sprites drawn from text grids (`PixelSprite`). To use real art, add images to `Assets.xcassets`:
+**The pet** is a chibi pixel panda (big head, tiny body) drawn from text grids in `Views/PetView.swift` (`Panda`): one head per mood plus a blink, an idle bob, and a tucked-legs body while jumping. Shirts and pants recolor its torso and hips. It's our own character: no franchise outfit or name.
+
+Items are still emoji placeholders. To use real art, add images to `Assets.xcassets`:
 
 - the pet: `pet` or one per mood (`pet_happy`, `pet_okay`, `pet_uneasy`, `pet_angry`)
 - items: set `"sprite": "<image name>"` on the item in `Catalog.json`
