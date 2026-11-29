@@ -50,8 +50,22 @@ struct Poop: Codable, Equatable, Identifiable {
     var droppedAt: Date
     /// Horizontal offset from the pet's center, in pet widths. Negative = left side.
     var dx: Double
-    /// Height above the pet's feet, in pet heights.
+    /// Height above the pet's feet, in pet heights. Negative = in front of the pet (lower on screen).
     var dy: Double
+
+    /// Where a pile may land, in the same units as `dx`/`dy`:
+    /// anywhere from 1 pet width left to 1 right, from 0.35 heights in front of the feet to 0.2 behind.
+    /// Spots that would sit on the pet's body (|dx| < 0.45 and not in front) are pushed out to the side.
+    static let maxDx = 1.0, frontDy = -0.35, backDy = 0.2, bodyHalfWidth = 0.45
+
+    static func randomSpot<R: RandomNumberGenerator>(using rng: inout R) -> (dx: Double, dy: Double) {
+        var dx = Double.random(in: -maxDx...maxDx, using: &rng)
+        let dy = Double.random(in: frontDy...backDy, using: &rng)
+        if abs(dx) < bodyHalfWidth, dy > -0.15 {
+            dx = (dx < 0 ? -1 : 1) * Double.random(in: bodyHalfWidth...maxDx, using: &rng)
+        }
+        return (dx, dy)
+    }
 
     init(id: UUID = UUID(), droppedAt: Date, dx: Double, dy: Double) {
         self.id = id; self.droppedAt = droppedAt; self.dx = dx; self.dy = dy

@@ -112,7 +112,7 @@ struct GameStoreTests {
         #expect(s.mood == .uneasy)
     }
 
-    @Test func mealsMakeOneToThreePilesBesideThePet() {
+    @Test func mealsMakeOneToThreePilesAroundThePet() {
         var rules = Rules.standard
         rules.starterFood = ["food_apple": 200]
         rules.maxDigesting = 1000
@@ -122,16 +122,24 @@ struct GameStoreTests {
             let before = s.state.poops.count
             s.feed("food_apple")
             clock.advance(rules.digestDelay); s.tick()
-            let made = s.state.poops.count - before
-            counts.insert(made)
-            let new = s.state.poops.suffix(made)
-            if made >= 2 { #expect(Set(new.map { $0.dx > 0 }).count == 2, "2+ piles should use both sides") }
+            counts.insert(s.state.poops.count - before)
+            if s.state.poops.count > 12 { for p in s.state.poops { s.clean(p.id) } }
         }
         #expect(counts == [1, 2, 3])
-        for p in s.state.poops {
-            #expect((0.6...1.05).contains(abs(p.dx)), "pile not beside pet: \(p.dx)")
-            #expect((0...0.13).contains(p.dy))
+    }
+
+    @Test func pileSpotsSurroundThePetButAvoidItsBody() {
+        var rng = SplitMix64(seed: 3)
+        let spots = (0..<2000).map { _ in Poop.randomSpot(using: &rng) }
+        for s in spots {
+            #expect(abs(s.dx) <= Poop.maxDx)
+            #expect((Poop.frontDy...Poop.backDy).contains(s.dy))
+            #expect(abs(s.dx) >= Poop.bodyHalfWidth || s.dy <= -0.15, "on the pet: \(s)")
         }
+        #expect(spots.contains { $0.dx < -0.5 }, "left")
+        #expect(spots.contains { $0.dx > 0.5 }, "right")
+        #expect(spots.contains { abs($0.dx) < 0.3 && $0.dy < -0.2 }, "in front")
+        #expect(spots.contains { $0.dy > 0.1 }, "behind")
     }
 
     @Test func oldPoopFormatStillLoads() throws {

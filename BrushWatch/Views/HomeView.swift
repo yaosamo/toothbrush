@@ -117,11 +117,12 @@ struct HomeView: View {
     @ViewBuilder
     private func objects(mood: PetMood) -> some View {
         if petFrame != .zero {
-            ForEach(store.state.poops) { p in
+            // Back to front, so piles nearer the viewer overlap the ones behind.
+            ForEach(store.state.poops.sorted { $0.dy > $1.dy }) { p in
                 let x = min(max(petFrame.midX + p.dx * petFrame.width, sceneFrame.minX + 30), sceneFrame.maxX - 30)
-                let y = petFrame.maxY - p.dy * petFrame.height - 22
+                let y = min(petFrame.maxY - p.dy * petFrame.height - 22, sceneFrame.maxY - 20)
                 PoopView(angry: mood == .angry)
-                    .frame(width: 56)
+                    .frame(width: 56 * (1 - p.dy * 0.4))
                     .padding(12)
                     .contentShape(Rectangle())
                     .onTapGesture { clean(p, at: CGPoint(x: x, y: y)) }

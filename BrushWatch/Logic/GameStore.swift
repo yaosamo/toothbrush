@@ -86,17 +86,23 @@ final class GameStore {
         }
     }
 
-    /// 1–3 piles beside the pet: first on a random side, second on the other, third further out.
+    /// 1–3 piles scattered on the ground around the pet: beside it, in front of its feet (lower on screen)
+    /// or a little behind. Never on the pet's body, and not on top of another pile.
     private func makePiles(at date: Date) -> [Poop] {
         let roll = Double.random(in: 0..<rules.pileWeights.reduce(0, +), using: &rng)
         var acc = 0.0
         let count = (rules.pileWeights.firstIndex { acc += $0; return roll < acc } ?? 0) + 1
-        let firstSide: Double = Bool.random(using: &rng) ? 1 : -1
-        return (0..<count).map { i in
-            let side = i == 1 ? -firstSide : firstSide
-            let dx = side * (0.62 + (i == 2 ? 0.3 : 0) + .random(in: 0...0.1, using: &rng))
-            return Poop(droppedAt: date, dx: dx, dy: .random(in: 0...0.12, using: &rng))
+        var placed = state.poops.map { ($0.dx, $0.dy) }
+        var piles: [Poop] = []
+        for _ in 0..<count {
+            var spot = Poop.randomSpot(using: &rng)
+            for _ in 0..<12 where placed.contains(where: { hypot($0.0 - spot.dx, ($0.1 - spot.dy) * 1.5) < 0.3 }) {
+                spot = Poop.randomSpot(using: &rng)
+            }
+            placed.append((spot.dx, spot.dy))
+            piles.append(Poop(droppedAt: date, dx: spot.dx, dy: spot.dy))
         }
+        return piles
     }
 
     var mood: PetMood { mood(at: now()) }
