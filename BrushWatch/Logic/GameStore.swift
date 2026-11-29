@@ -54,9 +54,9 @@ final class GameStore {
         self.now = now
         rng = seed.map(SplitMix64.init(seed:)) ?? SplitMix64()
         var loaded = persistence?.load() ?? GameStore.newGame(rules)
-        // Starter items added in later versions reach existing players too.
-        loaded.unlocked.formUnion(rules.starterUnlocked)
+        let upgraded = GameStore.migrate(&loaded, rules)
         state = loaded
+        if upgraded { persistence?.save(loaded) }
         tick()
     }
 
@@ -66,6 +66,19 @@ final class GameStore {
         s.unlocked = Set(rules.starterUnlocked)
         s.equipped = Dictionary(uniqueKeysWithValues: rules.starterEquipped.map { ($0.key.rawValue, $0.value) })
         return s
+    }
+
+    /// Brings an older save up to date. Returns true if anything changed.
+    static func migrate(_ s: inout GameState, _ rules: Rules) -> Bool {
+        let before = s
+        // Starter items added in later versions reach existing players too.
+        s.unlocked.formUnion(rules.starterUnlocked)
+        if s.version < 2 {
+            // v2: the bathroom became the default place.
+            if let start = rules.starterEquipped[.location] { s.equipped[ItemCategory.location.rawValue] = start }
+        }
+        s.version = GameState.currentVersion
+        return s != before
     }
 
     private func mutate(_ change: (inout GameState) -> Void) {

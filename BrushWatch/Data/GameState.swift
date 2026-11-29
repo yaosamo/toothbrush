@@ -3,6 +3,10 @@ import Foundation
 /// Everything that is saved. Plain data, no logic: `GameStore` owns the rules.
 /// New fields need a default value so older save files still decode.
 struct GameState: Codable, Equatable {
+    /// Bumped when a save needs a one-time upgrade (see `GameStore.migrate`). Missing in old files = 1.
+    static let currentVersion = 2
+    var version = GameState.currentVersion
+
     var brushCount = 0
     /// When each completed brushing session ended.
     var brushLog: [Date] = []
@@ -29,6 +33,7 @@ struct GameState: Codable, Equatable {
     init(from decoder: Decoder) throws {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         let d = GameState()
+        version = try c.decodeIfPresent(Int.self, forKey: .version) ?? 1
         brushCount = try c.decodeIfPresent(Int.self, forKey: .brushCount) ?? d.brushCount
         brushLog = try c.decodeIfPresent([Date].self, forKey: .brushLog) ?? d.brushLog
         pendingGifts = try c.decodeIfPresent(Int.self, forKey: .pendingGifts) ?? d.pendingGifts

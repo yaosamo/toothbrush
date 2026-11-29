@@ -274,6 +274,24 @@ struct GameStoreTests {
         #expect(b.state == saved)
     }
 
+    @Test func oldSavesMoveToTheBathroomOnce() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("bw-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data(#"{"brushCount": 4, "unlocked": ["loc_meadow"], "equipped": {"location": "loc_meadow"}}"#.utf8).write(to: url)
+        let p = Persistence(url: url)
+
+        let a = makeStore(persistence: p)
+        #expect(a.equipped(.location)?.id == "loc_bathroom")
+        #expect(a.isUnlocked(a.catalog["loc_meadow"]!))
+        #expect(a.state.brushCount == 4)
+        #expect(a.state.version == GameState.currentVersion)
+
+        // After the upgrade, the player's own choice sticks.
+        a.equip(a.catalog["loc_meadow"]!)
+        let b = makeStore(persistence: p)
+        #expect(b.equipped(.location)?.id == "loc_meadow")
+    }
+
     @Test func oldSaveFilesWithMissingFieldsStillLoad() throws {
         let json = #"{"brushCount": 5, "food": {"food_apple": 1}}"#
         let s = try JSONDecoder().decode(GameState.self, from: Data(json.utf8))

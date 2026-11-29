@@ -21,7 +21,7 @@ struct HomeView: View {
     @State private var bursts: [Burst] = []
     @State private var puffs: [Burst] = []
 
-    enum Drawer { case feed, dress, tricks }
+    enum Drawer { case feed, dress, tricks, places }
 
     struct Burst: Identifiable {
         let id = UUID()
@@ -211,7 +211,7 @@ struct HomeView: View {
                 .transition(.move(edge: .bottom).combined(with: .opacity))
         case .dress:
             let items = store.catalog.items(in: dressTab)
-            ItemDrawer(title: "DRESS", tabs: ItemCategory.slots, tab: $dressTab,
+            ItemDrawer(title: "DRESS", tabs: ItemCategory.wearables, tab: $dressTab,
                        entries: items.filter(store.isUnlocked).map { item in
                            let on = store.equipped(item.category)?.id == item.id
                            return DrawerEntry(item: item, badge: on ? "ON" : nil, highlighted: on)
@@ -233,6 +233,20 @@ struct HomeView: View {
                        onDrag: { dragging = ($0, $1) },
                        onDrop: drop)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
+        case .places:
+            let places = store.catalog.items(in: .location)
+            ItemDrawer(title: "PLACES", tab: .constant(.location),
+                       entries: places.filter(store.isUnlocked).map { item in
+                           let on = store.equipped(.location)?.id == item.id
+                           return DrawerEntry(item: item, badge: on ? "HERE" : nil, highlighted: on)
+                       },
+                       emptyText: "No places yet.\nBrush to find more!",
+                       footer: "\(places.filter(store.isUnlocked).count)/\(places.count) · tap",
+                       onClose: { drawer = nil },
+                       onTap: goTo,
+                       onDrag: { dragging = ($0, $1) },
+                       onDrop: drop)
+                .transition(.move(edge: .bottom).combined(with: .opacity))
         case nil:
             actions.transition(.opacity)
         }
@@ -244,15 +258,25 @@ struct HomeView: View {
                 Label("BRUSH TEETH", systemImage: "mouth").frame(maxWidth: .infinity)
             }
             .buttonStyle(PixelButtonStyle())
-            HStack(spacing: 10) {
-                Button { drawer = .feed } label: { Label("FEED", systemImage: "fork.knife").labelStyle(.titleOnly).frame(maxWidth: .infinity) }
-                    .buttonStyle(PixelButtonStyle(fill: Color(hex: "9AF0B0")))
-                Button { drawer = .dress } label: { Label("DRESS", systemImage: "tshirt").labelStyle(.titleOnly).frame(maxWidth: .infinity) }
-                    .buttonStyle(PixelButtonStyle(fill: Color(hex: "C8B8FF")))
-                Button { drawer = .tricks } label: { Label("TRICKS", systemImage: "star").labelStyle(.titleOnly).frame(maxWidth: .infinity) }
-                    .buttonStyle(PixelButtonStyle(fill: Color(hex: "9AD8F2")))
+            HStack(spacing: 8) {
+                drawerButton("FEED", .feed, Color(hex: "9AF0B0"))
+                drawerButton("DRESS", .dress, Color(hex: "C8B8FF"))
+                drawerButton("TRICKS", .tricks, Color(hex: "9AD8F2"))
+                drawerButton("PLACES", .places, Color(hex: "F5D88A"))
             }
         }
+    }
+
+    private func drawerButton(_ title: String, _ d: Drawer, _ fill: Color) -> some View {
+        Button { drawer = d } label: { Text(title).frame(maxWidth: .infinity) }
+            .buttonStyle(PixelButtonStyle(fill: fill, compact: true))
+    }
+
+    private func goTo(_ place: Item) {
+        guard store.equipped(.location)?.id != place.id else { return }
+        store.equip(place)
+        say("Ooh, \(place.name)!")
+        UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
     // MARK: Gift

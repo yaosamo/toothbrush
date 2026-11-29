@@ -23,6 +23,9 @@ enum ItemCategory: String, Codable, CaseIterable, Identifiable {
     /// Slots the player can equip, in wardrobe tab order.
     static let slots: [ItemCategory] = [.headgear, .shirt, .bottoms, .accessory, .location]
 
+    /// Slots worn by the pet (the Dress drawer's tabs). Locations have their own drawer.
+    static let wearables: [ItemCategory] = [.headgear, .shirt, .bottoms, .accessory]
+
     /// Collected once and kept forever (everything but food).
     static let unlockables: [ItemCategory] = slots + [.action]
 }

@@ -64,11 +64,14 @@ extension View {
 
 struct PixelButtonStyle: ButtonStyle {
     var fill: Color = .accent
+    /// Tighter padding and type, for a row of several buttons.
+    var compact = false
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .font(.pixel(16))
+            .font(.pixel(compact ? 15 : 18))
+            .lineLimit(1).minimumScaleFactor(0.7)
             .foregroundStyle(Color.ink)
-            .padding(.horizontal, 14).padding(.vertical, 12)
+            .padding(.horizontal, compact ? 4 : 14).padding(.vertical, 12)
             .background(fill)
             .overlay(Rectangle().stroke(Color.ink, lineWidth: 3))
             .background(Rectangle().fill(Color.ink).offset(x: configuration.isPressed ? 1 : 4, y: configuration.isPressed ? 1 : 4))
@@ -106,7 +109,13 @@ struct ItemIcon: View {
     var body: some View {
         Group {
             if let name = item.sprite, UIImage(named: name) != nil {
-                Image(name).interpolation(.none).resizable().scaledToFit()
+                if item.category == .location {
+                    // Thumbnail of the scene around its floor line.
+                    Image(name).interpolation(.none).resizable().scaledToFill()
+                        .frame(width: size, height: size, alignment: .center).clipped()
+                } else {
+                    Image(name).interpolation(.none).resizable().scaledToFit()
+                }
             } else {
                 Text(item.glyph ?? item.effect ?? (item.category == .action ? "⭐" : String(item.name.prefix(1))))
                     .font(.system(size: size * 0.62))
