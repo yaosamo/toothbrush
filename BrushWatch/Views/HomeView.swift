@@ -15,7 +15,7 @@ struct HomeView: View {
     @State private var speech: String?
     @State private var dragging: (item: Item, at: CGPoint)?
     @State private var petFrame: CGRect = .zero
-    @State private var sceneFrame: CGRect = .zero
+    @State private var drawerFrame: CGRect = .zero
     @State private var pose = PetPose()
     @State private var motionTask: Task<Void, Never>?
     @State private var bursts: [Burst] = []
@@ -29,27 +29,44 @@ struct HomeView: View {
         let at: CGPoint
     }
 
+    /// Where the pet's feet stand, as a fraction of the full screen height. Background images are
+    /// composed with their wall/floor line at `floorLine` (see README), so the pet stands on the floor.
+    static let floorLine = 0.53, feetLine = 0.61
+
     var body: some View {
-        // Redraw every second so mood follows the clock (poops turning into anger).
-        TimelineView(.periodic(from: .now, by: 1)) { ctx in
-            let mood = store.mood(at: ctx.date)
-            ZStack {
-                background
-                VStack(spacing: 12) {
-                    topBar(mood: mood)
-                    playArea(mood: mood)
-                    bottom
-                }
-                .padding(.horizontal, 16).padding(.bottom, 8)
+        GeometryReader { geo in
+            let insets = geo.safeAreaInsets
+            let fullHeight = geo.size.height + insets.top + insets.bottom
+            let feetY = Self.feetLine * fullHeight - insets.top
+            // Redraw every second so mood follows the clock (poops turning into anger).
+            TimelineView(.periodic(from: .now, by: 1)) { ctx in
+                let mood = store.mood(at: ctx.date)
+                ZStack {
+                    background
+                    pet(mood: mood, width: geo.size.width, feetY: feetY)
+                    objects(mood: mood, bounds: CGRect(origin: .zero, size: geo.size))
 
-                objects(mood: mood)
+                    VStack(spacing: 12) {
+                        topBar(mood: mood)
+                        Spacer()
+                        bottom.readFrame(in: Self.space) { drawerFrame = $0 }
+                    }
+                    .padding(.horizontal, 16).padding(.bottom, 8)
 
-                if let rewards {
-                    GiftOverlay(rewards: rewards) { withAnimation { self.rewards = nil } }
-                        .transition(.opacity)
+                    if let dragging {
+                        ItemIcon(item: dragging.item, size: 64)
+                            .scaleEffect(overPet ? 1.25 : 1)
+                            .position(dragging.at)
+                            .allowsHitTesting(false)
+                    }
+
+                    if let rewards {
+                        GiftOverlay(rewards: rewards) { withAnimation { self.rewards = nil } }
+                            .transition(.opacity)
+                    }
                 }
+                .coordinateSpace(name: Self.space)
             }
-            .coordinateSpace(name: Self.space)
         }
         .foregroundStyle(Color.ink)
         .animation(.spring(duration: 0.3), value: drawer)
@@ -69,17 +86,33 @@ struct HomeView: View {
 
     // MARK: Scene
 
+    @ViewBuilder
     private var background: some View {
-        let tint = store.equipped(.location)?.tint ?? Color(hex: "7CC86A")
-        return ZStack(alignment: .bottom) {
-            tint.opacity(0.55)
-            Rectangle().fill(tint.opacity(0.9)).frame(height: 260)
-                .overlay(alignment: .top) { Rectangle().fill(Color.ink).frame(height: 3) }
-            // Placeholder: big location glyph until there's pixel art for each place.
-            Text(store.equipped(.location)?.glyph ?? "").font(.system(size: 160)).opacity(0.25)
-                .frame(maxHeight: .infinity, alignment: .center).offset(y: -160)
+        let loc = store.equipped(.location)
+        if let name = loc?.sprite, UIImage(named: name) != nil {
+            // Fills the screen height; the sides crop a little on narrow phones.
+            GeometryReader { g in
+                Image(name).interpolation(.none).resizable().scaledToFill()
+                    .frame(width: g.size.width, height: g.size.height)
+                    .clipped()
+            }
+            .ignoresSafeArea()
+        } else {
+            // Placeholder for places without art yet: tinted wall and floor split at the same line.
+            let tint = loc?.tint ?? Color(hex: "7CC86A")
+            GeometryReader { g in
+                VStack(spacing: 0) {
+                    ZStack {
+                        tint.opacity(0.55)
+                        Text(loc?.glyph ?? "").font(.system(size: 140)).opacity(0.3)
+                    }
+                    .frame(height: g.size.height * Self.floorLine)
+                    Rectangle().fill(Color.ink).frame(height: 3)
+                    tint.opacity(0.9)
+                }
+            }
+            .ignoresSafeArea()
         }
-        .ignoresSafeArea()
     }
 
     private var overPet: Bool {
@@ -87,40 +120,40 @@ struct HomeView: View {
         return petFrame.insetBy(dx: -24, dy: -24).contains(d.at)
     }
 
-    private func playArea(mood: PetMood) -> some View {
-        GeometryReader { geo in
-            let w = geo.size.width, h = geo.size.height
-            let petSize = min(w * 0.5, h * 0.45)
-            VStack(spacing: 10) {
-                Text(speech ?? mood.line).font(.pixel(14)).multilineTextAlignment(.center)
-                    .padding(10).pixelPanel()
-                PetView(mood: mood,
-                        headgear: store.equipped(.headgear),
-                        shirt: store.equipped(.shirt),
-                        bottoms: store.equipped(.bottoms),
-                        accessory: store.equipped(.accessory))
-                    .frame(width: petSize)
-                    // Read the resting frame before any motion so things placed around the pet stay put.
-                    .readFrame(in: Self.space) { petFrame = $0 }
-                    .scaleEffect(x: pose.scaleX * (overPet ? 1.1 : 1), y: pose.scaleY * (overPet ? 1.1 : 1), anchor: .bottom)
-                    .rotationEffect(.degrees(pose.rotation))
-                    .offset(x: pose.x, y: pose.y)
-                    .animation(.spring(duration: 0.2), value: overPet)
-                    .onTapGesture { run(.squash) }
-            }
-            .position(x: w / 2, y: h * 0.45)
+    private func pet(mood: PetMood, width w: CGFloat, feetY: CGFloat) -> some View {
+        let petSize = min(w * 0.5, 230)
+        return ZStack {
+            PetView(mood: mood,
+                    headgear: store.equipped(.headgear),
+                    shirt: store.equipped(.shirt),
+                    bottoms: store.equipped(.bottoms),
+                    accessory: store.equipped(.accessory))
+                .frame(width: petSize, height: petSize)
+                // Read the resting frame before any motion so things placed around the pet stay put.
+                .readFrame(in: Self.space) { petFrame = $0 }
+                .scaleEffect(x: pose.scaleX * (overPet ? 1.1 : 1), y: pose.scaleY * (overPet ? 1.1 : 1), anchor: .bottom)
+                .rotationEffect(.degrees(pose.rotation))
+                .offset(x: pose.x, y: pose.y)
+                .animation(.spring(duration: 0.2), value: overPet)
+                .onTapGesture { run(.squash) }
+                .position(x: w / 2, y: feetY - petSize / 2)
+
+            Text(speech ?? mood.line).font(.pixel(16)).multilineTextAlignment(.center)
+                .padding(10).pixelPanel()
+                .frame(maxWidth: w - 40)
+                .fixedSize()
+                .position(x: w / 2, y: feetY - petSize * 1.25 - 30)
         }
-        .readFrame(in: Self.space) { sceneFrame = $0 }
     }
 
     /// Things placed relative to the pet, in home coordinates.
     @ViewBuilder
-    private func objects(mood: PetMood) -> some View {
+    private func objects(mood: PetMood, bounds: CGRect) -> some View {
         if petFrame != .zero {
             // Back to front, so piles nearer the viewer overlap the ones behind.
             ForEach(store.state.poops.sorted { $0.dy > $1.dy }) { p in
-                let x = min(max(petFrame.midX + p.dx * petFrame.width, sceneFrame.minX + 30), sceneFrame.maxX - 30)
-                let y = min(petFrame.maxY - p.dy * petFrame.height - 22, sceneFrame.maxY - 20)
+                let x = min(max(petFrame.midX + p.dx * petFrame.width, bounds.minX + 30), bounds.maxX - 30)
+                let y = min(petFrame.maxY - p.dy * petFrame.height - 22, bounds.maxY - 20)
                 PoopView(angry: mood == .angry)
                     .frame(width: 56 * (1 - p.dy * 0.4))
                     .padding(12)
@@ -144,13 +177,6 @@ struct HomeView: View {
             ForEach(bursts) { b in
                 EffectBurst(glyph: b.glyph).position(b.at)
             }
-        }
-
-        if let dragging {
-            ItemIcon(item: dragging.item, size: 64)
-                .scaleEffect(overPet ? 1.25 : 1)
-                .position(dragging.at)
-                .allowsHitTesting(false)
         }
     }
 
@@ -262,7 +288,7 @@ struct HomeView: View {
             case .none: break
             }
         case .location:
-            guard sceneFrame.contains(point) else { return }
+            guard !drawerFrame.contains(point) else { return }
             store.equip(item)
             say("Ooh, \(item.name)!")
         case .action:

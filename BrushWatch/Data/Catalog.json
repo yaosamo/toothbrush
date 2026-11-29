@@ -1758,7 +1758,8 @@
    "category": "location",
    "rarity": "common",
    "glyph": "🛁",
-   "color": "#9AD8F2"
+   "color": "#9AD8F2",
+   "sprite": "bg_bathroom"
   },
   {
    "id": "loc_beach",
@@ -1766,7 +1767,8 @@
    "category": "location",
    "rarity": "common",
    "glyph": "🏖️",
-   "color": "#F2D88A"
+   "color": "#F2D88A",
+   "sprite": "bg_beach"
   },
   {
    "id": "loc_forest",
@@ -1774,7 +1776,8 @@
    "category": "location",
    "rarity": "common",
    "glyph": "🌲",
-   "color": "#3A8A4A"
+   "color": "#3A8A4A",
+   "sprite": "bg_forest"
   },
   {
    "id": "loc_snowy_peak",
@@ -1831,6 +1834,24 @@
    "rarity": "legendary",
    "glyph": "🏰",
    "color": "#8A8AA8"
+  },
+  {
+   "id": "loc_classroom",
+   "name": "Classroom",
+   "category": "location",
+   "rarity": "common",
+   "glyph": "📚",
+   "color": "#C8A06A",
+   "sprite": "bg_classroom"
+  },
+  {
+   "id": "loc_temple",
+   "name": "Temple",
+   "category": "location",
+   "rarity": "epic",
+   "glyph": "🏯",
+   "color": "#5A2E4A",
+   "sprite": "bg_temple"
   },
   {
    "id": "act_jump",

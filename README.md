@@ -17,7 +17,7 @@ All timings and gift sizes live in `BrushWatch/Data/Rules.swift`.
 
 | Path | What |
 |---|---|
-| `Data/Catalog.json` | Every item: 201 foods, 12 hats, 10 shirts, 8 pants, 12 accessories, 11 places, 76 tricks. Each trick names a `motion` (see `Views/PetMotion.swift`) and an `effect` emoji. Add items here. Never rename an `id`, because the save file stores IDs. |
+| `Data/Catalog.json` | Every item: 201 foods, 12 hats, 10 shirts, 8 pants, 12 accessories, 13 places, 76 tricks. Each trick names a `motion` (see `Views/PetMotion.swift`) and an `effect` emoji. Add items here. Never rename an `id`, because the save file stores IDs. |
 | `Data/GameState.swift` | The save file's contents (JSON in Application Support). New fields need a default so old saves still load. |
 | `Logic/GameStore.swift` | All the rules: brushing, gifts, feeding, digestion, poop, mood, wardrobe. Saves after every change. |
 | `Logic/RewardEngine.swift` | Rolls what's inside a gift, weighted by rarity. |
@@ -25,6 +25,10 @@ All timings and gift sizes live in `BrushWatch/Data/Rules.swift`.
 | `Views/` | SwiftUI screens and placeholder pixel sprites. |
 
 ## Art
+
+**Font:** [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) (SIL OFL, `BrushWatch/Fonts/`), used for all text via `Font.pixel(_:)`.
+
+**Backgrounds:** Bathroom (the default), Forest, Beach, Classroom and Temple come from the canvas prototype in `~/Documents/Games/Prototypes/KungFuPanda/index.html`. `tools/render_backgrounds.py` draws each scene there in headless Chrome and extends it to a 192×340 portrait image, with the wall/floor line at 53% of the height so the pet stands on the floor (`HomeView.floorLine` / `feetLine`). Rerun it after changing the prototype. Places without art still use the tinted placeholder.
 
 Placeholders are emoji plus pixel sprites drawn from text grids (`PixelSprite`). To use real art, add images to `Assets.xcassets`:
 

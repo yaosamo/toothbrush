@@ -36,7 +36,7 @@ struct GameStoreTests {
         let s = makeStore()
         #expect(s.state.brushCount == 0)
         #expect(s.state.food["food_apple"] == 2)
-        #expect(s.equipped(.location)?.id == "loc_meadow")
+        #expect(s.equipped(.location)?.id == "loc_bathroom")
         #expect(s.mood == .okay)
     }
 
@@ -252,9 +252,9 @@ struct GameStoreTests {
 
     @Test func locationCannotBeRemoved() throws {
         let s = makeStore()
-        let meadow = try #require(s.catalog["loc_meadow"])
-        s.toggle(meadow)
-        #expect(s.equipped(.location) == meadow)
+        let bathroom = try #require(s.catalog["loc_bathroom"])
+        s.toggle(bathroom)
+        #expect(s.equipped(.location) == bathroom)
     }
 
     // MARK: Persistence

@@ -1,11 +1,24 @@
+import CoreText
 import SwiftUI
 import UIKit
 
-// Placeholder pixel look: chunky monospaced type, hard black borders, offset shadows.
-// Swap for a real pixel font and 9-slice sprites in the graphics pass.
+// Pixel look: Pixelify Sans everywhere, hard black borders, offset shadows.
+
+/// Pixelify Sans (SIL Open Font License, see Fonts/OFL.txt), bundled as a variable font and registered at launch.
+enum PixelFont {
+    /// PostScript name read from the font file, so it's right whatever the file calls itself.
+    static let name: String = {
+        guard let url = Bundle.main.url(forResource: "PixelifySans", withExtension: "ttf") else { return "Pixelify Sans" }
+        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+        let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor] ?? []
+        return descriptors.first.flatMap { CTFontDescriptorCopyAttribute($0, kCTFontNameAttribute) as? String } ?? "Pixelify Sans"
+    }()
+}
 
 extension Font {
-    static func pixel(_ size: CGFloat) -> Font { .system(size: size, weight: .heavy, design: .monospaced) }
+    static func pixel(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
+        .custom(PixelFont.name, size: size).weight(weight)
+    }
 }
 
 extension Color {

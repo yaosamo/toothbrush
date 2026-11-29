@@ -24,8 +24,8 @@ struct Rules {
 
     /// What a brand new player starts with.
     var starterFood: [String: Int] = ["food_apple": 2, "food_carrot": 1]
-    var starterUnlocked: [String] = ["loc_meadow", "act_jump"]
-    var starterEquipped: [ItemCategory: String] = [.location: "loc_meadow"]
+    var starterUnlocked: [String] = ["loc_bathroom", "act_jump"]
+    var starterEquipped: [ItemCategory: String] = [.location: "loc_bathroom"]
 
     static let standard = Rules()
 

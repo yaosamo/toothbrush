@@ -53,7 +53,10 @@ final class GameStore {
         self.persistence = persistence
         self.now = now
         rng = seed.map(SplitMix64.init(seed:)) ?? SplitMix64()
-        state = persistence?.load() ?? GameStore.newGame(rules)
+        var loaded = persistence?.load() ?? GameStore.newGame(rules)
+        // Starter items added in later versions reach existing players too.
+        loaded.unlocked.formUnion(rules.starterUnlocked)
+        state = loaded
         tick()
     }
 
