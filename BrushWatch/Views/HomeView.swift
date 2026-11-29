@@ -17,6 +17,7 @@ struct HomeView: View {
     @State private var petFrame: CGRect = .zero
     @State private var drawerFrame: CGRect = .zero
     @State private var pose = PetPose()
+    @State private var cheering = false
     @State private var motionTask: Task<Void, Never>?
     @State private var bursts: [Burst] = []
     @State private var puffs: [Burst] = []
@@ -128,7 +129,8 @@ struct HomeView: View {
                     shirt: store.equipped(.shirt),
                     bottoms: store.equipped(.bottoms),
                     accessory: store.equipped(.accessory),
-                    airborne: pose.y < -8)
+                    airborne: pose.y < -8,
+                    cheering: cheering)
                 .frame(width: petSize, height: petSize)
                 // Read the resting frame before any motion so things placed around the pet stay put.
                 .readFrame(in: Self.space) { petFrame = $0 }
@@ -307,7 +309,7 @@ struct HomeView: View {
         case .food:
             guard onPet else { return }
             switch store.feed(item.id) {
-            case .ate: say("Munch munch! \(item.glyph ?? "")"); run(.squash)
+            case .ate: say("Munch munch! \(item.glyph ?? "")"); run(.squash); cheer()
             case .angry: say("Hmph! Clean up first!"); run(.shake)
             case .full: say("I'm full!")
             case .none: break
@@ -355,6 +357,15 @@ struct HomeView: View {
             run(.shake)
         case .locked:
             break
+        }
+    }
+
+    /// The happy closed-eye face for one second.
+    private func cheer() {
+        cheering = true
+        Task {
+            try? await Task.sleep(for: .seconds(1))
+            cheering = false
         }
     }
 

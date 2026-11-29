@@ -335,11 +335,16 @@ struct BrushingPlanTests {
 
 struct PandaSpriteTests {
     @Test func gridsAreRectangularAndFit() {
-        let heads = [Panda.headSparkly, Panda.headBlink, Panda.headHappy, Panda.headSmug, Panda.headAngry]
+        let heads = [Panda.headSparkly, Panda.headHappy, Panda.headWorried, Panda.headAngry]
         for h in heads {
             #expect(h.count == 17)
             #expect(h.allSatisfy { $0.count == Panda.width })
         }
+        // Every mood face has open eyes (pupils); only the feeding grin closes them.
+        for mood in [PetMood.happy, .okay, .uneasy, .angry] {
+            #expect(Panda.head(for: mood).joined().contains("Z"), "\(mood) eyes closed")
+        }
+        #expect(!Panda.headHappy.joined().contains("Z"))
         for b in [Panda.body, Panda.bodyJump] { #expect(b.allSatisfy { $0.count == 16 }) }
         for airborne in [false, true] {
             for layer in Panda.layers(head: Panda.headSparkly, airborne: airborne, bob: 0) {

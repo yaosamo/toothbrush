@@ -11,6 +11,8 @@ struct PetView: View {
     var accessory: Item?
     /// In the air (jumping/flipping): tucks the legs up.
     var airborne = false
+    /// Brief closed-eye grin (after eating). Otherwise the eyes are always open.
+    var cheering = false
 
     var body: some View {
         GeometryReader { geo in
@@ -34,13 +36,12 @@ struct PetView: View {
         if let name = ["pet_\(mood.rawValue)", "pet"].first(where: { UIImage(named: $0) != nil }) {
             Image(name).interpolation(.none).resizable().scaledToFit()
         } else {
-            // Blink every few seconds and bob one pixel while idle.
+            // Bob one pixel while idle.
             TimelineView(.periodic(from: .now, by: 0.15)) { ctx in
                 let t = ctx.date.timeIntervalSinceReferenceDate
-                let blink = mood != .angry && t.truncatingRemainder(dividingBy: 3.7) < 0.15
                 let bob = airborne ? 0 : (sin(t * 4) > 0.3 ? 1 : 0)
                 PixelLayers(width: Panda.width, height: Panda.height, palette: palette,
-                            layers: Panda.layers(head: blink ? Panda.headBlink : Panda.head(for: mood),
+                            layers: Panda.layers(head: cheering ? Panda.headHappy : Panda.head(for: mood),
                                                  airborne: airborne, bob: bob))
             }
         }
@@ -76,9 +77,8 @@ enum Panda {
 
     static func head(for mood: PetMood) -> [String] {
         switch mood {
-        case .happy: headHappy
-        case .okay: headSparkly
-        case .uneasy: headSmug
+        case .happy, .okay: headSparkly
+        case .uneasy: headWorried
         case .angry: headAngry
         }
     }
@@ -116,26 +116,7 @@ enum Panda {
         ".....KKKKKKKKKKKK.....",
     ]
 
-    static let headBlink = [
-        "..KKKK..........KKKK..",
-        ".KBBBBK........KBBBBK.",
-        ".KBbBBKKKKKKKKKKBBbBK.",
-        ".KBBBKWWWWWWWWWWKBBBK.",
-        "..KKWWWWWWWWWWWWWWKK..",
-        ".KWWWWWWWWWWWWWWWWWWK.",
-        ".KWWWWWWWWWWWWWWWWWWK.",
-        "KWWWBBBBWWWWWWBBBBWWWK",
-        "KWWBBBBBBWWWWBBBBBBWWK",
-        "KWWBKKKKBWWWWBKKKKBWWK",
-        "KWWBBBBBBWWWWBBBBBBWWK",
-        "KWPBBBBBWKKKKWBBBBBPWK",
-        "KwPPWWWWWWNNWWWWWWPPwK",
-        ".KwWWWWWWKppKWWWWWWwK.",
-        "..KsWWWWWWWWWWWWWWsK..",
-        "...KKssWWWWWWWWssKK...",
-        ".....KKKKKKKKKKKK.....",
-    ]
-
+    /// Closed-eye grin, shown for a moment after eating.
     static let headHappy = [
         "..KKKK..........KKKK..",
         ".KBBBBK........KBBBBK.",
@@ -156,23 +137,23 @@ enum Panda {
         ".....KKKKKKKKKKKK.....",
     ]
 
-    /// Side-eye, for "uneasy" (there's poop nearby).
-    static let headSmug = [
+    /// Both eyes open, wavy worried mouth, for "uneasy" (there's poop nearby).
+    static let headWorried = [
         "..KKKK..........KKKK..",
         ".KBBBBK........KBBBBK.",
         ".KBbBBKKKKKKKKKKBBbBK.",
         ".KBBBKWWWWWWWWWWKBBBK.",
         "..KKWWWWWWWWWWWWWWKK..",
         ".KWWWWWWWWWWWWWWWWWWK.",
-        "KWWWBBBBWWWWWWWWWWWWWK",
-        "KWWBBEEEBWWWWBBBBBBWWK",
-        "KWWBBEZZBWWWWBKKKKBWWK",
+        "KWWWBBBBWWWWWWBBBBWWWK",
+        "KWWBBEEEBWWWWBEEEBBWWK",
         "KWWBBEZZBWWWWBZZEBBWWK",
-        "KWPBBEZZBWWWWBZZEBBPWK",
-        "KWPBBBBBWKKKKWBBBBBPWK",
+        "KWWBBEZZBWWWWBZZEBBWWK",
+        "KWWBBEZZBWWWWBZZEBBWWK",
+        "KWWBBBBBWKKKKWBBBBBWWK",
         "KwWWWWWWWWNNWWWWWWWWwK",
-        ".KwWWWWWKWWWWKWWWWwwK.",
-        "..KsWWWWWKKKKWWWWWsK..",
+        ".KwWWWWWKWKKWKWWWWWwK.",
+        "..KsWWWWWWWWWWWWWWsK..",
         "...KKssWWWWWWWWssKK...",
         ".....KKKKKKKKKKKK.....",
     ]
