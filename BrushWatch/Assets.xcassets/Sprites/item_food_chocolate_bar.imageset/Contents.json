@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "item_food_chocolate_bar.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

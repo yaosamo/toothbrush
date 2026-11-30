@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "item_act_play_dead.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

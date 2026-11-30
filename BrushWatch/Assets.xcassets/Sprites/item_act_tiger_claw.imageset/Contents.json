@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "item_act_tiger_claw.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

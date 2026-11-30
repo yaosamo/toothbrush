@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "item_food_olive.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

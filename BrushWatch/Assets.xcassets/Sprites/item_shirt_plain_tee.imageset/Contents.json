@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "item_shirt_plain_tee.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

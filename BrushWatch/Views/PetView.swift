@@ -19,35 +19,64 @@ struct PetView: View {
     var onGrab: ((ItemCategory, _ at: CGPoint, _ from: CGPoint) -> Void)?
     var onRelease: ((ItemCategory, _ at: CGPoint, _ from: CGPoint) -> Void)?
 
+    /// Accessories drawn behind the panda's body (backpack, wings, cape).
+    private static let backAccessories: Set<String> = [
+        "acc_backpack", "acc_angel_wings", "acc_super_cape"
+    ]
+
     var body: some View {
         GeometryReader { geo in
             let w = geo.size.width
             // The sprite is fitted by height: one sprite pixel, and the left edge of the drawing.
             let px = geo.size.height / CGFloat(Panda.height)
             let ox = (w - px * CGFloat(Panda.width)) / 2
+            let oy = geo.size.height - px * CGFloat(Panda.height)
             ZStack {
-                sprite
+                TimelineView(.periodic(from: .now, by: 0.15)) { ctx in
+                    let t = ctx.date.timeIntervalSinceReferenceDate
+                    let bob = airborne ? 0 : (sin(t * 4) > 0.3 ? 1 : 0)
+                    ZStack {
+                        if let accessory, Self.backAccessories.contains(accessory.id), lifted != .accessory {
+                            wornOverlay(for: accessory, px: px, ox: ox, oy: oy, bob: bob)
+                        }
+                        sprite(bob: bob)
+                        if let bottoms, lifted != .bottoms {
+                            wornOverlay(for: bottoms, px: px, ox: ox, oy: oy, bob: bob)
+                        }
+                        if let shirt, lifted != .shirt {
+                            wornOverlay(for: shirt, px: px, ox: ox, oy: oy, bob: bob)
+                        }
+                        if let headgear, lifted != .headgear {
+                            wornOverlay(for: headgear, px: px, ox: ox, oy: oy, bob: bob)
+                        }
+                        if let accessory, !Self.backAccessories.contains(accessory.id), lifted != .accessory {
+                            wornOverlay(for: accessory, px: px, ox: ox, oy: oy, bob: bob)
+                        }
+                    }
+                    .frame(width: w, height: geo.size.height)
+                }
+
+                // Grabbable hit targets for dragging worn items off the pet (outside TimelineView so gestures stay steady).
                 if let shirt {
                     grabArea(.shirt, item: shirt)
-                        .frame(width: 14 * px, height: 4 * px)
-                        .position(x: ox + 11 * px, y: 19 * px)
+                        .frame(width: 14 * px, height: 5 * px)
+                        .position(x: ox + 11 * px, y: oy + 19 * px)
                 }
                 if let bottoms {
                     grabArea(.bottoms, item: bottoms)
-                        .frame(width: 14 * px, height: 4 * px)
-                        .position(x: ox + 11 * px, y: 23 * px)
+                        .frame(width: 14 * px, height: 5 * px)
+                        .position(x: ox + 11 * px, y: oy + 23.5 * px)
                 }
                 if let headgear {
-                    ItemIcon(item: headgear, size: w * 0.42)
-                        .opacity(lifted == .headgear ? 0 : 1)
-                        .grabbable(.headgear, onGrab: onGrab, onRelease: onRelease)
-                        .offset(y: -w * 0.5)
+                    grabArea(.headgear, item: headgear)
+                        .frame(width: 18 * px, height: 7 * px)
+                        .position(x: ox + 11 * px, y: oy + 3 * px)
                 }
                 if let accessory {
-                    ItemIcon(item: accessory, size: w * 0.32)
-                        .opacity(lifted == .accessory ? 0 : 1)
-                        .grabbable(.accessory, onGrab: onGrab, onRelease: onRelease)
-                        .offset(x: w * 0.42, y: w * 0.2)
+                    let accPos = accessoryGrabPosition(for: accessory.id, ox: ox, oy: oy, px: px)
+                    grabArea(.accessory, item: accessory)
+                        .frame(width: 10 * px, height: 10 * px)
+                        .position(accPos)
                 }
             }
             .frame(width: w, height: geo.size.height)
@@ -55,36 +84,56 @@ struct PetView: View {
         .aspectRatio(1, contentMode: .fit)
     }
 
-    /// Invisible touch area over a tinted clothing region.
+    /// Renders a 28×32 fitted wearable sprite aligned to the 22×27 Panda grid (PAD_X=3, PAD_Y=5).
+    @ViewBuilder
+    private func wornOverlay(for item: Item, px: CGFloat, ox: CGFloat, oy: CGFloat, bob: Int) -> some View {
+        let name = "worn_\(item.id)"
+        if UIImage(named: name) != nil {
+            Image(name)
+                .interpolation(.none)
+                .resizable()
+                .frame(width: 28 * px, height: 32 * px)
+                .position(x: ox + 11 * px, y: oy + (11 - CGFloat(bob)) * px)
+                .allowsHitTesting(false)
+        }
+    }
+
+    private func accessoryGrabPosition(for id: String, ox: CGFloat, oy: CGFloat, px: CGFloat) -> CGPoint {
+        switch id {
+        case "acc_sunglasses": return CGPoint(x: ox + 11 * px, y: oy + 9.5 * px)
+        case "acc_scarf", "acc_bow_tie", "acc_medal": return CGPoint(x: ox + 11 * px, y: oy + 16.5 * px)
+        case "acc_skateboard": return CGPoint(x: ox + 11 * px, y: oy + 25.5 * px)
+        default: return CGPoint(x: ox + 19.5 * px, y: oy + 16 * px)
+        }
+    }
+
+    /// Invisible touch area over a worn clothing region.
     private func grabArea(_ slot: ItemCategory, item: Item) -> some View {
         Color.clear.contentShape(Rectangle())
             .grabbable(slot, onGrab: onGrab, onRelease: onRelease)
     }
 
     @ViewBuilder
-    private var sprite: some View {
+    private func sprite(bob: Int) -> some View {
         if let name = ["pet_\(mood.rawValue)", "pet"].first(where: { UIImage(named: $0) != nil }) {
             Image(name).interpolation(.none).resizable().scaledToFit()
         } else {
-            // Bob one pixel while idle.
-            TimelineView(.periodic(from: .now, by: 0.15)) { ctx in
-                let t = ctx.date.timeIntervalSinceReferenceDate
-                let bob = airborne ? 0 : (sin(t * 4) > 0.3 ? 1 : 0)
-                PixelLayers(width: Panda.width, height: Panda.height, palette: palette,
-                            layers: Panda.layers(head: cheering ? Panda.headHappy : Panda.head(for: mood),
-                                                 airborne: airborne, bob: bob))
-            }
+            PixelLayers(width: Panda.width, height: Panda.height, palette: palette,
+                        layers: Panda.layers(head: cheering ? Panda.headHappy : Panda.head(for: mood),
+                                             airborne: airborne, bob: bob))
         }
     }
 
     private var palette: [Character: Color] {
         var p = Panda.palette
-        // Clothing regions: torso ("S") and hips/upper legs ("Q", "q") show fur unless something is worn.
-        let shirt = lifted == .shirt ? nil : shirt
-        let bottoms = lifted == .bottoms ? nil : bottoms
-        p["S"] = shirt?.tint ?? Panda.palette["W"]
-        p["Q"] = bottoms?.tint ?? Panda.palette["W"]
-        p["q"] = bottoms?.tint ?? Panda.palette["B"]
+        // Fallback tint if a worn overlay asset is missing; otherwise fur shows cleanly underneath fitted art.
+        let activeShirt = lifted == .shirt ? nil : shirt
+        let activeBottoms = lifted == .bottoms ? nil : bottoms
+        let shirtHasOverlay = activeShirt.map { UIImage(named: "worn_\($0.id)") != nil } ?? false
+        let bottomsHasOverlay = activeBottoms.map { UIImage(named: "worn_\($0.id)") != nil } ?? false
+        p["S"] = shirtHasOverlay ? Panda.palette["W"] : (activeShirt?.tint ?? Panda.palette["W"])
+        p["Q"] = bottomsHasOverlay ? Panda.palette["W"] : (activeBottoms?.tint ?? Panda.palette["W"])
+        p["q"] = bottomsHasOverlay ? Panda.palette["B"] : (activeBottoms?.tint ?? Panda.palette["B"])
         return p
     }
 }
