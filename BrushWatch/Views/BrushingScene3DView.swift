@@ -208,48 +208,55 @@ struct BrushingScene3DView: UIViewRepresentable {
             scene.rootNode.addChildNode(tongueGroup)
 
 
-            // Upper & lower curved pink gum ridges
+            // Gums: one smooth ridge per jaw, the same warm pink as the inside of the mouth so they read as part of it.
             let gumMat = SCNMaterial()
-            gumMat.diffuse.contents = UIColor(red: 0.90, green: 0.44, blue: 0.56, alpha: 1)
-            gumMat.roughness.contents = 0.45
-
+            gumMat.diffuse.contents = UIColor(red: 0.93, green: 0.56, blue: 0.62, alpha: 1)
+            gumMat.roughness.contents = 0.5
+            gumMat.isDoubleSided = true
             for isUpper in [true, false] {
-                let y: Float = isUpper ? 0.78 : -0.78
-                for i in 0..<18 {
-                    let t = Float(i) / 17.0 // 0 = left molar, 1 = right molar
-                    let p = archPosition(t: t, isUpper: isUpper, radialOffset: 0.0, yOffset: 0)
-                    let gumSeg = SCNSphere(radius: 0.22)
-                    gumSeg.materials = [gumMat]
-                    let n = SCNNode(geometry: gumSeg)
-                    n.scale = SCNVector3(1.1, 0.72, 1.1)
-                    n.position = SCNVector3(p.x, y, p.z)
-                    scene.rootNode.addChildNode(n)
-                }
+                let g = gumGeometry(isUpper: isUpper)
+                g.materials = [gumMat]
+                scene.rootNode.addChildNode(SCNNode(geometry: g))
             }
+
+            // Roof of the mouth inside the upper arch, joining the gums.
+            let roof = UIBezierPath(ovalIn: CGRect(x: -1.1, y: -1.05 + 0.18, width: 2.2, height: 2.1))
+            roof.flatness = 0.01
+            let roofShape = SCNShape(path: roof, extrusionDepth: 0.05)
+            let roofMat = SCNMaterial()
+            roofMat.diffuse.contents = UIColor(red: 0.88, green: 0.50, blue: 0.56, alpha: 1)
+            roofMat.isDoubleSided = true
+            roofShape.materials = [roofMat]
+            let roofNode = SCNNode(geometry: roofShape)
+            roofNode.eulerAngles.x = -.pi / 2
+            roofNode.position = SCNVector3(0, 0.86, 0)
+            scene.rootNode.addChildNode(roofNode)
         }
 
         private func setupTeethAndGerms() {
-            // 4 quadrants x 4 chunky 3D teeth = 16 teeth total
+            // 4 quadrants x 5 teeth, like a child's mouth: 2 incisors, a canine, 2 molars, edge to edge.
             for q in BrushingPlan.Quadrant.allCases {
-                for idx in 0..<4 {
-                    // idx 0 = front incisor near midline, idx 3 = back molar
+                for idx in 0..<Self.toothKinds.count {
+                    // idx 0 = front incisor near midline, last = back molar
                     let t = toothArchT(quadrant: q, indexInQuadrant: idx)
                     let p = archPosition(t: t, isUpper: q.isUpper, radialOffset: 0, yOffset: 0)
 
-                    let isMolar = idx >= 2
+                    let kind = Self.toothKinds[idx]
                     let w = CGFloat(Self.toothWidths[idx])
-                    let h: CGFloat = isMolar ? 0.32 : 0.36
-                    let d: CGFloat = isMolar ? 0.28 : 0.22
+                    let (h, d): (CGFloat, CGFloat) = switch kind {
+                    case .incisor: (0.42, 0.20)
+                    case .canine: (0.45, 0.24)
+                    case .molar: (0.37, 0.31)
+                    }
 
-                    // Rounded, chunky, friendly teeth sitting edge to edge.
-                    let box = SCNBox(width: w, height: h, length: d, chamferRadius: 0.11)
                     let mat = SCNMaterial()
                     mat.diffuse.contents = plaqueColor
                     mat.specular.contents = UIColor(white: 0.7, alpha: 1)
                     mat.shininess = 0.55
-                    box.materials = [mat]
+                    let shape = toothShape(kind, width: w, height: h, depth: d, upper: q.isUpper)
+                    shape.materials = [mat]
 
-                    let toothNode = SCNNode(geometry: box)
+                    let toothNode = SCNNode(geometry: shape)
                     toothNode.position = p
                     // Face outward along the jaw curve
                     let angle = atan2(p.x, p.z)
@@ -265,7 +272,12 @@ struct BrushingScene3DView: UIViewRepresentable {
                         for k in 0..<count {
                             let seed = base + k
                             let germ = makeGermNode(seed: seed)
-                            var p = surfaceLocalOffset(surface: surface, isUpper: q.isUpper)
+                            // On the tooth's own surface: front/back faces at its depth, tops at its biting edge.
+                            var p: SCNVector3 = switch surface {
+                            case .outside: SCNVector3(0, 0, Float(d) / 2 + 0.05)
+                            case .inside: SCNVector3(0, 0, -Float(d) / 2 - 0.05)
+                            case .chewing: SCNVector3(0, (q.isUpper ? -1 : 1) * (Float(h) / 2 + 0.02), 0)
+                            }
                             // Spread them across the tooth face.
                             let spread = (Float(k) - Float(count - 1) / 2) * 0.11
                             if surface == .chewing { p.x += spread; p.z += Float(seed % 3 - 1) * 0.05 }
@@ -292,6 +304,77 @@ struct BrushingScene3DView: UIViewRepresentable {
         }
 
         /// Five silly germ species: green blob, yellow blob, purple with horns, blue cyclops, pink with antennae.
+        /// A tooth as a rounded, extruded outline seen from the front: flat-edged incisors, a pointed canine,
+        /// molars with three bumpy cusps. Upper teeth point down, lower teeth up.
+        private func toothShape(_ kind: ToothKind, width w: CGFloat, height h: CGFloat, depth d: CGFloat, upper: Bool) -> SCNShape {
+            let hw = w / 2, hh = h / 2
+            let p = UIBezierPath()
+            // Root (at the gum) is a little narrower than the crown.
+            p.move(to: CGPoint(x: -hw * 0.82, y: hh))
+            p.addLine(to: CGPoint(x: hw * 0.82, y: hh))
+            p.addQuadCurve(to: CGPoint(x: hw, y: hh * 0.1), controlPoint: CGPoint(x: hw * 1.02, y: hh * 0.75))
+            switch kind {
+            case .incisor:
+                p.addLine(to: CGPoint(x: hw * 0.97, y: -hh * 0.72))
+                p.addQuadCurve(to: CGPoint(x: -hw * 0.97, y: -hh * 0.72), controlPoint: CGPoint(x: 0, y: -hh * 1.12))
+            case .canine:
+                p.addLine(to: CGPoint(x: hw * 0.94, y: -hh * 0.35))
+                p.addQuadCurve(to: CGPoint(x: 0, y: -hh), controlPoint: CGPoint(x: hw * 0.5, y: -hh * 0.8))
+                p.addQuadCurve(to: CGPoint(x: -hw * 0.94, y: -hh * 0.35), controlPoint: CGPoint(x: -hw * 0.5, y: -hh * 0.8))
+            case .molar:
+                p.addLine(to: CGPoint(x: hw, y: -hh * 0.6))
+                let xs: [CGFloat] = [hw, hw / 3, -hw / 3, -hw]
+                for k in 0..<3 {
+                    p.addQuadCurve(to: CGPoint(x: xs[k + 1], y: -hh * 0.6),
+                                   controlPoint: CGPoint(x: (xs[k] + xs[k + 1]) / 2, y: -hh * 1.1))
+                }
+            }
+            p.addLine(to: CGPoint(x: -hw, y: hh * 0.1))
+            p.addQuadCurve(to: CGPoint(x: -hw * 0.82, y: hh), controlPoint: CGPoint(x: -hw * 1.02, y: hh * 0.75))
+            p.close()
+            if !upper { p.apply(CGAffineTransform(scaleX: 1, y: -1)) }
+            p.flatness = 0.002
+
+            let shape = SCNShape(path: p, extrusionDepth: d)
+            shape.chamferMode = .both
+            shape.chamferRadius = min(0.06, d * 0.3)
+            // Rounded (not bevelled) edges.
+            let profile = UIBezierPath()
+            profile.move(to: CGPoint(x: 0, y: 1))
+            profile.addQuadCurve(to: CGPoint(x: 1, y: 0), controlPoint: CGPoint(x: 1, y: 1))
+            profile.flatness = 0.01
+            shape.chamferProfile = profile
+            return shape
+        }
+
+        /// A smooth gum ridge running along one jaw, as one continuous tube (no bumps between teeth).
+        private func gumGeometry(isUpper: Bool) -> SCNGeometry {
+            let n = 72, m = 16
+            var verts: [SCNVector3] = [], norms: [SCNVector3] = [], idx: [Int32] = []
+            let lift: Float = isUpper ? 0.2 : -0.2
+            for i in 0...n {
+                let t = -0.03 + 1.06 * Float(i) / Float(n)
+                let c = archPosition(t: t, isUpper: isUpper, radialOffset: 0, yOffset: lift)
+                let out = simd_normalize(simd_float3(c.x, 0, c.z + 0.18))
+                for j in 0...m {
+                    let a = 2 * Float.pi * Float(j) / Float(m)
+                    let normal = out * cos(a) + simd_float3(0, 1, 0) * sin(a)
+                    let pos = simd_float3(c.x, c.y, c.z) + out * cos(a) * 0.2 + simd_float3(0, 1, 0) * sin(a) * 0.17
+                    verts.append(SCNVector3(pos.x, pos.y, pos.z))
+                    norms.append(SCNVector3(normal.x, normal.y, normal.z))
+                }
+            }
+            for i in 0..<n {
+                for j in 0..<m {
+                    let a = Int32(i * (m + 1) + j), b = a + Int32(m + 1)
+                    idx += [a, b, a + 1, a + 1, b, b + 1]
+                }
+            }
+            let g = SCNGeometry(sources: [SCNGeometrySource(vertices: verts), SCNGeometrySource(normals: norms)],
+                                elements: [SCNGeometryElement(indices: idx, primitiveType: .triangles)])
+            return g
+        }
+
         private func makeGermNode(seed: Int) -> SCNNode {
             let root = SCNNode()
             let species = seed % 5
@@ -682,8 +765,10 @@ struct BrushingScene3DView: UIViewRepresentable {
 
         /// Tooth widths from the front tooth (0) to the back molar (3), and the hairline seam between them.
         /// Teeth are laid edge to edge along the jaw so there are no gaps.
-        static let toothWidths: [Float] = [0.31, 0.30, 0.34, 0.36]
-        static let toothSeam: Float = 0.012
+        enum ToothKind { case incisor, canine, molar }
+        static let toothKinds: [ToothKind] = [.incisor, .incisor, .canine, .molar, .molar]
+        static let toothWidths: [Float] = [0.27, 0.23, 0.25, 0.31, 0.35]
+        static let toothSeam: Float = 0.004
         /// Average radius of the jaw curve (see `archPosition`).
         static let archRadius: Float = 1.14
 
