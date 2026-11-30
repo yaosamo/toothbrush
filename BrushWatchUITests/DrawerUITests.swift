@@ -158,5 +158,11 @@ final class DrawerUITests: XCTestCase {
         shot("2-dress")
         el("drawer.close").tap(); open("tricks"); shot("3-tricks")
         el("drawer.close").tap(); open("places"); shot("4-places")
+        el("drawer.close").tap()
+        el("open.brush").tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(4))
+        shot("5-brushing")
+        RunLoop.current.run(until: Date().addingTimeInterval(4))
+        shot("6-brushing-later")
     }
 }

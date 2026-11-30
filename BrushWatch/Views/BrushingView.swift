@@ -1,8 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Guided brushing: a countdown, a mouth map that lights up the quadrant to brush,
-/// and which surface to do now. A haptic buzz marks each new quadrant.
+/// Guided brushing: a countdown, a 3D SceneKit mouth with a toothbrush
+/// that moves to each quadrant and poppable germs, and which surface to do now. A haptic buzz marks each new quadrant.
 struct BrushingView: View {
     let plan: BrushingPlan
     let onComplete: () -> Void
@@ -12,15 +12,19 @@ struct BrushingView: View {
     @State private var finished = false
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 0.1)) { ctx in
+        TimelineView(.animation) { ctx in
             let elapsed = ctx.date.timeIntervalSince(start)
             let step = plan.step(at: elapsed)
-            VStack(spacing: 22) {
+            VStack(spacing: 16) {
                 if finished {
                     done
                 } else {
-                    Text(timeLeft(elapsed)).font(.pixel(64)).monospacedDigit()
-                    MouthMap(plan: plan, elapsed: elapsed)
+                    Text(timeLeft(elapsed)).font(.pixel(52)).monospacedDigit()
+                    BrushingScene3DView(plan: plan, elapsed: elapsed)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 290)
+                        .clipped()
+                        .pixelPanel(Color(hex: "BDE8F5"))
                     instruction(step)
                     progressBar(plan.progress(at: elapsed))
                     Button("Stop") { dismiss() }

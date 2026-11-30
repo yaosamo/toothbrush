@@ -252,6 +252,7 @@ struct HomeView: View {
                 Label("BRUSH TEETH", systemImage: "mouth").frame(maxWidth: .infinity)
             }
             .buttonStyle(PixelButtonStyle())
+            .accessibilityIdentifier("open.brush")
             HStack(spacing: 8) {
                 ForEach(DrawerKind.allCases) { kind in
                     Button { drawer = kind } label: { Text(kind.title).frame(maxWidth: .infinity) }
