@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import BrushWatch
 
 /// A controllable clock.
@@ -445,6 +446,32 @@ struct PandaSpriteTests {
             for layer in Panda.layers(head: Panda.headSparkly, airborne: airborne, bob: 0) {
                 #expect(layer.y >= 0 && layer.y + layer.rows.count <= Panda.height)
                 #expect(layer.x >= 0 && layer.x + (layer.rows.map(\.count).max() ?? 0) <= Panda.width)
+            }
+        }
+    }
+
+    @Test func catalogHasAllPixelSpritesAndFittedWearables() {
+        let c = Catalog.bundled
+        let wearables = ItemCategory.wearables.flatMap(c.items(in:))
+        let foods = c.items(in: .food)
+        let tricks = c.items(in: .action)
+
+        #expect(wearables.count == 50)
+        #expect(foods.count >= 200)
+        #expect(tricks.count >= 50)
+
+        for item in wearables + foods + tricks {
+            let name = item.sprite ?? ""
+            #expect(!name.isEmpty, "missing sprite on \(item.id)")
+            #expect(UIImage(named: name) != nil, "missing asset \(name) for \(item.id)")
+        }
+
+        for w in wearables {
+            let worn = UIImage(named: "worn_\(w.id)")
+            #expect(worn != nil, "missing fitted wearable overlay worn_\(w.id)")
+            if let worn {
+                #expect(Int(worn.size.width * worn.scale) == 28, "unexpected width for worn_\(w.id)")
+                #expect(Int(worn.size.height * worn.scale) == 32, "unexpected height for worn_\(w.id)")
             }
         }
     }

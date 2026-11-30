@@ -6,1407 +6,1608 @@
    "name": "Apple",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍎"
+   "glyph": "🍎",
+   "sprite": "item_food_apple"
   },
   {
    "id": "food_green_apple",
    "name": "Green Apple",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍏"
+   "glyph": "🍏",
+   "sprite": "item_food_green_apple"
   },
   {
    "id": "food_pear",
    "name": "Pear",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍐"
+   "glyph": "🍐",
+   "sprite": "item_food_pear"
   },
   {
    "id": "food_orange",
    "name": "Orange",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍊"
+   "glyph": "🍊",
+   "sprite": "item_food_orange"
   },
   {
    "id": "food_lemon",
    "name": "Lemon",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍋"
+   "glyph": "🍋",
+   "sprite": "item_food_lemon"
   },
   {
    "id": "food_banana",
    "name": "Banana",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍌"
+   "glyph": "🍌",
+   "sprite": "item_food_banana"
   },
   {
    "id": "food_watermelon",
    "name": "Watermelon",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍉"
+   "glyph": "🍉",
+   "sprite": "item_food_watermelon"
   },
   {
    "id": "food_grapes",
    "name": "Grapes",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍇"
+   "glyph": "🍇",
+   "sprite": "item_food_grapes"
   },
   {
    "id": "food_strawberry",
    "name": "Strawberry",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍓"
+   "glyph": "🍓",
+   "sprite": "item_food_strawberry"
   },
   {
    "id": "food_blueberries",
    "name": "Blueberries",
    "category": "food",
    "rarity": "common",
-   "glyph": "🫐"
+   "glyph": "🫐",
+   "sprite": "item_food_blueberries"
   },
   {
    "id": "food_melon",
    "name": "Melon",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍈"
+   "glyph": "🍈",
+   "sprite": "item_food_melon"
   },
   {
    "id": "food_cherries",
    "name": "Cherries",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍒"
+   "glyph": "🍒",
+   "sprite": "item_food_cherries"
   },
   {
    "id": "food_peach",
    "name": "Peach",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍑"
+   "glyph": "🍑",
+   "sprite": "item_food_peach"
   },
   {
    "id": "food_mango",
    "name": "Mango",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥭"
+   "glyph": "🥭",
+   "sprite": "item_food_mango"
   },
   {
    "id": "food_pineapple",
    "name": "Pineapple",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍍"
+   "glyph": "🍍",
+   "sprite": "item_food_pineapple"
   },
   {
    "id": "food_coconut",
    "name": "Coconut",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥥"
+   "glyph": "🥥",
+   "sprite": "item_food_coconut"
   },
   {
    "id": "food_kiwi",
    "name": "Kiwi",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥝"
+   "glyph": "🥝",
+   "sprite": "item_food_kiwi"
   },
   {
    "id": "food_tomato",
    "name": "Tomato",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍅"
+   "glyph": "🍅",
+   "sprite": "item_food_tomato"
   },
   {
    "id": "food_olive",
    "name": "Olive",
    "category": "food",
    "rarity": "common",
-   "glyph": "🫒"
+   "glyph": "🫒",
+   "sprite": "item_food_olive"
   },
   {
    "id": "food_avocado",
    "name": "Avocado",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥑"
+   "glyph": "🥑",
+   "sprite": "item_food_avocado"
   },
   {
    "id": "food_eggplant",
    "name": "Eggplant",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍆"
+   "glyph": "🍆",
+   "sprite": "item_food_eggplant"
   },
   {
    "id": "food_potato",
    "name": "Potato",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥔"
+   "glyph": "🥔",
+   "sprite": "item_food_potato"
   },
   {
    "id": "food_carrot",
    "name": "Carrot",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥕"
+   "glyph": "🥕",
+   "sprite": "item_food_carrot"
   },
   {
    "id": "food_corn",
    "name": "Corn",
    "category": "food",
    "rarity": "common",
-   "glyph": "🌽"
+   "glyph": "🌽",
+   "sprite": "item_food_corn"
   },
   {
    "id": "food_chili_pepper",
    "name": "Chili Pepper",
    "category": "food",
    "rarity": "common",
-   "glyph": "🌶️"
+   "glyph": "🌶️",
+   "sprite": "item_food_chili_pepper"
   },
   {
    "id": "food_bell_pepper",
    "name": "Bell Pepper",
    "category": "food",
    "rarity": "common",
-   "glyph": "🫑"
+   "glyph": "🫑",
+   "sprite": "item_food_bell_pepper"
   },
   {
    "id": "food_cucumber",
    "name": "Cucumber",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥒"
+   "glyph": "🥒",
+   "sprite": "item_food_cucumber"
   },
   {
    "id": "food_lettuce",
    "name": "Lettuce",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥬"
+   "glyph": "🥬",
+   "sprite": "item_food_lettuce"
   },
   {
    "id": "food_broccoli",
    "name": "Broccoli",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥦"
+   "glyph": "🥦",
+   "sprite": "item_food_broccoli"
   },
   {
    "id": "food_garlic",
    "name": "Garlic",
    "category": "food",
    "rarity": "common",
-   "glyph": "🧄"
+   "glyph": "🧄",
+   "sprite": "item_food_garlic"
   },
   {
    "id": "food_onion",
    "name": "Onion",
    "category": "food",
    "rarity": "common",
-   "glyph": "🧅"
+   "glyph": "🧅",
+   "sprite": "item_food_onion"
   },
   {
    "id": "food_mushroom",
    "name": "Mushroom",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍄"
+   "glyph": "🍄",
+   "sprite": "item_food_mushroom"
   },
   {
    "id": "food_peanuts",
    "name": "Peanuts",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥜"
+   "glyph": "🥜",
+   "sprite": "item_food_peanuts"
   },
   {
    "id": "food_beans",
    "name": "Beans",
    "category": "food",
    "rarity": "common",
-   "glyph": "🫘"
+   "glyph": "🫘",
+   "sprite": "item_food_beans"
   },
   {
    "id": "food_chestnut",
    "name": "Chestnut",
    "category": "food",
    "rarity": "common",
-   "glyph": "🌰"
+   "glyph": "🌰",
+   "sprite": "item_food_chestnut"
   },
   {
    "id": "food_ginger_root",
    "name": "Ginger Root",
    "category": "food",
    "rarity": "common",
-   "glyph": "🫚"
+   "glyph": "🫚",
+   "sprite": "item_food_ginger_root"
   },
   {
    "id": "food_pea_pod",
    "name": "Pea Pod",
    "category": "food",
    "rarity": "common",
-   "glyph": "🫛"
+   "glyph": "🫛",
+   "sprite": "item_food_pea_pod"
   },
   {
    "id": "food_bread",
    "name": "Bread",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍞"
+   "glyph": "🍞",
+   "sprite": "item_food_bread"
   },
   {
    "id": "food_croissant",
    "name": "Croissant",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥐"
+   "glyph": "🥐",
+   "sprite": "item_food_croissant"
   },
   {
    "id": "food_baguette",
    "name": "Baguette",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥖"
+   "glyph": "🥖",
+   "sprite": "item_food_baguette"
   },
   {
    "id": "food_flatbread",
    "name": "Flatbread",
    "category": "food",
    "rarity": "common",
-   "glyph": "🫓"
+   "glyph": "🫓",
+   "sprite": "item_food_flatbread"
   },
   {
    "id": "food_pretzel",
    "name": "Pretzel",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥨"
+   "glyph": "🥨",
+   "sprite": "item_food_pretzel"
   },
   {
    "id": "food_bagel",
    "name": "Bagel",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥯"
+   "glyph": "🥯",
+   "sprite": "item_food_bagel"
   },
   {
    "id": "food_pancakes",
    "name": "Pancakes",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥞"
+   "glyph": "🥞",
+   "sprite": "item_food_pancakes"
   },
   {
    "id": "food_waffle",
    "name": "Waffle",
    "category": "food",
    "rarity": "common",
-   "glyph": "🧇"
+   "glyph": "🧇",
+   "sprite": "item_food_waffle"
   },
   {
    "id": "food_cheese",
    "name": "Cheese",
    "category": "food",
    "rarity": "common",
-   "glyph": "🧀"
+   "glyph": "🧀",
+   "sprite": "item_food_cheese"
   },
   {
    "id": "food_meatball",
    "name": "Meatball",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍖"
+   "glyph": "🍖",
+   "sprite": "item_food_meatball"
   },
   {
    "id": "food_drumstick",
    "name": "Drumstick",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍗"
+   "glyph": "🍗",
+   "sprite": "item_food_drumstick"
   },
   {
    "id": "food_steak",
    "name": "Steak",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥩"
+   "glyph": "🥩",
+   "sprite": "item_food_steak"
   },
   {
    "id": "food_bacon",
    "name": "Bacon",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥓"
+   "glyph": "🥓",
+   "sprite": "item_food_bacon"
   },
   {
    "id": "food_burger",
    "name": "Burger",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍔"
+   "glyph": "🍔",
+   "sprite": "item_food_burger"
   },
   {
    "id": "food_fries",
    "name": "Fries",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍟"
+   "glyph": "🍟",
+   "sprite": "item_food_fries"
   },
   {
    "id": "food_pizza",
    "name": "Pizza",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍕"
+   "glyph": "🍕",
+   "sprite": "item_food_pizza"
   },
   {
    "id": "food_hot_dog",
    "name": "Hot Dog",
    "category": "food",
    "rarity": "common",
-   "glyph": "🌭"
+   "glyph": "🌭",
+   "sprite": "item_food_hot_dog"
   },
   {
    "id": "food_sandwich",
    "name": "Sandwich",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥪"
+   "glyph": "🥪",
+   "sprite": "item_food_sandwich"
   },
   {
    "id": "food_taco",
    "name": "Taco",
    "category": "food",
    "rarity": "common",
-   "glyph": "🌮"
+   "glyph": "🌮",
+   "sprite": "item_food_taco"
   },
   {
    "id": "food_burrito",
    "name": "Burrito",
    "category": "food",
    "rarity": "common",
-   "glyph": "🌯"
+   "glyph": "🌯",
+   "sprite": "item_food_burrito"
   },
   {
    "id": "food_tamale",
    "name": "Tamale",
    "category": "food",
    "rarity": "common",
-   "glyph": "🫔"
+   "glyph": "🫔",
+   "sprite": "item_food_tamale"
   },
   {
    "id": "food_falafel",
    "name": "Falafel",
    "category": "food",
    "rarity": "common",
-   "glyph": "🧆"
+   "glyph": "🧆",
+   "sprite": "item_food_falafel"
   },
   {
    "id": "food_egg",
    "name": "Egg",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥚"
+   "glyph": "🥚",
+   "sprite": "item_food_egg"
   },
   {
    "id": "food_omelette",
    "name": "Omelette",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍳"
+   "glyph": "🍳",
+   "sprite": "item_food_omelette"
   },
   {
    "id": "food_paella",
    "name": "Paella",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🥘"
+   "glyph": "🥘",
+   "sprite": "item_food_paella"
   },
   {
    "id": "food_hot_pot",
    "name": "Hot Pot",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🍲"
+   "glyph": "🍲",
+   "sprite": "item_food_hot_pot"
   },
   {
    "id": "food_fondue",
    "name": "Fondue",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🫕"
+   "glyph": "🫕",
+   "sprite": "item_food_fondue"
   },
   {
    "id": "food_cereal",
    "name": "Cereal",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥣"
+   "glyph": "🥣",
+   "sprite": "item_food_cereal"
   },
   {
    "id": "food_salad",
    "name": "Salad",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥗"
+   "glyph": "🥗",
+   "sprite": "item_food_salad"
   },
   {
    "id": "food_popcorn",
    "name": "Popcorn",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍿"
+   "glyph": "🍿",
+   "sprite": "item_food_popcorn"
   },
   {
    "id": "food_butter",
    "name": "Butter",
    "category": "food",
    "rarity": "common",
-   "glyph": "🧈"
+   "glyph": "🧈",
+   "sprite": "item_food_butter"
   },
   {
    "id": "food_pretzel_bites",
    "name": "Pretzel Bites",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥨"
+   "glyph": "🥨",
+   "sprite": "item_food_pretzel_bites"
   },
   {
    "id": "food_canned_soup",
    "name": "Canned Soup",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥫"
+   "glyph": "🥫",
+   "sprite": "item_food_canned_soup"
   },
   {
    "id": "food_bento",
    "name": "Bento",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🍱"
+   "glyph": "🍱",
+   "sprite": "item_food_bento"
   },
   {
    "id": "food_rice_cracker",
    "name": "Rice Cracker",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍘"
+   "glyph": "🍘",
+   "sprite": "item_food_rice_cracker"
   },
   {
    "id": "food_rice_ball",
    "name": "Rice Ball",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍙"
+   "glyph": "🍙",
+   "sprite": "item_food_rice_ball"
   },
   {
    "id": "food_rice_bowl",
    "name": "Rice Bowl",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍚"
+   "glyph": "🍚",
+   "sprite": "item_food_rice_bowl"
   },
   {
    "id": "food_curry_rice",
    "name": "Curry Rice",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍛"
+   "glyph": "🍛",
+   "sprite": "item_food_curry_rice"
   },
   {
    "id": "food_ramen",
    "name": "Ramen",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍜"
+   "glyph": "🍜",
+   "sprite": "item_food_ramen"
   },
   {
    "id": "food_spaghetti",
    "name": "Spaghetti",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍝"
+   "glyph": "🍝",
+   "sprite": "item_food_spaghetti"
   },
   {
    "id": "food_sweet_potato",
    "name": "Sweet Potato",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍠"
+   "glyph": "🍠",
+   "sprite": "item_food_sweet_potato"
   },
   {
    "id": "food_oden",
    "name": "Oden",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍢"
+   "glyph": "🍢",
+   "sprite": "item_food_oden"
   },
   {
    "id": "food_sushi",
    "name": "Sushi",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🍣"
+   "glyph": "🍣",
+   "sprite": "item_food_sushi"
   },
   {
    "id": "food_fried_shrimp",
    "name": "Fried Shrimp",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍤"
+   "glyph": "🍤",
+   "sprite": "item_food_fried_shrimp"
   },
   {
    "id": "food_fish_cake",
    "name": "Fish Cake",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍥"
+   "glyph": "🍥",
+   "sprite": "item_food_fish_cake"
   },
   {
    "id": "food_mooncake",
    "name": "Mooncake",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🥮"
+   "glyph": "🥮",
+   "sprite": "item_food_mooncake"
   },
   {
    "id": "food_dango",
    "name": "Dango",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍡"
+   "glyph": "🍡",
+   "sprite": "item_food_dango"
   },
   {
    "id": "food_dumpling",
    "name": "Dumpling",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥟"
+   "glyph": "🥟",
+   "sprite": "item_food_dumpling"
   },
   {
    "id": "food_fortune_cookie",
    "name": "Fortune Cookie",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥠"
+   "glyph": "🥠",
+   "sprite": "item_food_fortune_cookie"
   },
   {
    "id": "food_noodle_box",
    "name": "Noodle Box",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥡"
+   "glyph": "🥡",
+   "sprite": "item_food_noodle_box"
   },
   {
    "id": "food_soft_serve",
    "name": "Soft Serve",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍦"
+   "glyph": "🍦",
+   "sprite": "item_food_soft_serve"
   },
   {
    "id": "food_shaved_ice",
    "name": "Shaved Ice",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍧"
+   "glyph": "🍧",
+   "sprite": "item_food_shaved_ice"
   },
   {
    "id": "food_ice_cream",
    "name": "Ice Cream",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍨"
+   "glyph": "🍨",
+   "sprite": "item_food_ice_cream"
   },
   {
    "id": "food_donut",
    "name": "Donut",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍩"
+   "glyph": "🍩",
+   "sprite": "item_food_donut"
   },
   {
    "id": "food_cookie",
    "name": "Cookie",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍪"
+   "glyph": "🍪",
+   "sprite": "item_food_cookie"
   },
   {
    "id": "food_birthday_cake",
    "name": "Birthday Cake",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🎂"
+   "glyph": "🎂",
+   "sprite": "item_food_birthday_cake"
   },
   {
    "id": "food_cupcake",
    "name": "Cupcake",
    "category": "food",
    "rarity": "common",
-   "glyph": "🧁"
+   "glyph": "🧁",
+   "sprite": "item_food_cupcake"
   },
   {
    "id": "food_pie",
    "name": "Pie",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥧"
+   "glyph": "🥧",
+   "sprite": "item_food_pie"
   },
   {
    "id": "food_chocolate_bar",
    "name": "Chocolate Bar",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍫"
+   "glyph": "🍫",
+   "sprite": "item_food_chocolate_bar"
   },
   {
    "id": "food_candy",
    "name": "Candy",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍬"
+   "glyph": "🍬",
+   "sprite": "item_food_candy"
   },
   {
    "id": "food_lollipop",
    "name": "Lollipop",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍭"
+   "glyph": "🍭",
+   "sprite": "item_food_lollipop"
   },
   {
    "id": "food_custard",
    "name": "Custard",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍮"
+   "glyph": "🍮",
+   "sprite": "item_food_custard"
   },
   {
    "id": "food_honey_pot",
    "name": "Honey Pot",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🍯"
+   "glyph": "🍯",
+   "sprite": "item_food_honey_pot"
   },
   {
    "id": "food_milk",
    "name": "Milk",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥛"
+   "glyph": "🥛",
+   "sprite": "item_food_milk"
   },
   {
    "id": "food_tea",
    "name": "Tea",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍵"
+   "glyph": "🍵",
+   "sprite": "item_food_tea"
   },
   {
    "id": "food_juice_box",
    "name": "Juice Box",
    "category": "food",
    "rarity": "common",
-   "glyph": "🧃"
+   "glyph": "🧃",
+   "sprite": "item_food_juice_box"
   },
   {
    "id": "food_bubble_tea",
    "name": "Bubble Tea",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🧋"
+   "glyph": "🧋",
+   "sprite": "item_food_bubble_tea"
   },
   {
    "id": "food_coconut_water",
    "name": "Coconut Water",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥥"
+   "glyph": "🥥",
+   "sprite": "item_food_coconut_water"
   },
   {
    "id": "food_sweet_corn",
    "name": "Sweet Corn",
    "category": "food",
    "rarity": "common",
-   "glyph": "🌽"
+   "glyph": "🌽",
+   "sprite": "item_food_sweet_corn"
   },
   {
    "id": "food_dumplings",
    "name": "Dumplings",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥟"
+   "glyph": "🥟",
+   "sprite": "item_food_dumplings"
   },
   {
    "id": "food_mochi",
    "name": "Mochi",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🍡"
+   "glyph": "🍡",
+   "sprite": "item_food_mochi"
   },
   {
    "id": "food_seaweed_snack",
    "name": "Seaweed Snack",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍙"
+   "glyph": "🍙",
+   "sprite": "item_food_seaweed_snack"
   },
   {
    "id": "food_tofu",
    "name": "Tofu",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍢"
+   "glyph": "🍢",
+   "sprite": "item_food_tofu"
   },
   {
    "id": "food_edamame",
    "name": "Edamame",
    "category": "food",
    "rarity": "common",
-   "glyph": "🫛"
+   "glyph": "🫛",
+   "sprite": "item_food_edamame"
   },
   {
    "id": "food_plum",
    "name": "Plum",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍑"
+   "glyph": "🍑",
+   "sprite": "item_food_plum"
   },
   {
    "id": "food_apricot",
    "name": "Apricot",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍑"
+   "glyph": "🍑",
+   "sprite": "item_food_apricot"
   },
   {
    "id": "food_raspberry",
    "name": "Raspberry",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍓"
+   "glyph": "🍓",
+   "sprite": "item_food_raspberry"
   },
   {
    "id": "food_blackberry",
    "name": "Blackberry",
    "category": "food",
    "rarity": "common",
-   "glyph": "🫐"
+   "glyph": "🫐",
+   "sprite": "item_food_blackberry"
   },
   {
    "id": "food_fig",
    "name": "Fig",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍐"
+   "glyph": "🍐",
+   "sprite": "item_food_fig"
   },
   {
    "id": "food_pomegranate",
    "name": "Pomegranate",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🍎"
+   "glyph": "🍎",
+   "sprite": "item_food_pomegranate"
   },
   {
    "id": "food_papaya",
    "name": "Papaya",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥭"
+   "glyph": "🥭",
+   "sprite": "item_food_papaya"
   },
   {
    "id": "food_lychee",
    "name": "Lychee",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🍒"
+   "glyph": "🍒",
+   "sprite": "item_food_lychee"
   },
   {
    "id": "food_dragon_fruit",
    "name": "Dragon Fruit",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🍉"
+   "glyph": "🍉",
+   "sprite": "item_food_dragon_fruit"
   },
   {
    "id": "food_passion_fruit",
    "name": "Passion Fruit",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🍋"
+   "glyph": "🍋",
+   "sprite": "item_food_passion_fruit"
   },
   {
    "id": "food_persimmon",
    "name": "Persimmon",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍊"
+   "glyph": "🍊",
+   "sprite": "item_food_persimmon"
   },
   {
    "id": "food_starfruit",
    "name": "Starfruit",
    "category": "food",
    "rarity": "rare",
-   "glyph": "⭐"
+   "glyph": "⭐",
+   "sprite": "item_food_starfruit"
   },
   {
    "id": "food_grapefruit",
    "name": "Grapefruit",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍊"
+   "glyph": "🍊",
+   "sprite": "item_food_grapefruit"
   },
   {
    "id": "food_lime",
    "name": "Lime",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍋"
+   "glyph": "🍋",
+   "sprite": "item_food_lime"
   },
   {
    "id": "food_cranberries",
    "name": "Cranberries",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍒"
+   "glyph": "🍒",
+   "sprite": "item_food_cranberries"
   },
   {
    "id": "food_date",
    "name": "Date",
    "category": "food",
    "rarity": "common",
-   "glyph": "🌰"
+   "glyph": "🌰",
+   "sprite": "item_food_date"
   },
   {
    "id": "food_raisins",
    "name": "Raisins",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍇"
+   "glyph": "🍇",
+   "sprite": "item_food_raisins"
   },
   {
    "id": "food_pumpkin",
    "name": "Pumpkin",
    "category": "food",
    "rarity": "common",
-   "glyph": "🎃"
+   "glyph": "🎃",
+   "sprite": "item_food_pumpkin"
   },
   {
    "id": "food_zucchini",
    "name": "Zucchini",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥒"
+   "glyph": "🥒",
+   "sprite": "item_food_zucchini"
   },
   {
    "id": "food_spinach",
    "name": "Spinach",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥬"
+   "glyph": "🥬",
+   "sprite": "item_food_spinach"
   },
   {
    "id": "food_cabbage",
    "name": "Cabbage",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥬"
+   "glyph": "🥬",
+   "sprite": "item_food_cabbage"
   },
   {
    "id": "food_cauliflower",
    "name": "Cauliflower",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥦"
+   "glyph": "🥦",
+   "sprite": "item_food_cauliflower"
   },
   {
    "id": "food_celery",
    "name": "Celery",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥬"
+   "glyph": "🥬",
+   "sprite": "item_food_celery"
   },
   {
    "id": "food_radish",
    "name": "Radish",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥕"
+   "glyph": "🥕",
+   "sprite": "item_food_radish"
   },
   {
    "id": "food_beetroot",
    "name": "Beetroot",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍅"
+   "glyph": "🍅",
+   "sprite": "item_food_beetroot"
   },
   {
    "id": "food_asparagus",
    "name": "Asparagus",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥦"
+   "glyph": "🥦",
+   "sprite": "item_food_asparagus"
   },
   {
    "id": "food_artichoke",
    "name": "Artichoke",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥬"
+   "glyph": "🥬",
+   "sprite": "item_food_artichoke"
   },
   {
    "id": "food_leek",
    "name": "Leek",
    "category": "food",
    "rarity": "common",
-   "glyph": "🧅"
+   "glyph": "🧅",
+   "sprite": "item_food_leek"
   },
   {
    "id": "food_kale",
    "name": "Kale",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥬"
+   "glyph": "🥬",
+   "sprite": "item_food_kale"
   },
   {
    "id": "food_bok_choy",
    "name": "Bok Choy",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥬"
+   "glyph": "🥬",
+   "sprite": "item_food_bok_choy"
   },
   {
    "id": "food_turnip",
    "name": "Turnip",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥔"
+   "glyph": "🥔",
+   "sprite": "item_food_turnip"
   },
   {
    "id": "food_yam",
    "name": "Yam",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍠"
+   "glyph": "🍠",
+   "sprite": "item_food_yam"
   },
   {
    "id": "food_quinoa_bowl",
    "name": "Quinoa Bowl",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥣"
+   "glyph": "🥣",
+   "sprite": "item_food_quinoa_bowl"
   },
   {
    "id": "food_oatmeal",
    "name": "Oatmeal",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥣"
+   "glyph": "🥣",
+   "sprite": "item_food_oatmeal"
   },
   {
    "id": "food_granola_bar",
    "name": "Granola Bar",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍫"
+   "glyph": "🍫",
+   "sprite": "item_food_granola_bar"
   },
   {
    "id": "food_yogurt",
    "name": "Yogurt",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥛"
+   "glyph": "🥛",
+   "sprite": "item_food_yogurt"
   },
   {
    "id": "food_smoothie",
    "name": "Smoothie",
    "category": "food",
    "rarity": "common",
-   "glyph": "🧃"
+   "glyph": "🧃",
+   "sprite": "item_food_smoothie"
   },
   {
    "id": "food_cheese_stick",
    "name": "Cheese Stick",
    "category": "food",
    "rarity": "common",
-   "glyph": "🧀"
+   "glyph": "🧀",
+   "sprite": "item_food_cheese_stick"
   },
   {
    "id": "food_crackers",
    "name": "Crackers",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍘"
+   "glyph": "🍘",
+   "sprite": "item_food_crackers"
   },
   {
    "id": "food_muffin",
    "name": "Muffin",
    "category": "food",
    "rarity": "common",
-   "glyph": "🧁"
+   "glyph": "🧁",
+   "sprite": "item_food_muffin"
   },
   {
    "id": "food_brownie",
    "name": "Brownie",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍫"
+   "glyph": "🍫",
+   "sprite": "item_food_brownie"
   },
   {
    "id": "food_churro",
    "name": "Churro",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥖"
+   "glyph": "🥖",
+   "sprite": "item_food_churro"
   },
   {
    "id": "food_macaron",
    "name": "Macaron",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🍪"
+   "glyph": "🍪",
+   "sprite": "item_food_macaron"
   },
   {
    "id": "food_cinnamon_roll",
    "name": "Cinnamon Roll",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥐"
+   "glyph": "🥐",
+   "sprite": "item_food_cinnamon_roll"
   },
   {
    "id": "food_pudding",
    "name": "Pudding",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍮"
+   "glyph": "🍮",
+   "sprite": "item_food_pudding"
   },
   {
    "id": "food_jelly",
    "name": "Jelly",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍮"
+   "glyph": "🍮",
+   "sprite": "item_food_jelly"
   },
   {
    "id": "food_marshmallow",
    "name": "Marshmallow",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍬"
+   "glyph": "🍬",
+   "sprite": "item_food_marshmallow"
   },
   {
    "id": "food_cotton_candy",
    "name": "Cotton Candy",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🍭"
+   "glyph": "🍭",
+   "sprite": "item_food_cotton_candy"
   },
   {
    "id": "food_gummy_bears",
    "name": "Gummy Bears",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍬"
+   "glyph": "🍬",
+   "sprite": "item_food_gummy_bears"
   },
   {
    "id": "food_caramel",
    "name": "Caramel",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍯"
+   "glyph": "🍯",
+   "sprite": "item_food_caramel"
   },
   {
    "id": "food_toffee",
    "name": "Toffee",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍬"
+   "glyph": "🍬",
+   "sprite": "item_food_toffee"
   },
   {
    "id": "food_nachos",
    "name": "Nachos",
    "category": "food",
    "rarity": "common",
-   "glyph": "🌮"
+   "glyph": "🌮",
+   "sprite": "item_food_nachos"
   },
   {
    "id": "food_quesadilla",
    "name": "Quesadilla",
    "category": "food",
    "rarity": "common",
-   "glyph": "🌯"
+   "glyph": "🌯",
+   "sprite": "item_food_quesadilla"
   },
   {
    "id": "food_empanada",
    "name": "Empanada",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥟"
+   "glyph": "🥟",
+   "sprite": "item_food_empanada"
   },
   {
    "id": "food_pierogi",
    "name": "Pierogi",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥟"
+   "glyph": "🥟",
+   "sprite": "item_food_pierogi"
   },
   {
    "id": "food_gyoza",
    "name": "Gyoza",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥟"
+   "glyph": "🥟",
+   "sprite": "item_food_gyoza"
   },
   {
    "id": "food_bao_bun",
    "name": "Bao Bun",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥟"
+   "glyph": "🥟",
+   "sprite": "item_food_bao_bun"
   },
   {
    "id": "food_spring_roll",
    "name": "Spring Roll",
    "category": "food",
    "rarity": "common",
-   "glyph": "🌯"
+   "glyph": "🌯",
+   "sprite": "item_food_spring_roll"
   },
   {
    "id": "food_onigiri",
    "name": "Onigiri",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍙"
+   "glyph": "🍙",
+   "sprite": "item_food_onigiri"
   },
   {
    "id": "food_tempura",
    "name": "Tempura",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍤"
+   "glyph": "🍤",
+   "sprite": "item_food_tempura"
   },
   {
    "id": "food_udon",
    "name": "Udon",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍜"
+   "glyph": "🍜",
+   "sprite": "item_food_udon"
   },
   {
    "id": "food_pho",
    "name": "Pho",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍜"
+   "glyph": "🍜",
+   "sprite": "item_food_pho"
   },
   {
    "id": "food_lasagna",
    "name": "Lasagna",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🍝"
+   "glyph": "🍝",
+   "sprite": "item_food_lasagna"
   },
   {
    "id": "food_mac_and_cheese",
    "name": "Mac and Cheese",
    "category": "food",
    "rarity": "common",
-   "glyph": "🧀"
+   "glyph": "🧀",
+   "sprite": "item_food_mac_and_cheese"
   },
   {
    "id": "food_risotto",
    "name": "Risotto",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍚"
+   "glyph": "🍚",
+   "sprite": "item_food_risotto"
   },
   {
    "id": "food_fried_rice",
    "name": "Fried Rice",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍚"
+   "glyph": "🍚",
+   "sprite": "item_food_fried_rice"
   },
   {
    "id": "food_pad_thai",
    "name": "Pad Thai",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍜"
+   "glyph": "🍜",
+   "sprite": "item_food_pad_thai"
   },
   {
    "id": "food_kebab",
    "name": "Kebab",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍢"
+   "glyph": "🍢",
+   "sprite": "item_food_kebab"
   },
   {
    "id": "food_corn_dog",
    "name": "Corn Dog",
    "category": "food",
    "rarity": "common",
-   "glyph": "🌭"
+   "glyph": "🌭",
+   "sprite": "item_food_corn_dog"
   },
   {
    "id": "food_pancake_stack",
    "name": "Pancake Stack",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥞"
+   "glyph": "🥞",
+   "sprite": "item_food_pancake_stack"
   },
   {
    "id": "food_french_toast",
    "name": "French Toast",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍞"
+   "glyph": "🍞",
+   "sprite": "item_food_french_toast"
   },
   {
    "id": "food_toast",
    "name": "Toast",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍞"
+   "glyph": "🍞",
+   "sprite": "item_food_toast"
   },
   {
    "id": "food_grilled_cheese",
    "name": "Grilled Cheese",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥪"
+   "glyph": "🥪",
+   "sprite": "item_food_grilled_cheese"
   },
   {
    "id": "food_fish_sticks",
    "name": "Fish Sticks",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍤"
+   "glyph": "🍤",
+   "sprite": "item_food_fish_sticks"
   },
   {
    "id": "food_chicken_nuggets",
    "name": "Chicken Nuggets",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍗"
+   "glyph": "🍗",
+   "sprite": "item_food_chicken_nuggets"
   },
   {
    "id": "food_meat_pie",
    "name": "Meat Pie",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥧"
+   "glyph": "🥧",
+   "sprite": "item_food_meat_pie"
   },
   {
    "id": "food_apple_pie",
    "name": "Apple Pie",
    "category": "food",
    "rarity": "common",
-   "glyph": "🥧"
+   "glyph": "🥧",
+   "sprite": "item_food_apple_pie"
   },
   {
    "id": "food_cheesecake",
    "name": "Cheesecake",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🍰"
+   "glyph": "🍰",
+   "sprite": "item_food_cheesecake"
   },
   {
    "id": "food_shortcake",
    "name": "Shortcake",
    "category": "food",
    "rarity": "common",
-   "glyph": "🍰"
+   "glyph": "🍰",
+   "sprite": "item_food_shortcake"
   },
   {
    "id": "food_tiramisu",
    "name": "Tiramisu",
    "category": "food",
    "rarity": "rare",
-   "glyph": "🍰"
+   "glyph": "🍰",
+   "sprite": "item_food_tiramisu"
   },
   {
    "id": "food_golden_apple",
    "name": "Golden Apple",
    "category": "food",
    "rarity": "legendary",
-   "glyph": "🍎"
+   "glyph": "🍎",
+   "sprite": "item_food_golden_apple"
   },
   {
    "id": "food_rainbow_cake",
    "name": "Rainbow Cake",
    "category": "food",
    "rarity": "legendary",
-   "glyph": "🎂"
+   "glyph": "🎂",
+   "sprite": "item_food_rainbow_cake"
   },
   {
    "id": "food_star_candy",
    "name": "Star Candy",
    "category": "food",
    "rarity": "epic",
-   "glyph": "⭐"
+   "glyph": "⭐",
+   "sprite": "item_food_star_candy"
   },
   {
    "id": "food_moon_cheese",
    "name": "Moon Cheese",
    "category": "food",
    "rarity": "epic",
-   "glyph": "🧀"
+   "glyph": "🧀",
+   "sprite": "item_food_moon_cheese"
   },
   {
    "id": "food_dragon_pepper",
    "name": "Dragon Pepper",
    "category": "food",
    "rarity": "legendary",
-   "glyph": "🌶️"
+   "glyph": "🌶️",
+   "sprite": "item_food_dragon_pepper"
   },
   {
    "id": "food_crystal_berry",
    "name": "Crystal Berry",
    "category": "food",
    "rarity": "epic",
-   "glyph": "🫐"
+   "glyph": "🫐",
+   "sprite": "item_food_crystal_berry"
   },
   {
    "id": "food_cloud_bread",
    "name": "Cloud Bread",
    "category": "food",
    "rarity": "epic",
-   "glyph": "🍞"
+   "glyph": "🍞",
+   "sprite": "item_food_cloud_bread"
   },
   {
    "id": "food_thunder_noodles",
    "name": "Thunder Noodles",
    "category": "food",
    "rarity": "epic",
-   "glyph": "🍜"
+   "glyph": "🍜",
+   "sprite": "item_food_thunder_noodles"
   },
   {
    "id": "food_ninja_dumpling",
    "name": "Ninja Dumpling",
    "category": "food",
    "rarity": "epic",
-   "glyph": "🥟"
+   "glyph": "🥟",
+   "sprite": "item_food_ninja_dumpling"
   },
   {
    "id": "food_royal_feast",
    "name": "Royal Feast",
    "category": "food",
    "rarity": "legendary",
-   "glyph": "🍱"
+   "glyph": "🍱",
+   "sprite": "item_food_royal_feast"
   },
   {
    "id": "head_baseball_cap",
@@ -1414,7 +1615,8 @@
    "category": "headgear",
    "rarity": "common",
    "glyph": "🧢",
-   "color": "#3B6FD8"
+   "color": "#3B6FD8",
+   "sprite": "item_head_baseball_cap"
   },
   {
    "id": "head_top_hat",
@@ -1422,7 +1624,8 @@
    "category": "headgear",
    "rarity": "rare",
    "glyph": "🎩",
-   "color": "#222222"
+   "color": "#222222",
+   "sprite": "item_head_top_hat"
   },
   {
    "id": "head_crown",
@@ -1430,7 +1633,8 @@
    "category": "headgear",
    "rarity": "legendary",
    "glyph": "👑",
-   "color": "#F2C230"
+   "color": "#F2C230",
+   "sprite": "item_head_crown"
   },
   {
    "id": "head_party_hat",
@@ -1438,7 +1642,8 @@
    "category": "headgear",
    "rarity": "common",
    "glyph": "🥳",
-   "color": "#E2468F"
+   "color": "#E2468F",
+   "sprite": "item_head_party_hat"
   },
   {
    "id": "head_graduation_cap",
@@ -1446,7 +1651,8 @@
    "category": "headgear",
    "rarity": "rare",
    "glyph": "🎓",
-   "color": "#1E1E2E"
+   "color": "#1E1E2E",
+   "sprite": "item_head_graduation_cap"
   },
   {
    "id": "head_helmet",
@@ -1454,7 +1660,8 @@
    "category": "headgear",
    "rarity": "common",
    "glyph": "⛑️",
-   "color": "#D83B3B"
+   "color": "#D83B3B",
+   "sprite": "item_head_helmet"
   },
   {
    "id": "head_cowboy_hat",
@@ -1462,7 +1669,8 @@
    "category": "headgear",
    "rarity": "rare",
    "glyph": "🤠",
-   "color": "#9A6234"
+   "color": "#9A6234",
+   "sprite": "item_head_cowboy_hat"
   },
   {
    "id": "head_wizard_hat",
@@ -1470,7 +1678,8 @@
    "category": "headgear",
    "rarity": "epic",
    "glyph": "🧙",
-   "color": "#6A3DC8"
+   "color": "#6A3DC8",
+   "sprite": "item_head_wizard_hat"
   },
   {
    "id": "head_ninja_headband",
@@ -1478,7 +1687,8 @@
    "category": "headgear",
    "rarity": "epic",
    "glyph": "🥷",
-   "color": "#2A2A2A"
+   "color": "#2A2A2A",
+   "sprite": "item_head_ninja_headband"
   },
   {
    "id": "head_flower_crown",
@@ -1486,7 +1696,8 @@
    "category": "headgear",
    "rarity": "rare",
    "glyph": "🌸",
-   "color": "#F59AC0"
+   "color": "#F59AC0",
+   "sprite": "item_head_flower_crown"
   },
   {
    "id": "head_beanie",
@@ -1494,7 +1705,8 @@
    "category": "headgear",
    "rarity": "common",
    "glyph": "🧶",
-   "color": "#2FA37A"
+   "color": "#2FA37A",
+   "sprite": "item_head_beanie"
   },
   {
    "id": "head_viking_helmet",
@@ -1502,7 +1714,26 @@
    "category": "headgear",
    "rarity": "epic",
    "glyph": "🪖",
-   "color": "#8A8A8A"
+   "color": "#8A8A8A",
+   "sprite": "item_head_viking_helmet"
+  },
+  {
+   "id": "head_straw_hat",
+   "name": "Straw Hat",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "👒",
+   "color": "#E8C166",
+   "sprite": "item_head_straw_hat"
+  },
+  {
+   "id": "head_chef_hat",
+   "name": "Chef Hat",
+   "category": "headgear",
+   "rarity": "common",
+   "glyph": "👨‍🍳",
+   "color": "#FFFFFF",
+   "sprite": "item_head_chef_hat"
   },
   {
    "id": "shirt_plain_tee",
@@ -1510,7 +1741,8 @@
    "category": "shirt",
    "rarity": "common",
    "glyph": "👕",
-   "color": "#F4F4F4"
+   "color": "#F4F4F4",
+   "sprite": "item_shirt_plain_tee"
   },
   {
    "id": "shirt_red_tee",
@@ -1518,7 +1750,8 @@
    "category": "shirt",
    "rarity": "common",
    "glyph": "👕",
-   "color": "#D84040"
+   "color": "#D84040",
+   "sprite": "item_shirt_red_tee"
   },
   {
    "id": "shirt_striped_shirt",
@@ -1526,7 +1759,8 @@
    "category": "shirt",
    "rarity": "common",
    "glyph": "👕",
-   "color": "#3D7BD8"
+   "color": "#3D7BD8",
+   "sprite": "item_shirt_striped_shirt"
   },
   {
    "id": "shirt_hoodie",
@@ -1534,7 +1768,8 @@
    "category": "shirt",
    "rarity": "rare",
    "glyph": "🧥",
-   "color": "#6C6C7C"
+   "color": "#6C6C7C",
+   "sprite": "item_shirt_hoodie"
   },
   {
    "id": "shirt_lab_coat",
@@ -1542,7 +1777,8 @@
    "category": "shirt",
    "rarity": "rare",
    "glyph": "🥼",
-   "color": "#FFFFFF"
+   "color": "#FFFFFF",
+   "sprite": "item_shirt_lab_coat"
   },
   {
    "id": "shirt_kimono",
@@ -1550,7 +1786,8 @@
    "category": "shirt",
    "rarity": "epic",
    "glyph": "👘",
-   "color": "#C8325A"
+   "color": "#C8325A",
+   "sprite": "item_shirt_kimono"
   },
   {
    "id": "shirt_superhero_suit",
@@ -1558,7 +1795,8 @@
    "category": "shirt",
    "rarity": "epic",
    "glyph": "🦸",
-   "color": "#2456C8"
+   "color": "#2456C8",
+   "sprite": "item_shirt_superhero_suit"
   },
   {
    "id": "shirt_tuxedo",
@@ -1566,7 +1804,8 @@
    "category": "shirt",
    "rarity": "legendary",
    "glyph": "🤵",
-   "color": "#181818"
+   "color": "#181818",
+   "sprite": "item_shirt_tuxedo"
   },
   {
    "id": "shirt_hawaiian_shirt",
@@ -1574,7 +1813,8 @@
    "category": "shirt",
    "rarity": "rare",
    "glyph": "🌺",
-   "color": "#F2913A"
+   "color": "#F2913A",
+   "sprite": "item_shirt_hawaiian_shirt"
   },
   {
    "id": "shirt_sports_jersey",
@@ -1582,7 +1822,26 @@
    "category": "shirt",
    "rarity": "common",
    "glyph": "🎽",
-   "color": "#24A048"
+   "color": "#24A048",
+   "sprite": "item_shirt_sports_jersey"
+  },
+  {
+   "id": "shirt_kung_fu_vest",
+   "name": "Kung Fu Vest",
+   "category": "shirt",
+   "rarity": "epic",
+   "glyph": "🥋",
+   "color": "#D93829",
+   "sprite": "item_shirt_kung_fu_vest"
+  },
+  {
+   "id": "shirt_astronaut_suit",
+   "name": "Space Suit",
+   "category": "shirt",
+   "rarity": "legendary",
+   "glyph": "🧑‍🚀",
+   "color": "#E8EEF5",
+   "sprite": "item_shirt_astronaut_suit"
   },
   {
    "id": "pants_jeans",
@@ -1590,7 +1849,8 @@
    "category": "bottoms",
    "rarity": "common",
    "glyph": "👖",
-   "color": "#2C4C8C"
+   "color": "#2C4C8C",
+   "sprite": "item_pants_jeans"
   },
   {
    "id": "pants_shorts",
@@ -1598,7 +1858,8 @@
    "category": "bottoms",
    "rarity": "common",
    "glyph": "🩳",
-   "color": "#D8A040"
+   "color": "#D8A040",
+   "sprite": "item_pants_shorts"
   },
   {
    "id": "pants_track_pants",
@@ -1606,7 +1867,8 @@
    "category": "bottoms",
    "rarity": "common",
    "glyph": "👖",
-   "color": "#303030"
+   "color": "#303030",
+   "sprite": "item_pants_track_pants"
   },
   {
    "id": "pants_kilt",
@@ -1614,7 +1876,8 @@
    "category": "bottoms",
    "rarity": "rare",
    "glyph": "🏴",
-   "color": "#2E6B3A"
+   "color": "#2E6B3A",
+   "sprite": "item_pants_kilt"
   },
   {
    "id": "pants_swim_trunks",
@@ -1622,7 +1885,8 @@
    "category": "bottoms",
    "rarity": "common",
    "glyph": "🩳",
-   "color": "#2FB8D8"
+   "color": "#2FB8D8",
+   "sprite": "item_pants_swim_trunks"
   },
   {
    "id": "pants_cargo_pants",
@@ -1630,7 +1894,8 @@
    "category": "bottoms",
    "rarity": "rare",
    "glyph": "👖",
-   "color": "#6B6B3A"
+   "color": "#6B6B3A",
+   "sprite": "item_pants_cargo_pants"
   },
   {
    "id": "pants_tutu",
@@ -1638,7 +1903,8 @@
    "category": "bottoms",
    "rarity": "epic",
    "glyph": "🩰",
-   "color": "#F5A6C8"
+   "color": "#F5A6C8",
+   "sprite": "item_pants_tutu"
   },
   {
    "id": "pants_golden_pants",
@@ -1646,7 +1912,26 @@
    "category": "bottoms",
    "rarity": "legendary",
    "glyph": "👖",
-   "color": "#E8B830"
+   "color": "#E8B830",
+   "sprite": "item_pants_golden_pants"
+  },
+  {
+   "id": "pants_kung_fu_shorts",
+   "name": "Kung Fu Shorts",
+   "category": "bottoms",
+   "rarity": "rare",
+   "glyph": "🩳",
+   "color": "#C78C52",
+   "sprite": "item_pants_kung_fu_shorts"
+  },
+  {
+   "id": "pants_pajama_pants",
+   "name": "Pajama Pants",
+   "category": "bottoms",
+   "rarity": "common",
+   "glyph": "👖",
+   "color": "#7EB8F0",
+   "sprite": "item_pants_pajama_pants"
   },
   {
    "id": "acc_sunglasses",
@@ -1654,7 +1939,8 @@
    "category": "accessory",
    "rarity": "common",
    "glyph": "🕶️",
-   "color": "#111111"
+   "color": "#111111",
+   "sprite": "item_acc_sunglasses"
   },
   {
    "id": "acc_katana",
@@ -1662,7 +1948,8 @@
    "category": "accessory",
    "rarity": "epic",
    "glyph": "🗡️",
-   "color": "#C8C8D8"
+   "color": "#C8C8D8",
+   "sprite": "item_acc_katana"
   },
   {
    "id": "acc_scarf",
@@ -1670,7 +1957,8 @@
    "category": "accessory",
    "rarity": "common",
    "glyph": "🧣",
-   "color": "#D83838"
+   "color": "#D83838",
+   "sprite": "item_acc_scarf"
   },
   {
    "id": "acc_bow_tie",
@@ -1678,7 +1966,8 @@
    "category": "accessory",
    "rarity": "common",
    "glyph": "🎀",
-   "color": "#E83870"
+   "color": "#E83870",
+   "sprite": "item_acc_bow_tie"
   },
   {
    "id": "acc_backpack",
@@ -1686,7 +1975,8 @@
    "category": "accessory",
    "rarity": "common",
    "glyph": "🎒",
-   "color": "#D86A28"
+   "color": "#D86A28",
+   "sprite": "item_acc_backpack"
   },
   {
    "id": "acc_magic_wand",
@@ -1694,7 +1984,8 @@
    "category": "accessory",
    "rarity": "rare",
    "glyph": "🪄",
-   "color": "#6A3DC8"
+   "color": "#6A3DC8",
+   "sprite": "item_acc_magic_wand"
   },
   {
    "id": "acc_skateboard",
@@ -1702,7 +1993,8 @@
    "category": "accessory",
    "rarity": "rare",
    "glyph": "🛹",
-   "color": "#3AB04A"
+   "color": "#3AB04A",
+   "sprite": "item_acc_skateboard"
   },
   {
    "id": "acc_guitar",
@@ -1710,7 +2002,8 @@
    "category": "accessory",
    "rarity": "rare",
    "glyph": "🎸",
-   "color": "#B86A28"
+   "color": "#B86A28",
+   "sprite": "item_acc_guitar"
   },
   {
    "id": "acc_shield",
@@ -1718,7 +2011,8 @@
    "category": "accessory",
    "rarity": "epic",
    "glyph": "🛡️",
-   "color": "#8888A8"
+   "color": "#8888A8",
+   "sprite": "item_acc_shield"
   },
   {
    "id": "acc_balloon",
@@ -1726,7 +2020,8 @@
    "category": "accessory",
    "rarity": "common",
    "glyph": "🎈",
-   "color": "#E83838"
+   "color": "#E83838",
+   "sprite": "item_acc_balloon"
   },
   {
    "id": "acc_medal",
@@ -1734,7 +2029,8 @@
    "category": "accessory",
    "rarity": "rare",
    "glyph": "🏅",
-   "color": "#F2C230"
+   "color": "#F2C230",
+   "sprite": "item_acc_medal"
   },
   {
    "id": "acc_lightsaber_toy",
@@ -1742,7 +2038,26 @@
    "category": "accessory",
    "rarity": "legendary",
    "glyph": "🔦",
-   "color": "#38D8F2"
+   "color": "#38D8F2",
+   "sprite": "item_acc_lightsaber_toy"
+  },
+  {
+   "id": "acc_angel_wings",
+   "name": "Angel Wings",
+   "category": "accessory",
+   "rarity": "legendary",
+   "glyph": "🪽",
+   "color": "#FFFDF7",
+   "sprite": "item_acc_angel_wings"
+  },
+  {
+   "id": "acc_super_cape",
+   "name": "Super Cape",
+   "category": "accessory",
+   "rarity": "epic",
+   "glyph": "🦸",
+   "color": "#E03A3A",
+   "sprite": "item_acc_super_cape"
   },
   {
    "id": "loc_meadow",
@@ -1903,7 +2218,8 @@
    "name": "Jump",
    "category": "action",
    "rarity": "common",
-   "motion": "jump"
+   "motion": "jump",
+   "sprite": "item_act_jump"
   },
   {
    "id": "act_spin",
@@ -1911,28 +2227,32 @@
    "category": "action",
    "rarity": "common",
    "motion": "spin",
-   "effect": "🌀"
+   "effect": "🌀",
+   "sprite": "item_act_spin"
   },
   {
    "id": "act_wiggle",
    "name": "Wiggle",
    "category": "action",
    "rarity": "common",
-   "motion": "wiggle"
+   "motion": "wiggle",
+   "sprite": "item_act_wiggle"
   },
   {
    "id": "act_squish",
    "name": "Squish",
    "category": "action",
    "rarity": "common",
-   "motion": "squash"
+   "motion": "squash",
+   "sprite": "item_act_squish"
   },
   {
    "id": "act_bounce",
    "name": "Bounce",
    "category": "action",
    "rarity": "common",
-   "motion": "bounce"
+   "motion": "bounce",
+   "sprite": "item_act_bounce"
   },
   {
    "id": "act_head_tilt",
@@ -1940,7 +2260,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "tilt",
-   "effect": "❓"
+   "effect": "❓",
+   "sprite": "item_act_head_tilt"
   },
   {
    "id": "act_wave",
@@ -1948,7 +2269,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "tilt",
-   "effect": "👋"
+   "effect": "👋",
+   "sprite": "item_act_wave"
   },
   {
    "id": "act_backflip",
@@ -1956,7 +2278,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "flip",
-   "effect": "✨"
+   "effect": "✨",
+   "sprite": "item_act_backflip"
   },
   {
    "id": "act_frontflip",
@@ -1964,7 +2287,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "flip",
-   "effect": "💫"
+   "effect": "💫",
+   "sprite": "item_act_frontflip"
   },
   {
    "id": "act_cartwheel",
@@ -1972,7 +2296,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "spin",
-   "effect": "🤸"
+   "effect": "🤸",
+   "sprite": "item_act_cartwheel"
   },
   {
    "id": "act_shake_it",
@@ -1980,7 +2305,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "shake",
-   "effect": "🎶"
+   "effect": "🎶",
+   "sprite": "item_act_shake_it"
   },
   {
    "id": "act_float",
@@ -1988,7 +2314,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "float",
-   "effect": "✨"
+   "effect": "✨",
+   "sprite": "item_act_float"
   },
   {
    "id": "act_zoomies",
@@ -1996,7 +2323,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "dash",
-   "effect": "💨"
+   "effect": "💨",
+   "sprite": "item_act_zoomies"
   },
   {
    "id": "act_grow_big",
@@ -2004,7 +2332,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "grow",
-   "effect": "⬆️"
+   "effect": "⬆️",
+   "sprite": "item_act_grow_big"
   },
   {
    "id": "act_tiny_mode",
@@ -2012,7 +2341,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "shrink",
-   "effect": "🔍"
+   "effect": "🔍",
+   "sprite": "item_act_tiny_mode"
   },
   {
    "id": "act_play_dead",
@@ -2021,7 +2351,8 @@
    "rarity": "common",
    "motion": "flop",
    "effect": "💀",
-   "sound": "dying"
+   "sound": "dying",
+   "sprite": "item_act_play_dead"
   },
   {
    "id": "act_roll_over",
@@ -2029,7 +2360,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "spin",
-   "effect": "🐾"
+   "effect": "🐾",
+   "sprite": "item_act_roll_over"
   },
   {
    "id": "act_chase_tail",
@@ -2037,7 +2369,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "spin",
-   "effect": "🌀"
+   "effect": "🌀",
+   "sprite": "item_act_chase_tail"
   },
   {
    "id": "act_fart",
@@ -2046,7 +2379,8 @@
    "rarity": "common",
    "motion": "squash",
    "effect": "💨",
-   "sound": "fart"
+   "sound": "fart",
+   "sprite": "item_act_fart"
   },
   {
    "id": "act_mega_fart",
@@ -2055,7 +2389,8 @@
    "rarity": "rare",
    "motion": "jump",
    "effect": "💨",
-   "sound": "bigFart"
+   "sound": "bigFart",
+   "sprite": "item_act_mega_fart"
   },
   {
    "id": "act_silent_fart",
@@ -2064,7 +2399,8 @@
    "rarity": "common",
    "motion": "tilt",
    "effect": "🤫",
-   "sound": "fart"
+   "sound": "fart",
+   "sprite": "item_act_silent_fart"
   },
   {
    "id": "act_barf",
@@ -2073,7 +2409,8 @@
    "rarity": "common",
    "motion": "shake",
    "effect": "🤮",
-   "sound": "retch"
+   "sound": "retch",
+   "sprite": "item_act_barf"
   },
   {
    "id": "act_rainbow_barf",
@@ -2082,7 +2419,8 @@
    "rarity": "epic",
    "motion": "shake",
    "effect": "🌈",
-   "sound": "retch"
+   "sound": "retch",
+   "sprite": "item_act_rainbow_barf"
   },
   {
    "id": "act_burp",
@@ -2091,7 +2429,8 @@
    "rarity": "common",
    "motion": "squash",
    "effect": "🫧",
-   "sound": "retch"
+   "sound": "retch",
+   "sprite": "item_act_burp"
   },
   {
    "id": "act_sneeze",
@@ -2100,7 +2439,8 @@
    "rarity": "common",
    "motion": "shake",
    "effect": "🤧",
-   "sound": "sneeze"
+   "sound": "sneeze",
+   "sprite": "item_act_sneeze"
   },
   {
    "id": "act_hiccup",
@@ -2109,7 +2449,8 @@
    "rarity": "common",
    "motion": "bounce",
    "effect": "🫧",
-   "sound": "sneeze"
+   "sound": "sneeze",
+   "sprite": "item_act_hiccup"
   },
   {
    "id": "act_drool",
@@ -2117,7 +2458,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "tilt",
-   "effect": "💧"
+   "effect": "💧",
+   "sprite": "item_act_drool"
   },
   {
    "id": "act_nose_pick",
@@ -2125,7 +2467,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "tilt",
-   "effect": "👃"
+   "effect": "👃",
+   "sprite": "item_act_nose_pick"
   },
   {
    "id": "act_raspberry",
@@ -2133,7 +2476,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "shake",
-   "effect": "👅"
+   "effect": "👅",
+   "sprite": "item_act_raspberry"
   },
   {
    "id": "act_cross_eyes",
@@ -2141,7 +2485,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "tilt",
-   "effect": "😵"
+   "effect": "😵",
+   "sprite": "item_act_cross_eyes"
   },
   {
    "id": "act_belly_flop",
@@ -2149,7 +2494,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "flop",
-   "effect": "💦"
+   "effect": "💦",
+   "sprite": "item_act_belly_flop"
   },
   {
    "id": "act_kung_fu_kick",
@@ -2157,7 +2503,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "dash",
-   "effect": "💥"
+   "effect": "💥",
+   "sprite": "item_act_kung_fu_kick"
   },
   {
    "id": "act_karate_chop",
@@ -2165,7 +2512,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "shake",
-   "effect": "🥋"
+   "effect": "🥋",
+   "sprite": "item_act_karate_chop"
   },
   {
    "id": "act_crane_stance",
@@ -2173,7 +2521,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "float",
-   "effect": "🦢"
+   "effect": "🦢",
+   "sprite": "item_act_crane_stance"
   },
   {
    "id": "act_tiger_claw",
@@ -2181,7 +2530,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "dash",
-   "effect": "🐯"
+   "effect": "🐯",
+   "sprite": "item_act_tiger_claw"
   },
   {
    "id": "act_dragon_punch",
@@ -2189,7 +2539,8 @@
    "category": "action",
    "rarity": "epic",
    "motion": "jump",
-   "effect": "🐉"
+   "effect": "🐉",
+   "sprite": "item_act_dragon_punch"
   },
   {
    "id": "act_drunken_master",
@@ -2197,7 +2548,8 @@
    "category": "action",
    "rarity": "epic",
    "motion": "wiggle",
-   "effect": "🌀"
+   "effect": "🌀",
+   "sprite": "item_act_drunken_master"
   },
   {
    "id": "act_flying_kick",
@@ -2205,7 +2557,8 @@
    "category": "action",
    "rarity": "epic",
    "motion": "flip",
-   "effect": "💥"
+   "effect": "💥",
+   "sprite": "item_act_flying_kick"
   },
   {
    "id": "act_nunchuck_spin",
@@ -2213,7 +2566,8 @@
    "category": "action",
    "rarity": "epic",
    "motion": "spin",
-   "effect": "⚡"
+   "effect": "⚡",
+   "sprite": "item_act_nunchuck_spin"
   },
   {
    "id": "act_ninja_vanish",
@@ -2221,7 +2575,8 @@
    "category": "action",
    "rarity": "epic",
    "motion": "shrink",
-   "effect": "💨"
+   "effect": "💨",
+   "sprite": "item_act_ninja_vanish"
   },
   {
    "id": "act_meditate",
@@ -2229,7 +2584,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "float",
-   "effect": "🧘"
+   "effect": "🧘",
+   "sprite": "item_act_meditate"
   },
   {
    "id": "act_shaolin_stance",
@@ -2237,7 +2593,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "squash",
-   "effect": "🥋"
+   "effect": "🥋",
+   "sprite": "item_act_shaolin_stance"
   },
   {
    "id": "act_iron_fist",
@@ -2245,7 +2602,8 @@
    "category": "action",
    "rarity": "epic",
    "motion": "grow",
-   "effect": "👊"
+   "effect": "👊",
+   "sprite": "item_act_iron_fist"
   },
   {
    "id": "act_moonwalk",
@@ -2253,7 +2611,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "dash",
-   "effect": "🌙"
+   "effect": "🌙",
+   "sprite": "item_act_moonwalk"
   },
   {
    "id": "act_disco",
@@ -2261,7 +2620,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "wiggle",
-   "effect": "🪩"
+   "effect": "🪩",
+   "sprite": "item_act_disco"
   },
   {
    "id": "act_robot",
@@ -2269,7 +2629,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "shake",
-   "effect": "🤖"
+   "effect": "🤖",
+   "sprite": "item_act_robot"
   },
   {
    "id": "act_floss",
@@ -2277,7 +2638,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "wiggle",
-   "effect": "🕺"
+   "effect": "🕺",
+   "sprite": "item_act_floss"
   },
   {
    "id": "act_breakdance",
@@ -2285,7 +2647,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "spin",
-   "effect": "🎧"
+   "effect": "🎧",
+   "sprite": "item_act_breakdance"
   },
   {
    "id": "act_ballet_twirl",
@@ -2293,7 +2656,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "spin",
-   "effect": "🩰"
+   "effect": "🩰",
+   "sprite": "item_act_ballet_twirl"
   },
   {
    "id": "act_conga",
@@ -2301,7 +2665,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "bounce",
-   "effect": "🎶"
+   "effect": "🎶",
+   "sprite": "item_act_conga"
   },
   {
    "id": "act_chicken_dance",
@@ -2309,7 +2674,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "wiggle",
-   "effect": "🐔"
+   "effect": "🐔",
+   "sprite": "item_act_chicken_dance"
   },
   {
    "id": "act_the_worm",
@@ -2317,7 +2683,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "squash",
-   "effect": "🐛"
+   "effect": "🐛",
+   "sprite": "item_act_the_worm"
   },
   {
    "id": "act_hula",
@@ -2325,7 +2692,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "wiggle",
-   "effect": "🌺"
+   "effect": "🌺",
+   "sprite": "item_act_hula"
   },
   {
    "id": "act_tap_dance",
@@ -2333,7 +2701,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "bounce",
-   "effect": "👞"
+   "effect": "👞",
+   "sprite": "item_act_tap_dance"
   },
   {
    "id": "act_snore",
@@ -2341,7 +2710,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "float",
-   "effect": "💤"
+   "effect": "💤",
+   "sprite": "item_act_snore"
   },
   {
    "id": "act_yawn",
@@ -2349,7 +2719,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "grow",
-   "effect": "🥱"
+   "effect": "🥱",
+   "sprite": "item_act_yawn"
   },
   {
    "id": "act_giggle",
@@ -2357,7 +2728,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "bounce",
-   "effect": "😂"
+   "effect": "😂",
+   "sprite": "item_act_giggle"
   },
   {
    "id": "act_scream",
@@ -2365,7 +2737,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "grow",
-   "effect": "😱"
+   "effect": "😱",
+   "sprite": "item_act_scream"
   },
   {
    "id": "act_faint",
@@ -2374,7 +2747,8 @@
    "rarity": "common",
    "motion": "flop",
    "effect": "😵‍💫",
-   "sound": "dying"
+   "sound": "dying",
+   "sprite": "item_act_faint"
   },
   {
    "id": "act_sing",
@@ -2382,7 +2756,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "float",
-   "effect": "🎵"
+   "effect": "🎵",
+   "sprite": "item_act_sing"
   },
   {
    "id": "act_blow_kiss",
@@ -2390,7 +2765,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "tilt",
-   "effect": "😘"
+   "effect": "😘",
+   "sprite": "item_act_blow_kiss"
   },
   {
    "id": "act_flex",
@@ -2398,7 +2774,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "grow",
-   "effect": "💪"
+   "effect": "💪",
+   "sprite": "item_act_flex"
   },
   {
    "id": "act_salute",
@@ -2406,7 +2783,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "tilt",
-   "effect": "🫡"
+   "effect": "🫡",
+   "sprite": "item_act_salute"
   },
   {
    "id": "act_peekaboo",
@@ -2414,7 +2792,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "shrink",
-   "effect": "🙈"
+   "effect": "🙈",
+   "sprite": "item_act_peekaboo"
   },
   {
    "id": "act_sneaky_tiptoe",
@@ -2422,7 +2801,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "dash",
-   "effect": "🤫"
+   "effect": "🤫",
+   "sprite": "item_act_sneaky_tiptoe"
   },
   {
    "id": "act_air_guitar",
@@ -2430,7 +2810,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "wiggle",
-   "effect": "🎸"
+   "effect": "🎸",
+   "sprite": "item_act_air_guitar"
   },
   {
    "id": "act_sneeze_rocket",
@@ -2439,7 +2820,8 @@
    "rarity": "epic",
    "motion": "jump",
    "effect": "🤧",
-   "sound": "sneeze"
+   "sound": "sneeze",
+   "sprite": "item_act_sneeze_rocket"
   },
   {
    "id": "act_teleport",
@@ -2447,7 +2829,8 @@
    "category": "action",
    "rarity": "epic",
    "motion": "shrink",
-   "effect": "✨"
+   "effect": "✨",
+   "sprite": "item_act_teleport"
   },
   {
    "id": "act_fire_breath",
@@ -2455,7 +2838,8 @@
    "category": "action",
    "rarity": "epic",
    "motion": "shake",
-   "effect": "🔥"
+   "effect": "🔥",
+   "sprite": "item_act_fire_breath"
   },
   {
    "id": "act_lightning_pose",
@@ -2463,7 +2847,8 @@
    "category": "action",
    "rarity": "epic",
    "motion": "jump",
-   "effect": "⚡"
+   "effect": "⚡",
+   "sprite": "item_act_lightning_pose"
   },
   {
    "id": "act_levitate",
@@ -2471,7 +2856,8 @@
    "category": "action",
    "rarity": "epic",
    "motion": "float",
-   "effect": "🔮"
+   "effect": "🔮",
+   "sprite": "item_act_levitate"
   },
   {
    "id": "act_clone_jutsu",
@@ -2479,7 +2865,8 @@
    "category": "action",
    "rarity": "epic",
    "motion": "dash",
-   "effect": "👥"
+   "effect": "👥",
+   "sprite": "item_act_clone_jutsu"
   },
   {
    "id": "act_supernova",
@@ -2487,7 +2874,8 @@
    "category": "action",
    "rarity": "legendary",
    "motion": "grow",
-   "effect": "🌟"
+   "effect": "🌟",
+   "sprite": "item_act_supernova"
   },
   {
    "id": "act_black_hole",
@@ -2495,7 +2883,8 @@
    "category": "action",
    "rarity": "legendary",
    "motion": "shrink",
-   "effect": "🕳️"
+   "effect": "🕳️",
+   "sprite": "item_act_black_hole"
   },
   {
    "id": "act_dragon_dance",
@@ -2503,7 +2892,8 @@
    "category": "action",
    "rarity": "legendary",
    "motion": "wiggle",
-   "effect": "🐲"
+   "effect": "🐲",
+   "sprite": "item_act_dragon_dance"
   },
   {
    "id": "act_thunder_fart",
@@ -2512,7 +2902,8 @@
    "rarity": "legendary",
    "motion": "jump",
    "effect": "🌩️",
-   "sound": "bigFart"
+   "sound": "bigFart",
+   "sprite": "item_act_thunder_fart"
   }
  ]
 }

@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "item_food_drumstick.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

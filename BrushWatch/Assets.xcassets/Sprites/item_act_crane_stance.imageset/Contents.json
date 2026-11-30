@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "item_act_crane_stance.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

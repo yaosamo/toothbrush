@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "item_shirt_kimono.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "item_acc_lightsaber_toy.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}
