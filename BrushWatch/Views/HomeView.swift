@@ -345,13 +345,18 @@ struct HomeView: View {
         let close = { drawer = nil }
         switch kind {
         case .feed:
+            // Foods we have first, then every other food as a silhouette.
+            let have = Set(store.pantry.map(\.item.id))
+            let missing = store.catalog.items(in: .food).filter { !have.contains($0.id) }
             return ItemDrawer(kind: kind, tab: .constant(.food),
-                              entries: store.pantry.map { DrawerEntry(item: $0.item, badge: "x\($0.count)") },
+                              entries: store.pantry.map { DrawerEntry(item: $0.item, badge: "x\($0.count)") }
+                                + missing.map { DrawerEntry(item: $0, locked: true) },
                               emptyText: "No food yet.\nBrush your teeth to earn gifts!",
                               counter: "\(store.pantry.reduce(0) { $0 + $1.count }) snacks",
                               liftedID: liftedID,
                               onClose: close, onTap: { _ in say("Drag food up to me! 😋") },
-                              onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag)
+                              onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag,
+                              onLocked: { _ in say("Brush your teeth to unlock it! 🪥") })
         case .dress:
             let items = store.catalog.items(in: dressTab)
             let owned = items.filter(store.isUnlocked)
@@ -359,20 +364,23 @@ struct HomeView: View {
                               entries: owned.map { item in
                                   let on = store.equipped(item.category)?.id == item.id
                                   return DrawerEntry(item: item, badge: on ? "ON" : nil, highlighted: on)
-                              },
+                              } + items.filter { !store.isUnlocked($0) }.map { DrawerEntry(item: $0, locked: true) },
                               emptyText: "No \(dressTab.title.lowercased()) yet.\nBrush to find more!",
                               counter: "\(owned.count)/\(items.count)",
                               liftedID: liftedID,
                               onClose: close, onTap: tapWearable,
-                              onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag)
+                              onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag,
+                              onLocked: { _ in say("Brush your teeth to unlock it! 🪥") })
         case .tricks:
             return ItemDrawer(kind: kind, tab: .constant(.action),
-                              entries: store.tricks.map { DrawerEntry(item: $0) },
+                              entries: store.tricks.map { DrawerEntry(item: $0) }
+                                + store.catalog.items(in: .action).filter { !store.isUnlocked($0) }.map { DrawerEntry(item: $0, locked: true) },
                               emptyText: "No tricks yet.\nBrush to unlock some!",
                               counter: "\(store.tricks.count)/\(store.catalog.items(in: .action).count)",
                               liftedID: liftedID,
                               onClose: close, onTap: perform,
-                              onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag)
+                              onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag,
+                              onLocked: { _ in say("Brush your teeth to unlock it! 🪥") })
         case .places:
             let places = store.catalog.items(in: .location)
             // Places with real art first.
@@ -381,12 +389,13 @@ struct HomeView: View {
                               entries: owned.map { item in
                                   let here = store.equipped(.location)?.id == item.id
                                   return DrawerEntry(item: item, badge: here ? "HERE" : nil, highlighted: here)
-                              },
+                              } + places.filter { !store.isUnlocked($0) }.map { DrawerEntry(item: $0, locked: true) },
                               emptyText: "No places yet.\nBrush to find more!",
                               counter: "\(owned.count)/\(places.count)",
                               liftedID: liftedID,
                               onClose: close, onTap: goTo,
-                              onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag)
+                              onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag,
+                              onLocked: { _ in say("Brush your teeth to unlock it! 🪥") })
         }
     }
 

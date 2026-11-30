@@ -40,6 +40,8 @@ struct DrawerEntry: Identifiable {
     /// Small label in the corner, e.g. "x3", "ON" or "HERE".
     var badge: String?
     var highlighted = false
+    /// Not collected yet: shown as a silhouette, can't be used.
+    var locked = false
 }
 
 /// A bottom tray of items. Scrolls sideways; pulling an item *up* lifts it out to drag it onto the pet.
@@ -58,6 +60,8 @@ struct ItemDrawer: View {
     let onDrag: (Item, _ at: CGPoint, _ from: CGPoint) -> Void
     let onDrop: (Item, _ at: CGPoint, _ from: CGPoint) -> Void
     let onCancel: (Item) -> Void
+    /// Tapping (or trying to drag) a locked item.
+    var onLocked: (Item) -> Void = { _ in }
 
     static let tile = CGSize(width: 78, height: 92)
 
@@ -129,7 +133,7 @@ struct ItemDrawer: View {
                                  GridItem(.fixed(Self.tile.height))], spacing: 12) {
                     ForEach(entries) { e in
                         DrawerTile(entry: e, tint: kind.color, lifted: e.id == liftedID,
-                                   onTap: { onTap(e.item) },
+                                   onTap: { e.locked ? onLocked(e.item) : onTap(e.item) },
                                    onDrag: { onDrag(e.item, $0, $1) },
                                    onDrop: { onDrop(e.item, $0, $1) },
                                    onCancel: { onCancel(e.item) })
@@ -162,12 +166,13 @@ struct DrawerTile: View {
     var body: some View {
         let item = entry.item
         VStack(spacing: 4) {
-            ItemIcon(item: item, size: 48)
-            Text(item.name).font(.pixel(11)).lineLimit(1).minimumScaleFactor(0.55)
+            ItemIcon(item: item, size: 48, silhouette: entry.locked)
+            Text(entry.locked ? "???" : item.name).font(.pixel(11)).lineLimit(1).minimumScaleFactor(0.55)
+                .opacity(entry.locked ? 0.6 : 1)
                 .padding(.horizontal, 4)
         }
         .frame(width: ItemDrawer.tile.width, height: ItemDrawer.tile.height)
-        .background(entry.highlighted ? tint : Color.white.opacity(0.85))
+        .background(entry.highlighted ? tint : entry.locked ? Color(hex: "D8D4CC") : Color.white.opacity(0.85))
         .overlay(alignment: .bottom) {
             if item.rarity != .common { Rectangle().fill(item.rarity.color).frame(height: 5) }
         }
@@ -210,6 +215,7 @@ struct DrawerTile: View {
                     if intent == .drag { onDrop(v.location, v.startLocation) }
                     intent = .undecided
                 }
+            , including: entry.locked ? .none : .all
         )
         // If the system cancels the touch mid-drag, onEnded never fires: send the item home.
         .onChange(of: touching) { _, now in

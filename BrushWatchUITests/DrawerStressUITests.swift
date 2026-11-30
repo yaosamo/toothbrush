@@ -136,3 +136,39 @@ final class PoopUITests: XCTestCase {
         XCTAssertTrue((ate + refused).contains(where: { speech.label.contains($0) }), "pet didn't react: \(speech.label)")
     }
 }
+
+final class LockedItemsUITests: XCTestCase {
+    func testLockedItemsShowAsSilhouettesAndCantBeUsed() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-freshGame"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        any["open.dress"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.8))
+        // Nothing unlocked yet: every hat is there, as "???".
+        let hats = any.matching(NSPredicate(format: "identifier BEGINSWITH 'tile.head_'"))
+        XCTAssertTrue(hats.firstMatch.waitForExistence(timeout: 3))
+        let hat = hats.firstMatch
+        XCTAssertTrue(hat.label.contains("???"), hat.label)
+        // Dragging a locked hat does nothing.
+        hat.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: any["pet"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
+                   withVelocity: .slow, thenHoldForDuration: 0.1)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        XCTAssertFalse(any["worn.headgear"].exists, "a locked hat was worn")
+        // Tapping explains how to get it.
+        hat.tap()
+        XCTAssertTrue(any["speech"].label.contains("unlock"), any["speech"].label)
+
+        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+            func shot(_ n: String) throws {
+                RunLoop.current.run(until: Date().addingTimeInterval(0.8))
+                try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent(n + ".png"))
+            }
+            try shot("locked-dress")
+            any["drawer.close"].tap(); any["open.feed"].tap(); try shot("locked-feed")
+            any["drawer.close"].tap(); any["open.tricks"].tap(); try shot("locked-tricks")
+            any["drawer.close"].tap(); any["open.places"].tap(); try shot("locked-places")
+        }
+    }
+}

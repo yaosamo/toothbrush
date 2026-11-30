@@ -273,6 +273,8 @@ final class GameStore {
     /// In-memory game with plenty of everything, for UI tests (`-uiTesting`). Nothing is saved.
     static func forUITests() -> GameStore {
         let store = GameStore(rules: .current, persistence: nil, seed: 1)
+        // -freshGame: a brand-new game (only the starter kit), nothing saved.
+        if ProcessInfo.processInfo.arguments.contains("-freshGame") { return store }
         store.mutate { s in
             for c in ItemCategory.unlockables { for i in store.catalog.items(in: c) { s.unlocked.insert(i.id) } }
             // -fewItems: just two foods; -allItems: every food; default: 40.

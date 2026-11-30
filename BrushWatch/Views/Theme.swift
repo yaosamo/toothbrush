@@ -105,6 +105,8 @@ struct PixelSprite: View {
 struct ItemIcon: View {
     let item: Item
     var size: CGFloat = 44
+    /// Locked: drawn as a dark silhouette (places as a dark, grey thumbnail).
+    var silhouette = false
 
     var body: some View {
         Group {
@@ -113,9 +115,21 @@ struct ItemIcon: View {
                     // Thumbnail of the scene around its floor line.
                     Image(name).interpolation(.none).resizable().scaledToFill()
                         .frame(width: size, height: size, alignment: .center).clipped()
+                        .saturation(silhouette ? 0 : 1)
+                        .brightness(silhouette ? -0.55 : 0)
+                } else if silhouette {
+                    // The sprite's shape in solid ink.
+                    Image(name).renderingMode(.template).interpolation(.none).resizable().scaledToFit()
+                        .foregroundStyle(Color.ink.opacity(0.85))
                 } else {
                     Image(name).interpolation(.none).resizable().scaledToFit()
                 }
+            } else if silhouette {
+                Text(item.glyph ?? item.effect ?? "⭐")
+                    .font(.system(size: size * 0.62))
+                    .minimumScaleFactor(0.3)
+                    .colorMultiply(.black)
+                    .opacity(0.85)
             } else {
                 Text(item.glyph ?? item.effect ?? (item.category == .action ? "⭐" : String(item.name.prefix(1))))
                     .font(.system(size: size * 0.62))
