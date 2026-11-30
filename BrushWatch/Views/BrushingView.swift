@@ -14,6 +14,7 @@ struct BrushingView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var clock: SessionClock?
     @State private var finished = false
+    @State private var zapped = 0
 
     var body: some View {
         TimelineView(.animation) { ctx in
@@ -26,11 +27,18 @@ struct BrushingView: View {
                     Text(timeLeft(elapsed)).font(.pixel(52)).monospacedDigit()
                         .opacity(paused ? 0.4 : 1)
                     if followsBrush { brushStatus }
-                    BrushingScene3DView(plan: plan, elapsed: elapsed)
+                    BrushingScene3DView(plan: plan, elapsed: elapsed) { zapped += 1 }
                         .frame(maxWidth: .infinity)
                         .frame(height: 290)
                         .clipped()
                         .pixelPanel(Color(hex: "BDE8F5"))
+                        .overlay(alignment: .topLeading) {
+                            Text("🦠 \(zapped) zapped").font(.pixel(14))
+                                .padding(.horizontal, 8).padding(.vertical, 4)
+                                .pixelPanel()
+                                .padding(10)
+                                .accessibilityIdentifier("brushing.zapped")
+                        }
                     instruction(step)
                     progressBar(plan.progress(at: elapsed))
                     Button("Stop") { dismiss() }
@@ -111,6 +119,7 @@ struct BrushingView: View {
         VStack(spacing: 20) {
             Text("✨").font(.system(size: 80))
             Text("SPARKLY CLEAN!").font(.pixel(30))
+            Text("You zapped \(zapped) germs!").font(.pixel(18))
             Text("A gift is waiting for you").font(.pixel(16))
             Button("Get my gift") { dismiss() }.buttonStyle(PixelButtonStyle())
         }

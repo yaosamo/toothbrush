@@ -4,11 +4,13 @@ import UIKit
 
 /// 3D SceneKit brushing stage:
 /// wide-open friendly 3D mouth with a tongue, upper/lower teeth arches that turn
-/// pearl-white as they're brushed, 3D bacteria monsters that pop into bubbles,
+/// pearl-white as they're brushed, crowds of silly germs with funny exits when brushed,
 /// and a 3D toothbrush that glides to each quadrant following `BrushingPlan`.
 struct BrushingScene3DView: UIViewRepresentable {
     let plan: BrushingPlan
     let elapsed: TimeInterval
+    /// Called once per germ brushed away.
+    var onZap: () -> Void = {}
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -26,6 +28,7 @@ struct BrushingScene3DView: UIViewRepresentable {
     }
 
     func updateUIView(_ uiView: SCNView, context: Context) {
+        context.coordinator.onZap = onZap
         context.coordinator.update(plan: plan, elapsed: elapsed)
     }
 
@@ -33,6 +36,7 @@ struct BrushingScene3DView: UIViewRepresentable {
 
     final class Coordinator {
         let scene = SCNScene()
+        var onZap: () -> Void = {}
         private let cameraNode = SCNNode()
         private let cameraTarget = SCNNode()
         private let brushNode = SCNNode()
@@ -43,7 +47,7 @@ struct BrushingScene3DView: UIViewRepresentable {
             let indexInQuadrant: Int // 0 = front incisor, 3 = back molar
             let node: SCNNode
             let material: SCNMaterial
-            var germs: [BrushingPlan.Surface: SCNNode]
+            var germs: [BrushingPlan.Surface: [SCNNode]]
             var cleaned: Set<BrushingPlan.Surface> = []
         }
 
@@ -92,7 +96,7 @@ struct BrushingScene3DView: UIViewRepresentable {
 
         private func setupCamera() {
             cameraNode.camera = SCNCamera()
-            cameraNode.camera?.fieldOfView = 46
+            cameraNode.camera?.fieldOfView = 60  // wide enough to keep the back molars (and their germs) in frame
             cameraNode.camera?.zNear = 0.1
             cameraNode.camera?.zFar = 30
             cameraNode.position = currentCameraPos
@@ -205,13 +209,27 @@ struct BrushingScene3DView: UIViewRepresentable {
                     scene.rootNode.addChildNode(toothNode)
 
                     // Add a cute 3D bacteria monster for each brushable surface
-                    var germs: [BrushingPlan.Surface: SCNNode] = [:]
+                    // A little crowd of 2-3 silly germs on every surface.
+                    var germs: [BrushingPlan.Surface: [SCNNode]] = [:]
                     for surface in BrushingPlan.Surface.allCases {
-                        let germ = makeGermNode(seed: q.rawValue * 12 + idx * 3 + surface.rawValue)
-                        germ.position = surfaceLocalOffset(surface: surface, isUpper: q.isUpper)
-                        germ.isHidden = true // Only shown on the active surface to keep it kid-friendly!
-                        toothNode.addChildNode(germ)
-                        germs[surface] = germ
+                        let base = q.rawValue * 40 + idx * 10 + surface.rawValue * 3
+                        let count = (q.rawValue + idx + surface.rawValue) % 3 == 0 ? 3 : 2
+                        for k in 0..<count {
+                            let seed = base + k
+                            let germ = makeGermNode(seed: seed)
+                            var p = surfaceLocalOffset(surface: surface, isUpper: q.isUpper)
+                            // Spread them across the tooth face.
+                            let spread = (Float(k) - Float(count - 1) / 2) * 0.11
+                            if surface == .chewing { p.x += spread; p.z += Float(seed % 3 - 1) * 0.05 }
+                            else { p.x += spread; p.y += Float(seed % 3 - 1) * 0.05 }
+                            germ.position = p
+                            let size = 0.72 + Float(seed % 4) * 0.12
+                            germ.scale = SCNVector3(size, size, size)
+                            germ.name = "germ-\(seed)"
+                            germ.isHidden = true
+                            toothNode.addChildNode(germ)
+                            germs[surface, default: []].append(germ)
+                        }
                     }
 
                     teeth.append(ToothEntry(
@@ -225,58 +243,186 @@ struct BrushingScene3DView: UIViewRepresentable {
             }
         }
 
+        /// Five silly germ species: green blob, yellow blob, purple with horns, blue cyclops, pink with antennae.
         private func makeGermNode(seed: Int) -> SCNNode {
             let root = SCNNode()
-            let isYellow = seed % 2 == 1
-            let bodyColor = isYellow
-                ? UIColor(red: 0.96, green: 0.82, blue: 0.24, alpha: 1)
-                : UIColor(red: 0.44, green: 0.84, blue: 0.24, alpha: 1)
-
-            let bodyGeo = SCNSphere(radius: 0.095)
-            bodyGeo.segmentCount = 16
+            let species = seed % 5
+            let colors: [UIColor] = [
+                UIColor(red: 0.44, green: 0.84, blue: 0.24, alpha: 1),
+                UIColor(red: 0.98, green: 0.82, blue: 0.24, alpha: 1),
+                UIColor(red: 0.66, green: 0.42, blue: 0.95, alpha: 1),
+                UIColor(red: 0.30, green: 0.68, blue: 0.98, alpha: 1),
+                UIColor(red: 1.00, green: 0.52, blue: 0.72, alpha: 1),
+            ]
             let bodyMat = SCNMaterial()
-            bodyMat.diffuse.contents = bodyColor
+            bodyMat.diffuse.contents = colors[species]
             bodyMat.roughness.contents = 0.35
-            bodyGeo.materials = [bodyMat]
-            root.addChildNode(SCNNode(geometry: bodyGeo))
+            let whiteMat = SCNMaterial(); whiteMat.diffuse.contents = UIColor.white
+            let blackMat = SCNMaterial(); blackMat.diffuse.contents = UIColor.black
 
-            // Cute tiny spikes/bumps around the germ
-            for i in 0..<4 {
-                let a = Float(i) * (.pi / 2) + 0.4
-                let spike = SCNSphere(radius: 0.028)
-                spike.materials = [bodyMat]
-                let sn = SCNNode(geometry: spike)
-                sn.position = SCNVector3(cos(a) * 0.085, sin(a) * 0.085, 0)
-                root.addChildNode(sn)
+            let body = SCNSphere(radius: 0.095)
+            body.segmentCount = 16
+            body.materials = [bodyMat]
+            let bodyNode = SCNNode(geometry: body)
+            bodyNode.scale = SCNVector3(1.0, species == 1 ? 0.85 : 1.0, 0.9)
+            root.addChildNode(bodyNode)
+
+            // Bumps all round
+            for i in 0..<5 {
+                let a = Float(i) * (.pi * 2 / 5) + 0.3
+                let bump = SCNSphere(radius: 0.026)
+                bump.materials = [bodyMat]
+                let n = SCNNode(geometry: bump)
+                n.position = SCNVector3(cos(a) * 0.088, sin(a) * 0.088, 0)
+                root.addChildNode(n)
             }
 
-            // Goofy white + black cartoon eyes
-            let whiteMat = SCNMaterial()
-            whiteMat.diffuse.contents = UIColor.white
-            let pupilMat = SCNMaterial()
-            pupilMat.diffuse.contents = UIColor.black
+            switch species {
+            case 2: // little horns
+                for side: Float in [-1, 1] {
+                    let horn = SCNCone(topRadius: 0, bottomRadius: 0.022, height: 0.07)
+                    horn.materials = [whiteMat]
+                    let n = SCNNode(geometry: horn)
+                    n.position = SCNVector3(side * 0.05, 0.1, 0.02)
+                    n.eulerAngles.z = -side * 0.4
+                    root.addChildNode(n)
+                }
+            case 4: // wobbly antennae
+                for side: Float in [-1, 1] {
+                    let stalk = SCNCylinder(radius: 0.006, height: 0.09)
+                    stalk.materials = [blackMat]
+                    let n = SCNNode(geometry: stalk)
+                    n.position = SCNVector3(side * 0.035, 0.12, 0.02)
+                    n.eulerAngles.z = -side * 0.35
+                    let tip = SCNSphere(radius: 0.017)
+                    tip.materials = [bodyMat]
+                    let t = SCNNode(geometry: tip)
+                    t.position = SCNVector3(0, 0.05, 0)
+                    n.addChildNode(t)
+                    root.addChildNode(n)
+                }
+            default: break
+            }
 
-            for side: Float in [-1, 1] {
-                let eye = SCNSphere(radius: 0.026)
+            // Eyes: one big one for the cyclops, two goofy ones otherwise. Pupils are named for the faint gag.
+            let eyes: [(x: Float, r: CGFloat)] = species == 3 ? [(0, 0.04)] : [(-0.034, 0.026), (0.034, 0.026)]
+            for e in eyes {
+                let eye = SCNSphere(radius: e.r)
                 eye.materials = [whiteMat]
                 let eyeNode = SCNNode(geometry: eye)
-                eyeNode.position = SCNVector3(side * 0.032, 0.024, 0.078)
+                eyeNode.position = SCNVector3(e.x, 0.026, 0.078)
                 root.addChildNode(eyeNode)
-
-                let pupil = SCNSphere(radius: 0.014)
-                pupil.materials = [pupilMat]
+                let pupil = SCNSphere(radius: e.r * 0.52)
+                pupil.materials = [blackMat]
                 let pupilNode = SCNNode(geometry: pupil)
-                pupilNode.position = SCNVector3(side * 0.032, 0.024, 0.098)
+                pupilNode.name = "pupil"
+                pupilNode.position = SCNVector3(e.x + Float(seed % 3 - 1) * 0.006, 0.026, 0.078 + Float(e.r) * 0.8)
                 root.addChildNode(pupilNode)
             }
 
-            // Gentle playful bobbing animation
-            let bobUp = SCNAction.moveBy(x: 0, y: 0.025, z: 0, duration: 0.35)
-            bobUp.timingMode = .easeInEaseOut
-            let bobDown = bobUp.reversed()
-            root.runAction(.repeatForever(.sequence([bobUp, bobDown])))
+            // Cheeky grin
+            let grin = SCNCapsule(capRadius: 0.011, height: 0.07)
+            grin.materials = [blackMat]
+            let grinNode = SCNNode(geometry: grin)
+            grinNode.eulerAngles.z = .pi / 2
+            grinNode.position = SCNVector3(0, -0.03, 0.086)
+            root.addChildNode(grinNode)
 
+            // Bob and wiggle at slightly different speeds so the crowd feels alive.
+            let speed = 0.3 + Double(seed % 4) * 0.05
+            let bobUp = SCNAction.moveBy(x: 0, y: 0.025, z: 0, duration: speed)
+            bobUp.timingMode = .easeInEaseOut
+            let wiggle = SCNAction.sequence([.rotateBy(x: 0, y: 0, z: 0.25, duration: speed), .rotateBy(x: 0, y: 0, z: -0.25, duration: speed)])
+            root.runAction(.repeatForever(.group([.sequence([bobUp, bobUp.reversed()]), wiggle])))
             return root
+        }
+
+        // MARK: - Funny germ exits
+
+        private static let zapWords = ["POP!", "BYE!", "EEK!", "NOOO!", "OUCH!", "SPLAT!", "WHEE!", "BLEH!", "OOF!", "MOMMY!"]
+
+        /// Brushed away: one of five silly exits, a cartoon word, and a buzz.
+        private func zap(_ germ: SCNNode) {
+            let seed = Int(germ.name?.dropFirst(5) ?? "") ?? 0
+            germ.removeAllActions()
+            var at = germ.presentation.worldPosition
+            // Nudge each word so germs going at the same time don't stack their words.
+            at.x += Float(seed % 3 - 1) * 0.16
+            at.y += Float(seed % 2) * 0.14
+            showWord(Self.zapWords[(seed * 7 + teeth.count) % Self.zapWords.count], at: at)
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            // Reported after the current SwiftUI update; changing state during one is ignored.
+            let report = onZap
+            DispatchQueue.main.async { report() }
+
+            let s = germ.scale.x
+            func scaleTo(_ x: Float, _ y: Float, _ d: TimeInterval) -> SCNAction {
+                let from = germ.scale
+                return .customAction(duration: d) { n, t in
+                    let k = Float(t / CGFloat(d))
+                    n.scale = SCNVector3(from.x + (x * s - from.x) * k, from.y + (y * s - from.y) * k, from.z + (x * s - from.z) * k)
+                }
+            }
+            let exit: SCNAction
+            switch seed % 5 {
+            case 0: // spins off into the air
+                let side: CGFloat = seed % 2 == 0 ? 1 : -1
+                exit = .group([.rotateBy(x: 0, y: 0, z: 4 * .pi * side, duration: 0.55),
+                               .moveBy(x: 0.35 * side, y: 0.6, z: 0.35, duration: 0.55),
+                               .scale(to: CGFloat(s) * 0.2, duration: 0.55)])
+            case 1: // squashed flat like a pancake
+                exit = .sequence([scaleTo(1.9, 0.12, 0.12), .wait(duration: 0.35), .fadeOut(duration: 0.25)])
+            case 2: // rockets at the camera
+                exit = .sequence([scaleTo(0.8, 1.3, 0.08),
+                                  .group([.moveBy(x: 0, y: 0.15, z: 1.6, duration: 0.4),
+                                          .rotateBy(x: 0, y: 3 * .pi, z: 0, duration: 0.4),
+                                          .fadeOut(duration: 0.4)])])
+            case 3: // boing boing pop
+                let hop = SCNAction.sequence([.moveBy(x: 0, y: 0.2, z: 0, duration: 0.1), .moveBy(x: 0, y: -0.2, z: 0, duration: 0.1)])
+                exit = .sequence([hop, hop, .scale(to: CGFloat(s) * 1.7, duration: 0.06), .scale(to: 0.01, duration: 0.08)])
+            default: // faints with X eyes and keels over
+                exit = .sequence([.run { n in self.crossEyes(n) },
+                                  .rotateBy(x: 0, y: 0, z: .pi / 2, duration: 0.25),
+                                  .wait(duration: 0.35),
+                                  .group([.moveBy(x: 0, y: -0.08, z: 0, duration: 0.25), .fadeOut(duration: 0.25)])])
+            }
+            germ.runAction(.sequence([exit, .hide()]))
+        }
+
+        /// Swaps round pupils for little X's.
+        private func crossEyes(_ germ: SCNNode) {
+            for p in germ.childNodes where p.name == "pupil" {
+                p.isHidden = true
+                for a: Float in [.pi / 4, -.pi / 4] {
+                    let bar = SCNBox(width: 0.04, height: 0.009, length: 0.006, chamferRadius: 0)
+                    let m = SCNMaterial(); m.diffuse.contents = UIColor.black
+                    bar.materials = [m]
+                    let n = SCNNode(geometry: bar)
+                    n.position = p.position
+                    n.eulerAngles.z = a
+                    germ.addChildNode(n)
+                }
+            }
+        }
+
+        /// A comic word that floats up and fades. Faces +Z, toward the camera at the front of the mouth.
+        private func showWord(_ word: String, at position: SCNVector3) {
+            let text = SCNText(string: word, extrusionDepth: 0.4)
+            text.font = UIFont(name: PixelFont.name, size: 4) ?? .systemFont(ofSize: 4, weight: .black)
+            text.flatness = 0.2
+            let face = SCNMaterial(); face.diffuse.contents = UIColor.white
+            let side = SCNMaterial(); side.diffuse.contents = UIColor(red: 0.11, green: 0.11, blue: 0.16, alpha: 1)
+            text.materials = [face, face, side]
+            let node = SCNNode(geometry: text)
+            let (minB, maxB) = text.boundingBox
+            node.pivot = SCNMatrix4MakeTranslation((minB.x + maxB.x) / 2, (minB.y + maxB.y) / 2, 0)
+            node.scale = SCNVector3(0.045, 0.045, 0.045)
+            node.position = SCNVector3(position.x, position.y + 0.12, position.z + 0.15)
+            scene.rootNode.addChildNode(node)
+            let up = SCNAction.moveBy(x: 0, y: 0.35, z: 0, duration: 0.8)
+            up.timingMode = .easeOut
+            node.runAction(.sequence([.group([up, .sequence([.wait(duration: 0.45), .fadeOut(duration: 0.35)])]),
+                                      .removeFromParentNode()]))
         }
 
         private func setupToothbrush() {
@@ -359,7 +505,7 @@ struct BrushingScene3DView: UIViewRepresentable {
                 smoothMoveCamera(to: SCNVector3(0, 0.05, 3.85), lookAt: SCNVector3(0, 0, 0.1))
                 for i in teeth.indices {
                     teeth[i].material.diffuse.contents = cleanColor
-                    for (_, g) in teeth[i].germs { g.isHidden = true }
+                    for g in teeth[i].germs.values.flatMap({ $0 }) { g.isHidden = true }
                 }
                 return
             }
@@ -439,13 +585,8 @@ struct BrushingScene3DView: UIViewRepresentable {
                         : (sweepIdxFloat <= toothF + 0.15)
                     if passed && !teeth[i].cleaned.contains(step.surface) {
                         teeth[i].cleaned.insert(step.surface)
-                        if let germ = teeth[i].germs[step.surface], !germ.isHidden {
-                            let pop = SCNAction.sequence([
-                                .scale(to: 1.5, duration: 0.08),
-                                .scale(to: 0.01, duration: 0.14),
-                                .hide()
-                            ])
-                            germ.runAction(pop)
+                        for germ in teeth[i].germs[step.surface] ?? [] where !germ.isHidden {
+                            zap(germ)
                         }
                     }
                 }
@@ -454,15 +595,9 @@ struct BrushingScene3DView: UIViewRepresentable {
                 let cleanRatio = CGFloat(teeth[i].cleaned.count) / 3.0
                 teeth[i].material.diffuse.contents = blendColor(plaqueColor, cleanColor, t: cleanRatio)
 
-                // Show germs only on the active quadrant & active surface if not yet cleaned
-                for (s, germ) in teeth[i].germs {
-                    let shouldShow = isCurrentQ && s == step.surface && !teeth[i].cleaned.contains(s)
-                    if shouldShow && germ.isHidden {
-                        germ.scale = SCNVector3(1, 1, 1)
-                        germ.isHidden = false
-                    } else if !shouldShow && !teeth[i].cleaned.contains(s) {
-                        germ.isHidden = true
-                    }
+                // The whole crowd on the active quadrant shows until brushed away.
+                for (s, crowd) in teeth[i].germs where !teeth[i].cleaned.contains(s) {
+                    for germ in crowd { germ.isHidden = !isCurrentQ }
                 }
             }
         }

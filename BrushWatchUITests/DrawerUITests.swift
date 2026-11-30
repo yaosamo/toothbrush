@@ -160,9 +160,12 @@ final class DrawerUITests: XCTestCase {
         el("drawer.close").tap(); open("places"); shot("4-places")
         el("drawer.close").tap()
         el("open.brush").tap()
-        RunLoop.current.run(until: Date().addingTimeInterval(4))
+        RunLoop.current.run(until: Date().addingTimeInterval(2))
         shot("5-brushing")
-        RunLoop.current.run(until: Date().addingTimeInterval(4))
-        shot("6-brushing-later")
+        for i in 0..<6 {
+            // A burst while the brush sweeps, to catch germs mid-exit.
+            RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("6-brushing-\(i).png"))
+        }
     }
 }
