@@ -110,7 +110,11 @@ struct HomeView: View {
             }
         }
         .onChange(of: store.state.poops.count) { old, new in
-            if new > old { say(new - old > 1 ? "Oops… \(new - old) piles! 💩" : "Oops… 💩"); UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
+            if new > old {
+                say(new - old > 1 ? "Oops… \(new - old) piles! 💩" : "Oops… 💩")
+                Sounds.shared.play(new - old > 1 ? .bigFart : .fart)
+                UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            }
         }
         // A Philips Sonicare turning on starts brushing by itself.
         .onChange(of: ble.brushOn) { _, on in
@@ -421,7 +425,7 @@ struct HomeView: View {
         switch item.category {
         case .food where onPet:
             switch store.feed(item.id) {
-            case .ate: say("Munch munch! \(item.glyph ?? "")"); run(.squash); cheer(); used = true
+            case .ate: say("Munch munch! \(item.glyph ?? "")"); run(.squash); cheer(); Sounds.shared.play(.chew); used = true
             case .angry: say("Hmph! Clean up first!"); run(.shake)
             case .full: say("I'm full!")
             case .none: break
@@ -469,10 +473,12 @@ struct HomeView: View {
         case .ate:
             say(["Crunchy! 😋", "Mmm… chocolate? 🤢", "Yum?!", "Second breakfast!"].randomElement()!)
             run(.squash); cheer()
+            Sounds.shared.play(.chew)
             land(at: CGPoint(x: petFrame.midX, y: petFrame.midY), scale: 0.2)
         case .refused:
             say(store.mood == .angry ? "Hmph! Clean up first!" : ["EWW! No way!", "Yuck! 🤮", "That's POOP!", "Nope nope nope"].randomElement()!)
             run(.shake)
+            Sounds.shared.play(.retch)
             flyHome()
         }
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
@@ -545,6 +551,7 @@ struct HomeView: View {
     private func clean(_ p: Poop, at point: CGPoint) {
         withAnimation(.spring) { store.clean(p.id) }
         burst("💨", at: point)
+        Sounds.shared.play(.pop, volume: 0.7)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         if store.state.poops.isEmpty { say("Ahh, much better!") }
     }
@@ -562,6 +569,7 @@ struct HomeView: View {
         case .performed:
             say("*\(trick.name.uppercased())*")
             run(PetMotion(rawValue: trick.motion ?? "") ?? .jump)
+            Sounds.shared.play(named: trick.sound, volume: trick.id == "act_silent_fart" ? 0.25 : 1)
             if let fx = trick.effect, petFrame != .zero {
                 let side: CGFloat = Bool.random() ? 1 : -1
                 burst(fx, at: CGPoint(x: petFrame.midX + side * petFrame.width * 0.45, y: petFrame.midY))

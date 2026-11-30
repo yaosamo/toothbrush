@@ -96,7 +96,10 @@ final class DrawerStressUITests: XCTestCase {
     func testDressSecondRowAndTabSwitchScroll() {
         let app = launch(["-allItems"])
         el(app, "open.dress").tap()
+        // Let the drawer finish sliding up before tapping a tab, then make sure it switched.
+        RunLoop.current.run(until: Date().addingTimeInterval(0.8))
         el(app, "tab.accessory").tap()
+        waitFor({ self.visible(app).first?.identifier.hasPrefix("tile.acc_") == true }, "gear tab didn't open")
         guard let tile = secondRowTile(app) else { return XCTFail("no second row in gear") }
         drag(tile, to: petCenter(app))
         XCTAssertTrue(el(app, "worn.accessory").waitForExistence(timeout: 2), "second-row gear not worn")

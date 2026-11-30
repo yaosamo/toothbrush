@@ -209,6 +209,23 @@ struct GameStoreTests {
         for _ in 0..<20 { #expect(s.offerPoop(s.state.poops[0].id) == .refused) }
     }
 
+    @Test func soundManifestMatchesTheCatalog() throws {
+        let url = try #require(Bundle.main.url(forResource: "Sounds", withExtension: "json"))
+        let manifest = try JSONDecoder().decode([String: [String]].self, from: Data(contentsOf: url))
+        for (kind, files) in manifest {
+            #expect(Sounds.Kind(rawValue: kind) != nil, "unknown sound kind \(kind)")
+            for f in files {
+                let parts = f.split(separator: ".")
+                #expect(Bundle.main.url(forResource: String(parts[0]), withExtension: String(parts[1])) != nil, "missing \(f)")
+            }
+        }
+        #expect(manifest["dying"]?.isEmpty == false)
+        for t in Catalog.bundled.items(in: .action) where t.sound != nil {
+            #expect(manifest[t.sound!] != nil, "\(t.id) uses unknown sound \(t.sound!)")
+        }
+        #expect(Catalog.bundled["act_play_dead"]?.sound == "dying")
+    }
+
     @Test func runningOutRemovesFood() {
         let s = makeStore()
         s.feed("food_carrot")

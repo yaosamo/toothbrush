@@ -63,4 +63,6 @@ struct Item: Codable, Identifiable, Hashable {
     /// Tricks only: how the pet moves (`PetMotion` raw value) and the emoji that pops out.
     var motion: String?
     var effect: String?
+    /// Tricks only: which recorded sound plays (`Sounds.Kind`). Missing = a silly voice.
+    var sound: String?
 }

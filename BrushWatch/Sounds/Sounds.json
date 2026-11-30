@@ -1,0 +1,57 @@
+{
+ "fart": [
+  "fart_01.m4a",
+  "fart_02.m4a",
+  "fart_03.m4a",
+  "fart_04.m4a",
+  "fart_05.m4a",
+  "fart_06.m4a",
+  "fart_07.m4a",
+  "fart_08.m4a",
+  "fart_09.m4a",
+  "fart_10.m4a",
+  "fart_11.m4a"
+ ],
+ "bigFart": [
+  "bigFart_01.m4a",
+  "bigFart_02.m4a",
+  "bigFart_03.m4a"
+ ],
+ "chew": [
+  "chew_01.m4a",
+  "chew_02.m4a",
+  "chew_03.m4a",
+  "chew_04.m4a",
+  "chew_05.m4a",
+  "chew_06.m4a"
+ ],
+ "dying": [
+  "dying_01.m4a"
+ ],
+ "pop": [
+  "pop_01.m4a",
+  "pop_02.m4a",
+  "pop_03.m4a",
+  "pop_04.m4a",
+  "pop_05.m4a",
+  "pop_06.m4a"
+ ],
+ "retch": [
+  "retch_01.m4a",
+  "retch_02.m4a"
+ ],
+ "sneeze": [
+  "sneeze_01.m4a",
+  "sneeze_02.m4a",
+  "sneeze_03.m4a",
+  "sneeze_04.m4a"
+ ],
+ "silly": [
+  "silly_01.m4a",
+  "silly_02.m4a",
+  "silly_03.m4a",
+  "silly_04.m4a",
+  "silly_05.m4a",
+  "silly_06.m4a"
+ ]
+}

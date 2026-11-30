@@ -2020,7 +2020,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "flop",
-   "effect": "💀"
+   "effect": "💀",
+   "sound": "dying"
   },
   {
    "id": "act_roll_over",
@@ -2044,7 +2045,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "squash",
-   "effect": "💨"
+   "effect": "💨",
+   "sound": "fart"
   },
   {
    "id": "act_mega_fart",
@@ -2052,7 +2054,8 @@
    "category": "action",
    "rarity": "rare",
    "motion": "jump",
-   "effect": "💨"
+   "effect": "💨",
+   "sound": "bigFart"
   },
   {
    "id": "act_silent_fart",
@@ -2060,7 +2063,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "tilt",
-   "effect": "🤫"
+   "effect": "🤫",
+   "sound": "fart"
   },
   {
    "id": "act_barf",
@@ -2068,7 +2072,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "shake",
-   "effect": "🤮"
+   "effect": "🤮",
+   "sound": "retch"
   },
   {
    "id": "act_rainbow_barf",
@@ -2076,7 +2081,8 @@
    "category": "action",
    "rarity": "epic",
    "motion": "shake",
-   "effect": "🌈"
+   "effect": "🌈",
+   "sound": "retch"
   },
   {
    "id": "act_burp",
@@ -2084,7 +2090,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "squash",
-   "effect": "🫧"
+   "effect": "🫧",
+   "sound": "retch"
   },
   {
    "id": "act_sneeze",
@@ -2092,7 +2099,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "shake",
-   "effect": "🤧"
+   "effect": "🤧",
+   "sound": "sneeze"
   },
   {
    "id": "act_hiccup",
@@ -2100,7 +2108,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "bounce",
-   "effect": "🫧"
+   "effect": "🫧",
+   "sound": "sneeze"
   },
   {
    "id": "act_drool",
@@ -2364,7 +2373,8 @@
    "category": "action",
    "rarity": "common",
    "motion": "flop",
-   "effect": "😵‍💫"
+   "effect": "😵‍💫",
+   "sound": "dying"
   },
   {
    "id": "act_sing",
@@ -2428,7 +2438,8 @@
    "category": "action",
    "rarity": "epic",
    "motion": "jump",
-   "effect": "🤧"
+   "effect": "🤧",
+   "sound": "sneeze"
   },
   {
    "id": "act_teleport",
@@ -2500,7 +2511,8 @@
    "category": "action",
    "rarity": "legendary",
    "motion": "jump",
-   "effect": "🌩️"
+   "effect": "🌩️",
+   "sound": "bigFart"
   }
  ]
 }

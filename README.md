@@ -14,6 +14,10 @@ A simple 2D pixel-art pet game for kids, played on iPhone: brush your teeth to e
 
 All timings and gift sizes live in `BrushWatch/Data/Rules.swift`.
 
+## Sounds
+
+`BrushWatch/Sounds/` holds clips cut from our recording (`~/Desktop/Toothbrush/sounds.aifc`), split at the silences, loudness-matched and grouped by kind in `Sounds.json`: farts (a poop drops), big farts (several piles at once, Mega/Thunder Fart), chewing (eating food or poop), dying (Play Dead, Faint), pops (germs zapped, poop cleaned), retch (barf/burp tricks, refusing poop), sneeze (sneeze/hiccup tricks) and silly voices (other tricks). Clips were grouped by their sound shape, not by ear, so move a file between kinds in `Sounds.json` if one sounds wrong. A trick's sound is the `sound` field in `Catalog.json`.
+
 ## Philips Sonicare
 
 Tap the 🪥 pill in the top bar to pick your brush (close the Philips app first). The app stays connected, and **turning the brush on opens the brushing screen by itself**. The 2-minute timer then only runs while the brush is on: turning it off pauses, turning it back on resumes. It reads the brush's handle state (`…4010`) and brushing state (`…4082`) over Bluetooth LE, using the community map from [mtheli/philips_sonicare_ble](https://github.com/mtheli/philips_sonicare_ble). That covers the classic protocol (Sonicare for Kids HX63xx, DiamondClean, ExpertClean…). The newer **Kids HX6600** and Series 7100 use Philips' "Condor" protocol, which isn't supported yet: the pill says "Not supported". Without a brush, the Brush Teeth button works as before; the 🐞 menu and the `-simulateBrushing` launch argument simulate one.

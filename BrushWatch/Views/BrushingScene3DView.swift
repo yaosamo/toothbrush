@@ -493,6 +493,7 @@ struct BrushingScene3DView: UIViewRepresentable {
             at.y += Float(seed % 2) * 0.14
             showWord(Self.zapWords[(seed * 7 + teeth.count) % Self.zapWords.count], at: at)
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            Sounds.shared.play(.pop, volume: 0.5, minGap: 0.08)
             // Reported after the current SwiftUI update; changing state during one is ignored.
             let report = onZap
             DispatchQueue.main.async { report() }
