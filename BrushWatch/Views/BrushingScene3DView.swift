@@ -12,6 +12,8 @@ struct BrushingScene3DView: UIViewRepresentable {
     let elapsed: TimeInterval
     /// Called once per germ brushed away.
     var onZap: () -> Void = {}
+    /// Before brushing starts: brush hidden, camera on the panda's face, nothing gets cleaned.
+    var waiting = false
 
     func makeCoordinator() -> Coordinator {
         Coordinator()
@@ -30,7 +32,7 @@ struct BrushingScene3DView: UIViewRepresentable {
 
     func updateUIView(_ uiView: SCNView, context: Context) {
         context.coordinator.onZap = onZap
-        context.coordinator.update(plan: plan, elapsed: elapsed)
+        context.coordinator.update(plan: plan, elapsed: elapsed, waiting: waiting)
     }
 
     // MARK: - SceneKit Coordinator
@@ -99,7 +101,9 @@ struct BrushingScene3DView: UIViewRepresentable {
 
         private func setupCamera() {
             cameraNode.camera = SCNCamera()
-            cameraNode.camera?.fieldOfView = 60  // wide enough to keep the back molars (and their germs) in frame
+            // Full-screen portrait: fit the width, so the whole quadrant (back molars and their germs) stays in frame.
+            cameraNode.camera?.projectionDirection = .horizontal
+            cameraNode.camera?.fieldOfView = 62
             cameraNode.camera?.zNear = 0.1
             cameraNode.camera?.zFar = 30
             cameraNode.position = currentCameraPos
@@ -546,7 +550,12 @@ struct BrushingScene3DView: UIViewRepresentable {
 
         // MARK: - Per-Frame Update Driven by BrushingPlan
 
-        func update(plan: BrushingPlan, elapsed: TimeInterval) {
+        func update(plan: BrushingPlan, elapsed: TimeInterval, waiting: Bool = false) {
+            if waiting {
+                brushNode.isHidden = true
+                for t in teeth where t.quadrant.isUpper { for g in t.germs.values.flatMap({ $0 }) { g.isHidden = false } }
+                return
+            }
             guard let step = plan.step(at: elapsed) else {
                 // Finished: celebrate with wide smile view and hide brush
                 brushNode.isHidden = true

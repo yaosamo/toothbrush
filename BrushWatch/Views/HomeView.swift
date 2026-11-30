@@ -15,8 +15,6 @@ struct HomeView: View {
     @Environment(GameStore.self) private var store
     @EnvironmentObject private var ble: BLEManager
     @State private var brushing = false
-    /// The open session follows the real brush (pauses when it's off).
-    @State private var brushingFollowsBrush = false
     @State private var showBrushSetup = false
     @State private var rewards: [Reward]?
     @State private var drawer: DrawerKind?
@@ -125,8 +123,7 @@ struct HomeView: View {
             }
         }
         .fullScreenCover(isPresented: $brushing) {
-            BrushingView(plan: BrushingPlan(duration: store.rules.brushDuration),
-                         followsBrush: brushingFollowsBrush) { store.completeBrushing() }
+            BrushingView(plan: BrushingPlan(duration: store.rules.brushDuration)) { store.completeBrushing() }
                 .environmentObject(ble)
         }
         .sheet(isPresented: $showBrushSetup) {
@@ -256,8 +253,6 @@ struct HomeView: View {
 
     private func topBar(mood: PetMood) -> some View {
         HStack {
-            Label("\(store.state.brushCount)", systemImage: "sparkles")
-                .font(.pixel(16)).padding(.horizontal, 12).padding(.vertical, 8).pixelPanel()
             brushPill
             Spacer()
             #if DEBUG
@@ -271,11 +266,24 @@ struct HomeView: View {
 
     private var actions: some View {
         VStack(spacing: 14) {
-            Button { startBrushing() } label: {
-                Label("BRUSH TEETH", systemImage: "mouth").frame(maxWidth: .infinity)
+            HStack(spacing: 10) {
+                // How many times we've brushed, big.
+                VStack(spacing: 0) {
+                    Text("\(store.state.brushCount)").font(.pixel(32)).monospacedDigit()
+                        .lineLimit(1).minimumScaleFactor(0.5)
+                    Text("STREAK").font(.pixel(11))
+                }
+                .frame(width: 88, height: 64)
+                .pixelPanel(Color(hex: "FFE7A8"))
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("streak")
+
+                Button { startBrushing() } label: {
+                    Text("BRUSH TEETH").font(.pixel(22)).frame(maxWidth: .infinity, minHeight: 40)
+                }
+                .buttonStyle(PixelButtonStyle())
+                .accessibilityIdentifier("open.brush")
             }
-            .buttonStyle(PixelButtonStyle())
-            .accessibilityIdentifier("open.brush")
             HStack(spacing: 8) {
                 ForEach(DrawerKind.allCases) { kind in
                     Button { drawer = kind } label: { Text(kind.title).frame(maxWidth: .infinity) }
@@ -309,7 +317,6 @@ struct HomeView: View {
     /// Opens the brushing screen. It follows the real brush when one is connected or running.
     private func startBrushing() {
         drawer = nil
-        brushingFollowsBrush = ble.brushOn || ble.link == .connected || ble.simulating
         brushing = true
     }
 

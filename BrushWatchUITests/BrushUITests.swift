@@ -8,12 +8,16 @@ final class BrushUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-simulateBrushing"]
         app.launch()
 
-        let status = app.descendants(matching: .any)["brushing.status"]
-        XCTAssertTrue(status.waitForExistence(timeout: 8), "brushing didn't open when the brush turned on")
-        XCTAssertTrue(status.label.contains("Brush is on"), status.label)
+        let timer = app.descendants(matching: .any)["brushing.timer"]
+        XCTAssertTrue(timer.waitForExistence(timeout: 8), "brushing didn't open when the brush turned on")
+        // Running straight away: no "turn on your brush" prompt, and the clock moves.
+        XCTAssertFalse(app.descendants(matching: .any)["brushing.prompt"].exists)
+        let first = timer.label
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        XCTAssertNotEqual(first, timer.label, "timer isn't running")
 
         // Back home, the pill shows the brush is still running.
-        app.buttons["Stop"].tap()
+        app.descendants(matching: .any)["brushing.close"].tap()
         let pill = app.descendants(matching: .any)["brush.pill"]
         XCTAssertTrue(pill.waitForExistence(timeout: 3))
         XCTAssertTrue(pill.label.contains("ON"), pill.label)
@@ -26,15 +30,17 @@ final class BrushUITests: XCTestCase {
         app.launchArguments = ["-uiTesting", "-fast"]
         app.launch()
         app.descendants(matching: .any)["open.brush"].tap()
-        let title = app.descendants(matching: .any)["brushing.title"]
-        let hint = app.descendants(matching: .any)["brushing.hint"]
-        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        let start = app.descendants(matching: .any)["brushing.startManual"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("route-waiting.png"))
+        start.tap()
+        let title = app.descendants(matching: .any)["brushing.step"]
         try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("route-00.png"))
         try "Opening shot\n".data(using: .utf8)!.write(to: URL(fileURLWithPath: dir).appendingPathComponent("route-00.txt"))
         var seen: [String] = []
         let end = Date().addingTimeInterval(13)
         while Date() < end, title.exists {
-            let t = title.label + " | " + hint.label
+            let t = title.label
             if !seen.contains(t) {
                 seen.append(t)
                 RunLoop.current.run(until: Date().addingTimeInterval(0.45))
@@ -42,7 +48,39 @@ final class BrushUITests: XCTestCase {
                 try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))
                 try (t + "\n").data(using: .utf8)!.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".txt"))
             }
-            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+            // Gentle polling: hammering the accessibility tree while it redraws every frame can crash the snapshotter.
+            RunLoop.current.run(until: Date().addingTimeInterval(0.35))
         }
+    }
+}
+
+final class BrushPromptUITests: XCTestCase {
+    func testOpensWaitingForTheBrushAndStartsWithoutOne() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-fast"]
+        app.launch()
+        app.descendants(matching: .any)["open.brush"].tap()
+        let prompt = app.descendants(matching: .any)["brushing.prompt"]
+        XCTAssertTrue(prompt.waitForExistence(timeout: 8))
+        let indicator = app.descendants(matching: .any)["brushing.indicator"]
+        XCTAssertTrue(indicator.label.contains("No brush paired"), indicator.label)
+        // Waiting: the clock doesn't move.
+        let timer = app.descendants(matching: .any)["brushing.timer"]
+        let first = timer.label
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        XCTAssertEqual(first, timer.label, "timer ran before the brush turned on")
+        app.descendants(matching: .any)["brushing.startManual"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        XCTAssertNotEqual(first, timer.label, "Start without brush didn't start")
+        XCTAssertFalse(prompt.exists)
+    }
+
+    func testStreakShowsBrushCount() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let streak = app.descendants(matching: .any)["streak"]
+        XCTAssertTrue(streak.waitForExistence(timeout: 5))
+        XCTAssertTrue(streak.label.contains("0") && streak.label.contains("STREAK"), streak.label)
     }
 }

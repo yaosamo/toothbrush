@@ -160,6 +160,9 @@ final class DrawerUITests: XCTestCase {
         el("drawer.close").tap(); open("places"); shot("4-places")
         el("drawer.close").tap()
         el("open.brush").tap()
+        _ = el("brushing.startManual").waitForExistence(timeout: 8)
+        shot("5-brushing-waiting")
+        el("brushing.startManual").tap()
         RunLoop.current.run(until: Date().addingTimeInterval(2))
         shot("5-brushing")
         for i in 0..<6 {

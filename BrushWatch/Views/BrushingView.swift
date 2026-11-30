@@ -1,18 +1,19 @@
 import SwiftUI
 import UIKit
 
-/// Guided brushing: a countdown, a 3D SceneKit mouth with a toothbrush
-/// that moves to each quadrant and poppable germs, and which surface to do now. A haptic buzz marks each new quadrant.
-/// With a connected Philips Sonicare (`followsBrush`), the clock only runs while the brush is on.
+/// Guided brushing: the 3D mouth fills the screen, with only the countdown, a progress bar and the germ count
+/// on top. It waits for the Philips Sonicare to turn on ("Turn on your sonic brush" plus a live indicator),
+/// and the clock only runs while the brush is on. Without a paired brush, "Start without brush" runs a timed session.
 struct BrushingView: View {
     let plan: BrushingPlan
-    /// Pause whenever the real brush is off, resume when it's back on.
-    var followsBrush = false
     let onComplete: () -> Void
 
     @EnvironmentObject private var ble: BLEManager
     @Environment(\.dismiss) private var dismiss
+    /// Nil until brushing starts.
     @State private var clock: SessionClock?
+    /// Started with the button rather than the brush: never pauses.
+    @State private var manual = false
     @State private var finished = false
     @State private var zapped = 0
 
@@ -20,62 +21,125 @@ struct BrushingView: View {
         TimelineView(.animation) { ctx in
             let elapsed = clock?.elapsed(at: ctx.date) ?? 0
             let step = plan.step(at: elapsed)
-            VStack(spacing: 16) {
-                if finished {
-                    done
-                } else {
-                    Text(timeLeft(elapsed)).font(.pixel(52)).monospacedDigit()
-                        .opacity(paused ? 0.4 : 1)
-                    if followsBrush { brushStatus }
-                    BrushingScene3DView(plan: plan, elapsed: elapsed) { zapped += 1 }
-                        .frame(maxWidth: .infinity)
-                        .frame(height: 290)
-                        .clipped()
-                        .pixelPanel(Color(hex: "BDE8F5"))
-                        .overlay(alignment: .topLeading) {
-                            Text("🦠 \(zapped) zapped").font(.pixel(14))
-                                .padding(.horizontal, 8).padding(.vertical, 4)
-                                .pixelPanel()
-                                .padding(10)
-                                .accessibilityIdentifier("brushing.zapped")
-                        }
-                    instruction(step)
-                    progressBar(plan.progress(at: elapsed))
-                    Button("Stop") { dismiss() }
-                        .buttonStyle(PixelButtonStyle(fill: Color(hex: "D8D8E0")))
+            ZStack {
+                BrushingScene3DView(plan: plan, elapsed: elapsed, onZap: { zapped += 1 }, waiting: clock == nil)
+                    .ignoresSafeArea()
+
+                // Not shown: describes the current stretch for UI tests and VoiceOver.
+                Color.clear.frame(width: 1, height: 1)
+                    .accessibilityElement()
+                    .accessibilityLabel(step.map { "\($0.segment.title). \($0.segment.hint)" } ?? "")
+                    .accessibilityIdentifier("brushing.step")
+
+                VStack(spacing: 0) {
+                    hud(elapsed: elapsed)
+                    Spacer()
+                    if !finished, clock == nil || paused { brushPrompt.transition(.move(edge: .bottom).combined(with: .opacity)) }
                 }
+                .padding(.horizontal, 16).padding(.bottom, 12)
+
+                if finished { done.transition(.opacity) }
             }
-            .padding(20)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(hex: "BDE8F5"))
             .foregroundStyle(Color.ink)
+            .animation(.spring(duration: 0.35), value: clock?.isRunning)
             .onChange(of: step?.index) { _, new in
                 // A buzz at each new stretch of the route.
-                if new == nil, !finished { finish() }
-                else { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }
+                if new == nil, clock != nil, !finished { finish() }
+                else if clock?.isRunning == true { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }
             }
         }
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
-            if clock == nil { clock = SessionClock(running: !followsBrush || ble.brushOn, at: Date()) }
+            if ble.brushOn { start() }
         }
         .onChange(of: ble.brushOn) { _, on in
-            guard followsBrush, !finished else { return }
-            if on { clock?.resume(at: Date()) } else { clock?.pause(at: Date()) }
+            guard !finished else { return }
+            if on {
+                if clock == nil { start() } else { clock?.resume(at: Date()) }
+            } else if !manual {
+                clock?.pause(at: Date())
+            }
             UIImpactFeedbackGenerator(style: on ? .medium : .soft).impactOccurred()
         }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
     }
 
-    private var paused: Bool { followsBrush && !(clock?.isRunning ?? true) }
+    private var paused: Bool { !(clock?.isRunning ?? false) }
 
-    /// Shows whether the real brush is driving the timer.
-    private var brushStatus: some View {
-        Text(paused ? "PAUSED · turn your brush on" : "🪥 Brush is on")
-            .font(.pixel(15))
+    private func start(manual: Bool = false) {
+        self.manual = manual
+        clock = SessionClock(running: true, at: Date())
+    }
+
+    // MARK: Overlay
+
+    private func hud(elapsed: TimeInterval) -> some View {
+        HStack(spacing: 10) {
+            Button { dismiss() } label: {
+                Image(systemName: "xmark").font(.system(size: 16, weight: .black))
+                    .frame(width: 40, height: 40).pixelPanel()
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("brushing.close")
+
+            VStack(spacing: 6) {
+                Text(timeLeft(elapsed)).font(.pixel(30)).monospacedDigit()
+                    .accessibilityIdentifier("brushing.timer")
+                progressBar(plan.progress(at: elapsed))
+            }
             .padding(.horizontal, 12).padding(.vertical, 6)
-            .pixelPanel(paused ? Color(hex: "F5D88A") : Color(hex: "9AF0B0"))
-            .accessibilityIdentifier("brushing.status")
+            .pixelPanel()
+            .opacity(clock?.isRunning == true ? 1 : 0.6)
+
+            Text("🦠 \(zapped)").font(.pixel(18)).monospacedDigit()
+                .frame(minWidth: 64, minHeight: 40)
+                .pixelPanel()
+                .accessibilityIdentifier("brushing.zapped")
+        }
+        .padding(.top, 4)
+    }
+
+    private func progressBar(_ p: Double) -> some View {
+        GeometryReader { geo in
+            Rectangle().fill(Color(hex: "5CC870")).frame(width: geo.size.width * p)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .frame(height: 10)
+        .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
+    }
+
+    /// "Turn on your sonic brush" with a live brush indicator.
+    private var brushPrompt: some View {
+        let (dot, status): (Color, String) = {
+            if ble.brushOn { return (Color(hex: "5CC870"), "Brush is on") }
+            if ble.brushID == nil { return (Color(hex: "A0A0B0"), "No brush paired") }
+            switch ble.link {
+            case .connected: return (Color(hex: "4A8CF0"), "Brush connected")
+            case .unsupported: return (Color(hex: "E84A5A"), "Brush not supported")
+            default: return (Color(hex: "F2A23A"), "Looking for your brush…")
+            }
+        }()
+        return VStack(spacing: 12) {
+            Text("Turn on your sonic brush").font(.pixel(22)).multilineTextAlignment(.center)
+            HStack(spacing: 8) {
+                PulsingDot(color: dot)
+                Text(status).font(.pixel(14))
+            }
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .pixelPanel(.white)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier("brushing.indicator")
+            if clock == nil, ble.brushID == nil {
+                Button("Start without brush") { start(manual: true) }
+                    .buttonStyle(PixelButtonStyle(fill: Color(hex: "D8D8E0"), compact: true))
+                    .accessibilityIdentifier("brushing.startManual")
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity)
+        .pixelPanel()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("brushing.prompt")
     }
 
     private func finish() {
@@ -89,41 +153,32 @@ struct BrushingView: View {
         return String(format: "%d:%02d", s / 60, s % 60)
     }
 
-    private func instruction(_ step: BrushingPlan.Step?) -> some View {
-        VStack(spacing: 10) {
-            Text(step?.segment.title.uppercased() ?? "").font(.pixel(24))
-                .accessibilityIdentifier("brushing.title")
-            Text(step?.segment.hint ?? "").font(.pixel(15)).multilineTextAlignment(.center)
-                .accessibilityIdentifier("brushing.hint")
-            HStack(spacing: 8) {
-                ForEach(BrushingPlan.Surface.allCases) { s in
-                    Text(s.title).font(.pixel(13))
-                        .padding(.horizontal, 10).padding(.vertical, 6)
-                        .pixelPanel(s == step?.segment.surface ? .accent : .paper)
-                }
-            }
-        }
-        .frame(maxWidth: .infinity)
-        .padding(14)
-        .pixelPanel()
-    }
-
-    private func progressBar(_ p: Double) -> some View {
-        GeometryReader { geo in
-            Rectangle().fill(Color(hex: "5CC870")).frame(width: geo.size.width * p)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-        .frame(height: 18)
-        .pixelPanel()
-    }
-
     private var done: some View {
-        VStack(spacing: 20) {
-            Text("✨").font(.system(size: 80))
-            Text("SPARKLY CLEAN!").font(.pixel(30))
-            Text("You zapped \(zapped) germs!").font(.pixel(18))
-            Text("A gift is waiting for you").font(.pixel(16))
-            Button("Get my gift") { dismiss() }.buttonStyle(PixelButtonStyle())
+        ZStack {
+            Color.black.opacity(0.35).ignoresSafeArea()
+            VStack(spacing: 16) {
+                Text("✨").font(.system(size: 72))
+                Text("SPARKLY CLEAN!").font(.pixel(28))
+                Text("🦠 \(zapped) zapped").font(.pixel(18))
+                Button("Get my gift") { dismiss() }.buttonStyle(PixelButtonStyle())
+            }
+            .padding(24)
+            .pixelPanel()
+            .padding(24)
         }
+    }
+}
+
+/// A status light that breathes while it's waiting.
+struct PulsingDot: View {
+    let color: Color
+    @State private var on = false
+    var body: some View {
+        Rectangle().fill(color)
+            .frame(width: 12, height: 12)
+            .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
+            .opacity(on ? 1 : 0.35)
+            .animation(.easeInOut(duration: 0.7).repeatForever(), value: on)
+            .onAppear { on = true }
     }
 }
