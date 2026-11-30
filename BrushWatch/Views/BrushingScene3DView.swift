@@ -22,7 +22,8 @@ struct BrushingScene3DView: UIViewRepresentable {
     func makeUIView(context: Context) -> SCNView {
         let view = SCNView()
         view.scene = context.coordinator.scene
-        view.backgroundColor = UIColor(red: 1.0, green: 0.99, blue: 0.97, alpha: 1.0)  // panda fur, in case any edge of the face shows
+        // The inside-of-the-mouth pink, so any edge of the view reads as more mouth.
+        view.backgroundColor = UIColor(red: 0.86, green: 0.47, blue: 0.53, alpha: 1.0)
         view.antialiasingMode = .multisampling4X
         view.allowsCameraControl = false
         view.autoenablesDefaultLighting = false
@@ -55,9 +56,10 @@ struct BrushingScene3DView: UIViewRepresentable {
         }
 
         private var teeth: [ToothEntry] = []
-        // Starts wide on the panda's whole face, then glides into the mouth.
-        private var currentCameraPos = SCNVector3(0, 1.3, 7.2)
-        private var currentLookAt = SCNVector3(0, 1.0, 0.5)
+        // Always a close-up of the teeth; starts on the front teeth.
+        private static let frontShot = (position: SCNVector3(0, 0, 2.3), lookAt: SCNVector3(0, 0, 0.5))
+        private var currentCameraPos = Coordinator.frontShot.position
+        private var currentLookAt = Coordinator.frontShot.lookAt
         private var currentBrushPos = SCNVector3(0.6, 0.5, 1.2)
         private var hasInitialized = false
 
@@ -65,7 +67,6 @@ struct BrushingScene3DView: UIViewRepresentable {
             setupLighting()
             setupCamera()
             setupMouthInterior()
-            setupPandaFace()
             setupTeethAndGerms()
             setupToothbrush()
             setupBubbleParticles()
@@ -115,71 +116,6 @@ struct BrushingScene3DView: UIViewRepresentable {
             let lookConstraint = SCNLookAtConstraint(target: cameraTarget)
             lookConstraint.isGimbalLockEnabled = true
             cameraNode.constraints = [lookConstraint]
-        }
-
-        /// The pet's face around the mouth, drawn as pixel art in the pixel panda's palette (see `Panda`):
-        /// white fur, eye patches with sparkly eyes, nose, blush, and a dark outline around the open mouth.
-        /// It's a flat textured layer with the mouth cut out, so the 3D mouth shows through.
-        private func setupPandaFace() {
-            // World area the texture covers, and its pixel size.
-            let minX: Float = -8, maxY: Float = 7.5, px: Float = 0.25
-            let cols = 64, rows = 56
-            let mouthRX: Float = 1.94, mouthRY: Float = 1.85
-
-            func rgba(_ c: Color) -> (UInt8, UInt8, UInt8, UInt8) {
-                var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
-                UIColor(c).getRed(&r, green: &g, blue: &b, alpha: &a)
-                return (UInt8(r * 255), UInt8(g * 255), UInt8(b * 255), 255)
-            }
-            let pal = Panda.palette
-            func inEllipse(_ x: Float, _ y: Float, _ cx: Float, _ cy: Float, _ rx: Float, _ ry: Float) -> Bool {
-                let dx = (x - cx) / rx, dy = (y - cy) / ry
-                return dx * dx + dy * dy <= 1
-            }
-            func pixel(_ x: Float, _ y: Float) -> Character? {
-                if inEllipse(x, y, 0, 0, mouthRX - 0.25, mouthRY - 0.25) { return nil }        // the open mouth
-                if inEllipse(x, y, 0, 0, mouthRX, mouthRY) { return "p" }                      // pink lip
-                if inEllipse(x, y, 0, 0, mouthRX + 0.45, mouthRY + 0.45) { return "K" }        // mouth outline
-                if inEllipse(x, y, 0, 3.0, 0.5, 0.32) {                                         // nose
-                    return inEllipse(x, y, -0.18, 3.1, 0.14, 0.09) ? "b" : "N"
-                }
-                for side: Float in [-1, 1] {
-                    if inEllipse(x, y, side * 1.98, 4.5, 0.12, 0.12) { return "E" }            // sparkle
-                    if inEllipse(x, y, side * 1.76, 4.12, 0.26, 0.38) { return "Z" }           // pupil
-                    if inEllipse(x, y, side * 1.86, 4.28, 0.48, 0.56) { return "E" }           // eye white
-                    if inEllipse(x, y, side * 1.95, 4.2, 1.0, 1.1) { return "B" }              // eye patch
-                    if inEllipse(x, y, side * 2.95, 1.45, 0.62, 0.4) { return "P" }            // blush
-                }
-                return y < -2.7 ? "w" : "W"                                                     // fur, shaded chin
-            }
-
-            var bytes = [UInt8](repeating: 0, count: cols * rows * 4)
-            for j in 0..<rows {
-                for i in 0..<cols {
-                    let x = minX + (Float(i) + 0.5) * px, y = maxY - (Float(j) + 0.5) * px
-                    guard let ch = pixel(x, y), let c = pal[ch] else { continue }
-                    let (r, g, b, a) = rgba(c)
-                    let k = (j * cols + i) * 4
-                    bytes[k] = r; bytes[k + 1] = g; bytes[k + 2] = b; bytes[k + 3] = a
-                }
-            }
-            let ctx = CGContext(data: &bytes, width: cols, height: rows, bitsPerComponent: 8, bytesPerRow: cols * 4,
-                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
-            guard let image = ctx?.makeImage() else { return }
-
-            let plane = SCNPlane(width: CGFloat(Float(cols) * px), height: CGFloat(Float(rows) * px))
-            let m = SCNMaterial()
-            m.diffuse.contents = UIImage(cgImage: image)
-            m.diffuse.magnificationFilter = .nearest   // crisp pixels
-            m.diffuse.minificationFilter = .nearest
-            m.diffuse.mipFilter = .none
-            m.lightingModel = .constant
-            m.transparencyMode = .aOne
-            m.writesToDepthBuffer = false              // see-through mouth never hides what's behind it
-            plane.materials = [m]
-            let node = SCNNode(geometry: plane)
-            node.position = SCNVector3(0, maxY - Float(rows) * px / 2, 1.33)
-            scene.rootNode.addChildNode(node)
         }
 
         private func setupMouthInterior() {
@@ -648,13 +584,14 @@ struct BrushingScene3DView: UIViewRepresentable {
         func update(plan: BrushingPlan, elapsed: TimeInterval, waiting: Bool = false) {
             if waiting {
                 brushNode.isHidden = true
+                smoothMoveCamera(to: Self.frontShot.position, lookAt: Self.frontShot.lookAt)
                 for t in teeth where t.quadrant.isUpper { for g in t.germs.values.flatMap({ $0 }) { g.isHidden = false } }
                 return
             }
             guard let step = plan.step(at: elapsed) else {
-                // Finished: celebrate with wide smile view and hide brush
+                // Finished: sparkly front teeth, brush away
                 brushNode.isHidden = true
-                smoothMoveCamera(to: SCNVector3(0, 0.05, 3.85), lookAt: SCNVector3(0, 0, 0.1))
+                smoothMoveCamera(to: Self.frontShot.position, lookAt: Self.frontShot.lookAt)
                 for i in teeth.indices {
                     teeth[i].material.diffuse.contents = cleanColor
                     for g in teeth[i].germs.values.flatMap({ $0 }) { g.isHidden = true }
@@ -694,8 +631,7 @@ struct BrushingScene3DView: UIViewRepresentable {
 
             // Camera framed for the surface being brushed, following the brush along the arch.
             let framing = cameraFraming(at: toothPoint, surface: seg.surface, isUpper: isUpper)
-            // Hold the wide shot of the panda's face for a moment, then glide into the mouth.
-            if elapsed > 1.2 { smoothMoveCamera(to: framing.position, lookAt: framing.lookAt) }
+            smoothMoveCamera(to: framing.position, lookAt: framing.lookAt)
             hasInitialized = true
 
             for i in teeth.indices {
@@ -738,17 +674,19 @@ struct BrushingScene3DView: UIViewRepresentable {
         /// Where the camera sits to show a surface well. It always stays in front of the panda's face
         /// and looks in through the mouth.
         private func cameraFraming(at p: SCNVector3, surface: BrushingPlan.Surface, isUpper: Bool) -> (position: SCNVector3, lookAt: SCNVector3) {
-            let v: Float = isUpper ? 1 : -1
+            // The camera always stays between the jaws, at or above the tongue (top surface ≈ y -0.67),
+            // the way you could actually look into a mouth: never underneath the tongue.
             switch surface {
             case .outside:
-                // Slightly to the side of the tooth, so the outer faces of back teeth show.
-                return (SCNVector3(max(-1.5, min(1.5, p.x * 1.25)), p.y + v * 0.25, 2.5), p)
+                // In front and slightly to the side, so the outer faces of back teeth show.
+                // Top teeth from a little above; bottom teeth from a little above too (not from under the tongue).
+                return (SCNVector3(max(-1.4, min(1.4, p.x * 1.2)), isUpper ? p.y + 0.25 : p.y + 0.15, 2.3), p)
             case .inside:
-                // Well below (above for the bottom teeth), looking up into the arch at the tongue side.
-                return (SCNVector3(p.x * 0.35, p.y - v * 1.7, 2.3), p)
+                // From between the jaws, looking up into the top arch or down into the bottom one.
+                return (SCNVector3(p.x * 0.3, isUpper ? -0.2 : 0.2, 1.9), p)
             case .chewing:
-                // Tilted to look onto the chewing tops.
-                return (SCNVector3(p.x * 0.5, p.y - v * 1.35, 2.5), p)
+                // From between the jaws, onto the chewing tops.
+                return (SCNVector3(p.x * 0.45, isUpper ? -0.15 : 0.15, 2.1), p)
             }
         }
 
