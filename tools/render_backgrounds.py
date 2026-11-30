@@ -6,7 +6,7 @@ Usage: tools/render_backgrounds.py [path/to/index.html]
 Draws each scene with the prototype's own drawBackground() in headless Chrome (no panda, no UI),
 then extends the 192x144 scene to 192x340: the wall/floor line lands at 53% of the height
 (HomeView.floorLine), the floor is extended down by tiling its repeating rows and the top by
-the per-scene rule in `topFill`. Writes BrushWatch/Assets.xcassets/bg_<name>.imageset.
+the per-scene rule in `topFill`. Renders day and night. Writes BrushWatch/Assets.xcassets/bg_<name>[_night].imageset.
 """
 import base64, json, os, re, subprocess, sys, tempfile
 
@@ -21,6 +21,10 @@ JS = r"""    // Portrait composite: original scene placed so its wall/floor line
     const boundary = { bathroom: 102, forest: 100, beach: 102, school: 104, temple: 100 };
     // How to extend upward: repeat the first N rows, or fill with the most common color of row 0.
     const topFill = { bathroom: 10, forest: 'solid', beach: 1, school: 1, temple: 1 };
+    // Floors whose repeat can't be detected reliably (night lighting): the checker is 2 tiles of 7 rows.
+    const floorPeriod = { bathroom: 14 };
+    // At night the bathroom lamp's glow reaches the top rows, so extend with plain wall instead.
+    const topFillNight = { bathroom: 'solid' };
     function commonColor(img) {
       const counts = {};
       for (let x = 0; x < W; x++) { const k = [0,1,2].map(c => img.data[x * 4 + c]).join(','); counts[k] = (counts[k] || 0) + 1; }
@@ -53,20 +57,22 @@ JS = r"""    // Portrait composite: original scene placed so its wall/floor line
     const out = {};
     const tall = document.createElement('canvas'); tall.width = W; tall.height = OUT_H;
     const tctx = tall.getContext('2d');
+    for (const night of [false, true])
     for (const bg of Object.keys(boundary)) {
-      state.bg = bg; state.isNight = false; state.timeIndex = 0; state.tick = 0;
+      state.bg = bg; state.isNight = night; state.timeIndex = night ? 1 : 0; state.tick = 0;
       ctx.clearRect(0, 0, W, H);
-      drawBackground(PALETTES[TIME_ORDER[0]]);
+      drawBackground(PALETTES[TIME_ORDER[state.timeIndex]]);
       const img = ctx.getImageData(0, 0, W, H);
       const top = Math.round(OUT_H * FLOOR_AT - boundary[bg]);
       tctx.clearRect(0, 0, W, OUT_H);
       tctx.drawImage(canvas, 0, top);
-      const pb = period(img, false), pt = topFill[bg];
+      const pb = floorPeriod[bg] || period(img, false), pt = (night && topFillNight[bg]) || topFill[bg];
       if (pt === 'solid') { tctx.fillStyle = commonColor(img); tctx.fillRect(0, 0, W, top); }
       else for (let y = top - pt; y > -pt; y -= pt) tctx.drawImage(canvas, 0, 0, W, pt, 0, y, W, pt);
       for (let y = top + H; y < OUT_H; y += pb) tctx.drawImage(canvas, 0, H - pb, W, pb, 0, y, W, pb);
-      out[bg] = tall.toDataURL('image/png');
-      out[bg + '_periods'] = [pt, pb, top];
+      const key = bg + (night ? '_night' : '');
+      out[key] = tall.toDataURL('image/png');
+      out[key + '_periods'] = [pt, pb, top];
     }
     const pre = document.createElement('pre'); pre.id = 'bgout'; pre.textContent = JSON.stringify(out);
     document.body.appendChild(pre);"""
@@ -86,7 +92,8 @@ data = json.loads(re.search(r'<pre id="bgout">(.*?)</pre>', dom, re.S).group(1)
 for key, url in data.items():
     if key.endswith("_periods"):
         continue
-    name = "bg_" + NAMES.get(key, key)
+    base, night = (key[:-6], "_night") if key.endswith("_night") else (key, "")
+    name = "bg_" + NAMES.get(base, base) + night
     d = os.path.join(ROOT, "BrushWatch", "Assets.xcassets", name + ".imageset")
     os.makedirs(d, exist_ok=True)
     open(os.path.join(d, name + ".png"), "wb").write(base64.b64decode(url.split(",")[1]))

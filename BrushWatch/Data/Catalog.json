@@ -1854,6 +1854,51 @@
    "sprite": "bg_temple"
   },
   {
+   "id": "loc_bathroom_night",
+   "name": "Bathroom at Night",
+   "category": "location",
+   "rarity": "rare",
+   "glyph": "🌙",
+   "color": "#26424D",
+   "sprite": "bg_bathroom_night"
+  },
+  {
+   "id": "loc_forest_night",
+   "name": "Forest at Night",
+   "category": "location",
+   "rarity": "rare",
+   "glyph": "🦉",
+   "color": "#1C3A2C",
+   "sprite": "bg_forest_night"
+  },
+  {
+   "id": "loc_beach_night",
+   "name": "Beach at Night",
+   "category": "location",
+   "rarity": "rare",
+   "glyph": "🌊",
+   "color": "#1F3550",
+   "sprite": "bg_beach_night"
+  },
+  {
+   "id": "loc_classroom_night",
+   "name": "Classroom at Night",
+   "category": "location",
+   "rarity": "epic",
+   "glyph": "🔦",
+   "color": "#4A3A2A",
+   "sprite": "bg_classroom_night"
+  },
+  {
+   "id": "loc_temple_night",
+   "name": "Temple at Night",
+   "category": "location",
+   "rarity": "legendary",
+   "glyph": "🏮",
+   "color": "#232A4A",
+   "sprite": "bg_temple_night"
+  },
+  {
    "id": "act_jump",
    "name": "Jump",
    "category": "action",
