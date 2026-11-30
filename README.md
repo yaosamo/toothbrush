@@ -14,6 +14,10 @@ A simple 2D pixel-art pet game for kids, played on iPhone: brush your teeth to e
 
 All timings and gift sizes live in `BrushWatch/Data/Rules.swift`.
 
+## Philips Sonicare
+
+Tap the 🪥 pill in the top bar to pick your brush (close the Philips app first). The app stays connected, and **turning the brush on opens the brushing screen by itself**. The 2-minute timer then only runs while the brush is on: turning it off pauses, turning it back on resumes. It reads the brush's handle state (`…4010`) and brushing state (`…4082`) over Bluetooth LE, using the community map from [mtheli/philips_sonicare_ble](https://github.com/mtheli/philips_sonicare_ble). That covers the classic protocol (Sonicare for Kids HX63xx, DiamondClean, ExpertClean…). The newer **Kids HX6600** and Series 7100 use Philips' "Condor" protocol, which isn't supported yet: the pill says "Not supported". Without a brush, the Brush Teeth button works as before; the 🐞 menu and the `-simulateBrushing` launch argument simulate one.
+
 ## Drawers
 
 Feed, Dress, Tricks and Places open a tray at the bottom. It scrolls sideways (two rows). **Pull an item up** to lift it out and drag it; sideways movement scrolls instead. Drop food, clothes or tricks on the pet (it grows a little when you're over it); anywhere else, the item flies back. Clothes on the pet can be **dragged off** to remove them (hat, gear, shirt or pants), or tapped in the drawer where they're marked ON. With a drawer open the pet steps back so the tray never covers it.

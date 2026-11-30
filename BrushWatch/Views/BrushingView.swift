@@ -3,23 +3,29 @@ import UIKit
 
 /// Guided brushing: a countdown, a 3D SceneKit mouth with a toothbrush
 /// that moves to each quadrant and poppable germs, and which surface to do now. A haptic buzz marks each new quadrant.
+/// With a connected Philips Sonicare (`followsBrush`), the clock only runs while the brush is on.
 struct BrushingView: View {
     let plan: BrushingPlan
+    /// Pause whenever the real brush is off, resume when it's back on.
+    var followsBrush = false
     let onComplete: () -> Void
 
+    @EnvironmentObject private var ble: BLEManager
     @Environment(\.dismiss) private var dismiss
-    @State private var start = Date()
+    @State private var clock: SessionClock?
     @State private var finished = false
 
     var body: some View {
         TimelineView(.animation) { ctx in
-            let elapsed = ctx.date.timeIntervalSince(start)
+            let elapsed = clock?.elapsed(at: ctx.date) ?? 0
             let step = plan.step(at: elapsed)
             VStack(spacing: 16) {
                 if finished {
                     done
                 } else {
                     Text(timeLeft(elapsed)).font(.pixel(52)).monospacedDigit()
+                        .opacity(paused ? 0.4 : 1)
+                    if followsBrush { brushStatus }
                     BrushingScene3DView(plan: plan, elapsed: elapsed)
                         .frame(maxWidth: .infinity)
                         .frame(height: 290)
@@ -41,8 +47,27 @@ struct BrushingView: View {
                 else { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
             }
         }
-        .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
+        .onAppear {
+            UIApplication.shared.isIdleTimerDisabled = true
+            if clock == nil { clock = SessionClock(running: !followsBrush || ble.brushOn, at: Date()) }
+        }
+        .onChange(of: ble.brushOn) { _, on in
+            guard followsBrush, !finished else { return }
+            if on { clock?.resume(at: Date()) } else { clock?.pause(at: Date()) }
+            UIImpactFeedbackGenerator(style: on ? .medium : .soft).impactOccurred()
+        }
         .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+    }
+
+    private var paused: Bool { followsBrush && !(clock?.isRunning ?? true) }
+
+    /// Shows whether the real brush is driving the timer.
+    private var brushStatus: some View {
+        Text(paused ? "PAUSED · turn your brush on" : "🪥 Brush is on")
+            .font(.pixel(15))
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .pixelPanel(paused ? Color(hex: "F5D88A") : Color(hex: "9AF0B0"))
+            .accessibilityIdentifier("brushing.status")
     }
 
     private func finish() {

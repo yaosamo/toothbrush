@@ -13,7 +13,11 @@ struct HomeView: View {
     static let floorLine = 0.53, feetLine = 0.61, feetLineWithDrawer = 0.555
 
     @Environment(GameStore.self) private var store
+    @EnvironmentObject private var ble: BLEManager
     @State private var brushing = false
+    /// The open session follows the real brush (pauses when it's off).
+    @State private var brushingFollowsBrush = false
+    @State private var showBrushSetup = false
     @State private var rewards: [Reward]?
     @State private var drawer: DrawerKind?
     @State private var dressTab: ItemCategory = .headgear
@@ -107,8 +111,23 @@ struct HomeView: View {
         .onChange(of: store.state.poops.count) { old, new in
             if new > old { say(new - old > 1 ? "Oops… \(new - old) piles! 💩" : "Oops… 💩"); UIImpactFeedbackGenerator(style: .soft).impactOccurred() }
         }
+        // A Philips Sonicare turning on starts brushing by itself.
+        .onChange(of: ble.brushOn) { _, on in
+            if on, !brushing { startBrushing() }
+        }
+        .onAppear {
+            // Test hook: `-simulateBrushing` turns on a simulated brush shortly after launch.
+            if ProcessInfo.processInfo.arguments.contains("-simulateBrushing") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) { ble.simulate(true) }
+            }
+        }
         .fullScreenCover(isPresented: $brushing) {
-            BrushingView(plan: BrushingPlan(duration: store.rules.brushDuration)) { store.completeBrushing() }
+            BrushingView(plan: BrushingPlan(duration: store.rules.brushDuration),
+                         followsBrush: brushingFollowsBrush) { store.completeBrushing() }
+                .environmentObject(ble)
+        }
+        .sheet(isPresented: $showBrushSetup) {
+            BrushSetupView().environmentObject(ble)
         }
     }
 
@@ -236,6 +255,7 @@ struct HomeView: View {
         HStack {
             Label("\(store.state.brushCount)", systemImage: "sparkles")
                 .font(.pixel(16)).padding(.horizontal, 12).padding(.vertical, 8).pixelPanel()
+            brushPill
             Spacer()
             #if DEBUG
             debugMenu
@@ -248,7 +268,7 @@ struct HomeView: View {
 
     private var actions: some View {
         VStack(spacing: 14) {
-            Button { brushing = true } label: {
+            Button { startBrushing() } label: {
                 Label("BRUSH TEETH", systemImage: "mouth").frame(maxWidth: .infinity)
             }
             .buttonStyle(PixelButtonStyle())
@@ -261,6 +281,33 @@ struct HomeView: View {
                 }
             }
         }
+    }
+
+    /// Connection to the real toothbrush; tap to pick or inspect it.
+    private var brushPill: some View {
+        let (text, color): (String, Color) = {
+            if ble.brushOn { return ("ON", Color(hex: "9AF0B0")) }
+            if ble.brushID == nil { return ("Brush?", Color.paper) }
+            switch ble.link {
+            case .connected: return ("Ready", Color(hex: "9AD8F2"))
+            case .unsupported: return ("Not supported", Color(hex: "F28A7A"))
+            default: return ("Asleep", Color.paper)
+            }
+        }()
+        return Button { showBrushSetup = true } label: {
+            Text("🪥 \(text)").font(.pixel(13)).lineLimit(1)
+                .padding(.horizontal, 10).padding(.vertical, 9)
+                .pixelPanel(color)
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("brush.pill")
+    }
+
+    /// Opens the brushing screen. It follows the real brush when one is connected or running.
+    private func startBrushing() {
+        drawer = nil
+        brushingFollowsBrush = ble.brushOn || ble.link == .connected || ble.simulating
+        brushing = true
     }
 
     // MARK: Drawers
@@ -506,6 +553,7 @@ struct HomeView: View {
             Button("Feed (poop now)") { store.debugDropPoop() }
             Button("Make poops old (angry)") { store.debugAgePoops() }
             Button("Unlock all tricks") { store.debugUnlockAll(.action) }
+            Button(ble.simulating ? "Simulated brush: turn OFF" : "Simulated brush: turn ON") { ble.simulate(!ble.simulating) }
             Button("Reset game", role: .destructive) { store.reset() }
         } label: {
             Image(systemName: "ladybug").font(.pixel(16)).padding(8).pixelPanel()
