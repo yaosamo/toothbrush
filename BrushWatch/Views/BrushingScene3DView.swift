@@ -3,7 +3,7 @@ import SwiftUI
 import UIKit
 
 /// 3D SceneKit brushing stage:
-/// wide-open 3D mouth with tongue & uvula, upper/lower teeth arches that turn
+/// wide-open friendly 3D mouth with a tongue, upper/lower teeth arches that turn
 /// pearl-white as they're brushed, 3D bacteria monsters that pop into bubbles,
 /// and a 3D toothbrush that glides to each quadrant following `BrushingPlan`.
 struct BrushingScene3DView: UIViewRepresentable {
@@ -107,11 +107,11 @@ struct BrushingScene3DView: UIViewRepresentable {
         }
 
         private func setupMouthInterior() {
-            // Deep burgundy throat dome behind the teeth
+            // Soft pink dome behind the teeth
             let cavity = SCNSphere(radius: 2.35)
             cavity.segmentCount = 36
             let cavityMat = SCNMaterial()
-            cavityMat.diffuse.contents = UIColor(red: 0.34, green: 0.06, blue: 0.12, alpha: 1)
+            cavityMat.diffuse.contents = UIColor(red: 0.86, green: 0.47, blue: 0.53, alpha: 1)  // soft rosy pink, not a dark throat
             // Only the inside of the dome: its near half would otherwise cover the whole mouth.
             cavityMat.cullMode = .front
             cavityMat.lightingModel = .lambert
@@ -155,14 +155,6 @@ struct BrushingScene3DView: UIViewRepresentable {
             }
             scene.rootNode.addChildNode(tongueGroup)
 
-            // Cute hanging 3D uvula at the back of the throat
-            let uvulaMat = SCNMaterial()
-            uvulaMat.diffuse.contents = UIColor(red: 0.58, green: 0.14, blue: 0.22, alpha: 1)
-            let uvula = SCNCapsule(capRadius: 0.13, height: 0.58)
-            uvula.materials = [uvulaMat]
-            let uvulaNode = SCNNode(geometry: uvula)
-            uvulaNode.position = SCNVector3(0, 0.42, -1.65)
-            scene.rootNode.addChildNode(uvulaNode)
 
             // Upper & lower curved pink gum ridges
             let gumMat = SCNMaterial()
@@ -193,11 +185,12 @@ struct BrushingScene3DView: UIViewRepresentable {
                     let p = archPosition(t: t, isUpper: q.isUpper, radialOffset: 0, yOffset: 0)
 
                     let isMolar = idx >= 2
-                    let w: CGFloat = isMolar ? 0.30 : 0.25
-                    let h: CGFloat = isMolar ? 0.30 : 0.34
-                    let d: CGFloat = isMolar ? 0.28 : 0.20
+                    let w = CGFloat(Self.toothWidths[idx])
+                    let h: CGFloat = isMolar ? 0.32 : 0.36
+                    let d: CGFloat = isMolar ? 0.28 : 0.22
 
-                    let box = SCNBox(width: w, height: h, length: d, chamferRadius: 0.075)
+                    // Rounded, chunky, friendly teeth sitting edge to edge.
+                    let box = SCNBox(width: w, height: h, length: d, chamferRadius: 0.11)
                     let mat = SCNMaterial()
                     mat.diffuse.contents = plaqueColor
                     mat.specular.contents = UIColor(white: 0.7, alpha: 1)
@@ -484,9 +477,30 @@ struct BrushingScene3DView: UIViewRepresentable {
             toothArchT(quadrant: quadrant, indexInQuadrant: Float(idx))
         }
 
+        /// Tooth widths from the front tooth (0) to the back molar (3), and the hairline seam between them.
+        /// Teeth are laid edge to edge along the jaw so there are no gaps.
+        static let toothWidths: [Float] = [0.31, 0.30, 0.34, 0.36]
+        static let toothSeam: Float = 0.012
+        /// Average radius of the jaw curve (see `archPosition`).
+        static let archRadius: Float = 1.14
+
+        /// Distance along the jaw from the front center to each tooth's center.
+        static let toothCenters: [Float] = {
+            var edge = toothSeam / 2, centers: [Float] = []
+            for w in toothWidths {
+                centers.append(edge + w / 2)
+                edge += w + toothSeam
+            }
+            return centers
+        }()
+
         private func toothArchT(quadrant: BrushingPlan.Quadrant, indexInQuadrant idx: Float) -> Float {
-            // idx 0 = front near center (0.5), idx 3 = back molar (0.08 or 0.92)
-            let span: Float = 0.40 * (idx + 0.45) / 3.7
+            // Fractional indexes (the brush sweeping between teeth) interpolate between tooth centers.
+            let c = Self.toothCenters
+            let i = min(max(idx, 0), Float(c.count - 1))
+            let lo = Int(i.rounded(.down)), hi = min(lo + 1, c.count - 1)
+            let arc = c[lo] + (c[hi] - c[lo]) * (i - Float(lo))
+            let span = arc / Self.archRadius / Float.pi  // radians of jaw -> fraction of the half-circle t
             return quadrant.isRight ? (0.5 + span) : (0.5 - span)
         }
 
