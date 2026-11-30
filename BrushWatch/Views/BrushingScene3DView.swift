@@ -1,4 +1,5 @@
 import SceneKit
+import simd
 import SwiftUI
 import UIKit
 
@@ -19,7 +20,7 @@ struct BrushingScene3DView: UIViewRepresentable {
     func makeUIView(context: Context) -> SCNView {
         let view = SCNView()
         view.scene = context.coordinator.scene
-        view.backgroundColor = UIColor(red: 0.74, green: 0.91, blue: 0.96, alpha: 1.0)
+        view.backgroundColor = UIColor(red: 1.0, green: 0.99, blue: 0.97, alpha: 1.0)  // panda fur, in case any edge of the face shows
         view.antialiasingMode = .multisampling4X
         view.allowsCameraControl = false
         view.autoenablesDefaultLighting = false
@@ -52,8 +53,9 @@ struct BrushingScene3DView: UIViewRepresentable {
         }
 
         private var teeth: [ToothEntry] = []
-        private var currentCameraPos = SCNVector3(0, 0.25, 3.6)
-        private var currentLookAt = SCNVector3(0, -0.05, 0.2)
+        // Starts wide on the panda's whole face, then glides into the mouth.
+        private var currentCameraPos = SCNVector3(0, 1.3, 7.2)
+        private var currentLookAt = SCNVector3(0, 1.0, 0.5)
         private var currentBrushPos = SCNVector3(0.6, 0.5, 1.2)
         private var hasInitialized = false
 
@@ -61,6 +63,7 @@ struct BrushingScene3DView: UIViewRepresentable {
             setupLighting()
             setupCamera()
             setupMouthInterior()
+            setupPandaFace()
             setupTeethAndGerms()
             setupToothbrush()
             setupBubbleParticles()
@@ -110,6 +113,47 @@ struct BrushingScene3DView: UIViewRepresentable {
             cameraNode.constraints = [lookConstraint]
         }
 
+        /// The pet's face around the mouth: white fur with the mouth cut out, nose, blush and eye patches,
+        /// in the same colors as the pixel panda.
+        private func setupPandaFace() {
+            func mat(_ hex: UInt32) -> SCNMaterial {
+                let m = SCNMaterial()
+                m.diffuse.contents = UIColor(red: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255,
+                                             blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
+                m.lightingModel = .lambert
+                return m
+            }
+            func shape(_ path: UIBezierPath, depth: CGFloat, _ m: SCNMaterial, z: Float) -> SCNNode {
+                path.flatness = 0.01
+                let g = SCNShape(path: path, extrusionDepth: depth)
+                g.materials = [m]
+                let n = SCNNode(geometry: g)
+                n.position.z = z
+                scene.rootNode.addChildNode(n)
+                return n
+            }
+            func oval(_ cx: CGFloat, _ cy: CGFloat, _ w: CGFloat, _ h: CGFloat) -> UIBezierPath {
+                UIBezierPath(ovalIn: CGRect(x: cx - w / 2, y: cy - h / 2, width: w, height: h))
+            }
+
+            // White fur with the mouth opening cut out (the lips cover the edge).
+            let fur = UIBezierPath(roundedRect: CGRect(x: -8, y: -7, width: 16, height: 15), cornerRadius: 4)
+            fur.append(oval(0, 0, 3.9, 3.72))
+            fur.usesEvenOddFillRule = true
+            _ = shape(fur, depth: 0.12, mat(0xFFFDF7), z: 1.3)
+
+            // Nose, blush and eye patches sit just in front of the fur.
+            _ = shape(oval(0, 2.5, 1.25, 0.7), depth: 0.06, mat(0x2E222E), z: 1.38)
+            _ = shape(oval(-0.2, 2.62, 0.3, 0.14), depth: 0.02, mat(0x574C66), z: 1.42)  // nose shine
+            for sideX: CGFloat in [-1, 1] {
+                _ = shape(oval(sideX * 2.6, 0.95, 1.0, 0.52), depth: 0.04, mat(0xFF9EB5), z: 1.38)
+                _ = shape(oval(sideX * 1.6, 3.95, 1.35, 1.7), depth: 0.04, mat(0x3C3447), z: 1.38)
+                _ = shape(oval(sideX * 1.5, 4.0, 0.6, 0.6), depth: 0.04, mat(0xFFFFFF), z: 1.43)
+                _ = shape(oval(sideX * 1.47, 3.98, 0.36, 0.36), depth: 0.04, mat(0x0A070F), z: 1.47)
+                _ = shape(oval(sideX * 1.36 , 4.12, 0.12, 0.12), depth: 0.02, mat(0xFFFFFF), z: 1.51)
+            }
+        }
+
         private func setupMouthInterior() {
             // Soft pink dome behind the teeth
             let cavity = SCNSphere(radius: 2.35)
@@ -125,12 +169,12 @@ struct BrushingScene3DView: UIViewRepresentable {
             cavityNode.position = SCNVector3(0, 0, -0.65)
             scene.rootNode.addChildNode(cavityNode)
 
-            // Soft coral lip frame
+            // Dark panda lips around the mouth opening
             let lipTorus = SCNTorus(ringRadius: 1.85, pipeRadius: 0.28)
             lipTorus.ringSegmentCount = 40
             lipTorus.pipeSegmentCount = 20
             let lipMat = SCNMaterial()
-            lipMat.diffuse.contents = UIColor(red: 0.95, green: 0.45, blue: 0.42, alpha: 1)
+            lipMat.diffuse.contents = UIColor(red: 0.24, green: 0.20, blue: 0.28, alpha: 1)
             lipMat.roughness.contents = 0.38
             lipTorus.materials = [lipMat]
             let lipNode = SCNNode(geometry: lipTorus)
@@ -530,22 +574,24 @@ struct BrushingScene3DView: UIViewRepresentable {
             currentBrushPos = lerp(currentBrushPos, targetBrushPos, alpha)
             brushNode.position = currentBrushPos
 
-            // Orient bristles toward the active tooth surface
-            let targetYaw = atan2(targetBrushPos.x, targetBrushPos.z)
-            let handleFlip: Float = q.isRight ? .pi : 0
+            // Bristles face the surface being brushed; the handle leads out of the mouth.
+            let toothPoint = archPosition(t: activeT, isUpper: isUpper, radialOffset: 0, yOffset: 0)
+            let out = outward(at: toothPoint)
+            let v: Float = isUpper ? 1 : -1
+            let side: Float = u < 0 ? -1 : 1
+            let bristle: simd_float3, handle: simd_float3
             switch seg.surface {
-            case .outside:
-                brushNode.eulerAngles = SCNVector3(0, targetYaw * 0.4 + handleFlip * 0.15, isUpper ? -0.25 : 0.25)
-            case .inside:
-                brushNode.eulerAngles = SCNVector3(0, targetYaw * 0.3 + .pi * 0.85, isUpper ? 0.25 : -0.25)
-            case .chewing:
-                brushNode.eulerAngles = SCNVector3(isUpper ? -.pi / 2.2 : .pi / 2.2, targetYaw * 0.35, 0)
+            case .outside: bristle = -out; handle = simd_float3(side * 0.8, 0, 0.6)
+            case .inside:  bristle = out;  handle = simd_float3(0, -v * 0.35, 1)
+            case .chewing: bristle = simd_float3(0, v, 0); handle = simd_float3(side * 1.0, 0, 0.35)  // out the side, not at the camera
             }
+            let target = brushOrientation(bristle: bristle, handle: handle)
+            brushNode.simdOrientation = hasInitialized ? simd_slerp(brushNode.simdOrientation, target, 0.2) : target
 
             // Camera framed for the surface being brushed, following the brush along the arch.
-            let toothPoint = archPosition(t: activeT, isUpper: isUpper, radialOffset: 0, yOffset: 0)
             let framing = cameraFraming(at: toothPoint, surface: seg.surface, isUpper: isUpper)
-            smoothMoveCamera(to: framing.position, lookAt: framing.lookAt, instant: !hasInitialized)
+            // Hold the wide shot of the panda's face for a moment, then glide into the mouth.
+            if elapsed > 1.2 { smoothMoveCamera(to: framing.position, lookAt: framing.lookAt) }
             hasInitialized = true
 
             for i in teeth.indices {
@@ -569,26 +615,35 @@ struct BrushingScene3DView: UIViewRepresentable {
             }
         }
 
-        /// Where the camera sits to show a surface well, looking at `p` on the arch.
+        /// Unit vector pointing away from the arch center (on the floor plane) at `p`.
+        private func outward(at p: SCNVector3) -> simd_float3 {
+            simd_normalize(simd_float3(p.x, 0, p.z + 0.18))
+        }
+
+        /// Turns the brush so its bristles (local -Z) point along `bristle` and its handle (local -X) along `handle`.
+        private func brushOrientation(bristle: simd_float3, handle: simd_float3) -> simd_quatf {
+            let z = -simd_normalize(bristle)
+            var x = -handle
+            x -= simd_dot(x, z) * z
+            if simd_length(x) < 1e-3 { x = simd_float3(1, 0, 0) - z.x * z }
+            x = simd_normalize(x)
+            let y = simd_cross(z, x)
+            return simd_quatf(simd_float3x3(columns: (x, y, z)))
+        }
+
+        /// Where the camera sits to show a surface well. It always stays in front of the panda's face
+        /// and looks in through the mouth.
         private func cameraFraming(at p: SCNVector3, surface: BrushingPlan.Surface, isUpper: Bool) -> (position: SCNVector3, lookAt: SCNVector3) {
-            // Outward direction from the arch center, on the floor plane.
-            var ox = p.x, oz = p.z + 0.18
-            let len = max(0.001, (ox * ox + oz * oz).squareRoot())
-            ox /= len; oz /= len
             let v: Float = isUpper ? 1 : -1
             switch surface {
             case .outside:
-                // In front of the cheek side, leaning toward the front of the face.
-                var dx = ox, dz = oz + 1.0
-                let l = (dx * dx + dz * dz).squareRoot()
-                dx /= l; dz /= l
-                return (SCNVector3(p.x + dx * 2.4, p.y + v * 0.25, p.z + dz * 2.4), p)
+                // Slightly to the side of the tooth, so the outer faces of back teeth show.
+                return (SCNVector3(max(-1.5, min(1.5, p.x * 1.25)), p.y + v * 0.25, 2.5), p)
             case .inside:
-                // From in front and well below (above for the bottom teeth), looking up into the arch
-                // so the tongue side of the side teeth faces the camera.
+                // Well below (above for the bottom teeth), looking up into the arch at the tongue side.
                 return (SCNVector3(p.x * 0.35, p.y - v * 1.7, 2.3), p)
             case .chewing:
-                // From in front, tilted to look onto the chewing tops.
+                // Tilted to look onto the chewing tops.
                 return (SCNVector3(p.x * 0.5, p.y - v * 1.35, 2.5), p)
             }
         }

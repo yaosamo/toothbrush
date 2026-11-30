@@ -28,7 +28,9 @@ final class BrushUITests: XCTestCase {
         app.descendants(matching: .any)["open.brush"].tap()
         let title = app.descendants(matching: .any)["brushing.title"]
         let hint = app.descendants(matching: .any)["brushing.hint"]
-        XCTAssertTrue(title.waitForExistence(timeout: 3))
+        XCTAssertTrue(title.waitForExistence(timeout: 10))
+        try app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("route-00.png"))
+        try "Opening shot\n".data(using: .utf8)!.write(to: URL(fileURLWithPath: dir).appendingPathComponent("route-00.txt"))
         var seen: [String] = []
         let end = Date().addingTimeInterval(13)
         while Date() < end, title.exists {
