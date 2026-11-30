@@ -117,45 +117,69 @@ struct BrushingScene3DView: UIViewRepresentable {
             cameraNode.constraints = [lookConstraint]
         }
 
-        /// The pet's face around the mouth: white fur with the mouth cut out, nose, blush and eye patches,
-        /// in the same colors as the pixel panda.
+        /// The pet's face around the mouth, drawn as pixel art in the pixel panda's palette (see `Panda`):
+        /// white fur, eye patches with sparkly eyes, nose, blush, and a dark outline around the open mouth.
+        /// It's a flat textured layer with the mouth cut out, so the 3D mouth shows through.
         private func setupPandaFace() {
-            func mat(_ hex: UInt32) -> SCNMaterial {
-                let m = SCNMaterial()
-                m.diffuse.contents = UIColor(red: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255,
-                                             blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
-                m.lightingModel = .lambert
-                return m
+            // World area the texture covers, and its pixel size.
+            let minX: Float = -8, maxY: Float = 7.5, px: Float = 0.25
+            let cols = 64, rows = 56
+            let mouthRX: Float = 1.94, mouthRY: Float = 1.85
+
+            func rgba(_ c: Color) -> (UInt8, UInt8, UInt8, UInt8) {
+                var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+                UIColor(c).getRed(&r, green: &g, blue: &b, alpha: &a)
+                return (UInt8(r * 255), UInt8(g * 255), UInt8(b * 255), 255)
             }
-            func shape(_ path: UIBezierPath, depth: CGFloat, _ m: SCNMaterial, z: Float) -> SCNNode {
-                path.flatness = 0.01
-                let g = SCNShape(path: path, extrusionDepth: depth)
-                g.materials = [m]
-                let n = SCNNode(geometry: g)
-                n.position.z = z
-                scene.rootNode.addChildNode(n)
-                return n
+            let pal = Panda.palette
+            func inEllipse(_ x: Float, _ y: Float, _ cx: Float, _ cy: Float, _ rx: Float, _ ry: Float) -> Bool {
+                let dx = (x - cx) / rx, dy = (y - cy) / ry
+                return dx * dx + dy * dy <= 1
             }
-            func oval(_ cx: CGFloat, _ cy: CGFloat, _ w: CGFloat, _ h: CGFloat) -> UIBezierPath {
-                UIBezierPath(ovalIn: CGRect(x: cx - w / 2, y: cy - h / 2, width: w, height: h))
+            func pixel(_ x: Float, _ y: Float) -> Character? {
+                if inEllipse(x, y, 0, 0, mouthRX - 0.25, mouthRY - 0.25) { return nil }        // the open mouth
+                if inEllipse(x, y, 0, 0, mouthRX, mouthRY) { return "p" }                      // pink lip
+                if inEllipse(x, y, 0, 0, mouthRX + 0.45, mouthRY + 0.45) { return "K" }        // mouth outline
+                if inEllipse(x, y, 0, 3.0, 0.5, 0.32) {                                         // nose
+                    return inEllipse(x, y, -0.18, 3.1, 0.14, 0.09) ? "b" : "N"
+                }
+                for side: Float in [-1, 1] {
+                    if inEllipse(x, y, side * 1.98, 4.5, 0.12, 0.12) { return "E" }            // sparkle
+                    if inEllipse(x, y, side * 1.76, 4.12, 0.26, 0.38) { return "Z" }           // pupil
+                    if inEllipse(x, y, side * 1.86, 4.28, 0.48, 0.56) { return "E" }           // eye white
+                    if inEllipse(x, y, side * 1.95, 4.2, 1.0, 1.1) { return "B" }              // eye patch
+                    if inEllipse(x, y, side * 2.95, 1.45, 0.62, 0.4) { return "P" }            // blush
+                }
+                return y < -2.7 ? "w" : "W"                                                     // fur, shaded chin
             }
 
-            // White fur with the mouth opening cut out (the lips cover the edge).
-            let fur = UIBezierPath(roundedRect: CGRect(x: -8, y: -7, width: 16, height: 15), cornerRadius: 4)
-            fur.append(oval(0, 0, 3.9, 3.72))
-            fur.usesEvenOddFillRule = true
-            _ = shape(fur, depth: 0.12, mat(0xFFFDF7), z: 1.3)
-
-            // Nose, blush and eye patches sit just in front of the fur.
-            _ = shape(oval(0, 2.5, 1.25, 0.7), depth: 0.06, mat(0x2E222E), z: 1.38)
-            _ = shape(oval(-0.2, 2.62, 0.3, 0.14), depth: 0.02, mat(0x574C66), z: 1.42)  // nose shine
-            for sideX: CGFloat in [-1, 1] {
-                _ = shape(oval(sideX * 2.6, 0.95, 1.0, 0.52), depth: 0.04, mat(0xFF9EB5), z: 1.38)
-                _ = shape(oval(sideX * 1.6, 3.95, 1.35, 1.7), depth: 0.04, mat(0x3C3447), z: 1.38)
-                _ = shape(oval(sideX * 1.5, 4.0, 0.6, 0.6), depth: 0.04, mat(0xFFFFFF), z: 1.43)
-                _ = shape(oval(sideX * 1.47, 3.98, 0.36, 0.36), depth: 0.04, mat(0x0A070F), z: 1.47)
-                _ = shape(oval(sideX * 1.36 , 4.12, 0.12, 0.12), depth: 0.02, mat(0xFFFFFF), z: 1.51)
+            var bytes = [UInt8](repeating: 0, count: cols * rows * 4)
+            for j in 0..<rows {
+                for i in 0..<cols {
+                    let x = minX + (Float(i) + 0.5) * px, y = maxY - (Float(j) + 0.5) * px
+                    guard let ch = pixel(x, y), let c = pal[ch] else { continue }
+                    let (r, g, b, a) = rgba(c)
+                    let k = (j * cols + i) * 4
+                    bytes[k] = r; bytes[k + 1] = g; bytes[k + 2] = b; bytes[k + 3] = a
+                }
             }
+            let ctx = CGContext(data: &bytes, width: cols, height: rows, bitsPerComponent: 8, bytesPerRow: cols * 4,
+                                space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)
+            guard let image = ctx?.makeImage() else { return }
+
+            let plane = SCNPlane(width: CGFloat(Float(cols) * px), height: CGFloat(Float(rows) * px))
+            let m = SCNMaterial()
+            m.diffuse.contents = UIImage(cgImage: image)
+            m.diffuse.magnificationFilter = .nearest   // crisp pixels
+            m.diffuse.minificationFilter = .nearest
+            m.diffuse.mipFilter = .none
+            m.lightingModel = .constant
+            m.transparencyMode = .aOne
+            m.writesToDepthBuffer = false              // see-through mouth never hides what's behind it
+            plane.materials = [m]
+            let node = SCNNode(geometry: plane)
+            node.position = SCNVector3(0, maxY - Float(rows) * px / 2, 1.33)
+            scene.rootNode.addChildNode(node)
         }
 
         private func setupMouthInterior() {
@@ -173,19 +197,6 @@ struct BrushingScene3DView: UIViewRepresentable {
             cavityNode.position = SCNVector3(0, 0, -0.65)
             scene.rootNode.addChildNode(cavityNode)
 
-            // Dark panda lips around the mouth opening
-            let lipTorus = SCNTorus(ringRadius: 1.85, pipeRadius: 0.28)
-            lipTorus.ringSegmentCount = 40
-            lipTorus.pipeSegmentCount = 20
-            let lipMat = SCNMaterial()
-            lipMat.diffuse.contents = UIColor(red: 0.24, green: 0.20, blue: 0.28, alpha: 1)
-            lipMat.roughness.contents = 0.38
-            lipTorus.materials = [lipMat]
-            let lipNode = SCNNode(geometry: lipTorus)
-            lipNode.eulerAngles.x = .pi / 2
-            lipNode.scale = SCNVector3(1.05, 1.0, 0.84)
-            lipNode.position = SCNVector3(0, 0, 1.18)
-            scene.rootNode.addChildNode(lipNode)
 
             // 3D Sculpted Pink Tongue with two rounded lobes + center crease
             let tongueMat = SCNMaterial()
