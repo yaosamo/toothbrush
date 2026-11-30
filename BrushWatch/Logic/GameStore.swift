@@ -255,7 +255,10 @@ final class GameStore {
         let store = GameStore(rules: .current, persistence: nil, seed: 1)
         store.mutate { s in
             for c in ItemCategory.unlockables { for i in store.catalog.items(in: c) { s.unlocked.insert(i.id) } }
-            for i in store.catalog.items(in: .food).prefix(40) { s.food[i.id] = 3 }
+            // -fewItems: just two foods; -allItems: every food; default: 40.
+            let args = ProcessInfo.processInfo.arguments
+            let count = args.contains("-fewItems") ? 2 : args.contains("-allItems") ? Int.max : 40
+            for i in store.catalog.items(in: .food).prefix(count) { s.food[i.id] = 3 }
         }
         return store
     }

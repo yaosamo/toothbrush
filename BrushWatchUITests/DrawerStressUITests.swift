@@ -1,0 +1,110 @@
+import XCTest
+
+/// Drawer drag-and-drop and scrolling with few and many items, including the second row.
+final class DrawerStressUITests: XCTestCase {
+    private func launch(_ extra: [String]) -> XCUIApplication {
+        continueAfterFailure = false
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"] + extra
+        app.launch()
+        return app
+    }
+
+    private func el(_ app: XCUIApplication, _ id: String) -> XCUIElement { app.descendants(matching: .any)[id] }
+    private func tiles(_ app: XCUIApplication) -> XCUIElementQuery {
+        app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'tile.'"))
+    }
+
+    private func drag(_ e: XCUIElement, to t: XCUICoordinate) {
+        e.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: t, withVelocity: .slow, thenHoldForDuration: 0.1)
+    }
+
+    private func petCenter(_ app: XCUIApplication) -> XCUICoordinate {
+        el(app, "pet").coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+    }
+
+    private func waitFor(_ cond: @escaping () -> Bool, _ msg: String, timeout: TimeInterval = 3) {
+        let end = Date().addingTimeInterval(timeout)
+        while Date() < end { if cond() { return }; RunLoop.current.run(until: Date().addingTimeInterval(0.1)) }
+        XCTFail(msg)
+    }
+
+    /// Tiles fully on screen (offscreen ones in the lazy grid have no valid hit point).
+    private func visible(_ app: XCUIApplication) -> [XCUIElement] {
+        let screen = app.frame
+        return tiles(app).allElementsBoundByIndex.filter { !$0.frame.isEmpty && screen.contains($0.frame) }
+    }
+
+    /// The tile in the bottom row nearest the left edge.
+    private func secondRowTile(_ app: XCUIApplication) -> XCUIElement? {
+        let all = visible(app)
+        guard let topY = all.map(\.frame.minY).min() else { return nil }
+        return all.filter { $0.frame.minY > topY + 20 }.min { $0.frame.minX < $1.frame.minX }
+    }
+
+    func testFeedFromSecondRowManyItems() {
+        let app = launch(["-allItems"])
+        el(app, "open.feed").tap()
+        guard let tile = secondRowTile(app) else { return XCTFail("no second row") }
+        drag(tile, to: petCenter(app))
+        waitFor({ self.el(app, "speech").label.contains("Munch") }, "second-row drag didn't feed: \(el(app, "speech").label)")
+    }
+
+    func testFeedFromSecondRowFewItems() {
+        let app = launch(["-fewItems"])
+        el(app, "open.feed").tap()
+        // Two foods: one per row.
+        guard let tile = secondRowTile(app) else { return XCTFail("no second row with 2 items") }
+        drag(tile, to: petCenter(app))
+        waitFor({ self.el(app, "speech").label.contains("Munch") }, "second-row drag didn't feed (few items)")
+    }
+
+    func testScrollRepeatedlyThenDragManyItems() {
+        let app = launch(["-allItems"])
+        el(app, "open.feed").tap()
+        let scroll = el(app, "drawer.scroll")
+        for i in 0..<3 {
+            let before = visible(app).map(\.identifier)
+            // Swipe on the second row half too.
+            let y: CGFloat = i % 2 == 0 ? 0.3 : 0.8
+            scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: y))
+                .press(forDuration: 0.02, thenDragTo: scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: y)),
+                       withVelocity: .slow, thenHoldForDuration: 0)
+            RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+            let after = visible(app).map(\.identifier)
+            XCTAssertNotEqual(before, after, "swipe \(i) didn't scroll")
+        }
+        guard let tile = secondRowTile(app) else { return XCTFail("no tile after scrolling") }
+        drag(tile, to: petCenter(app))
+        waitFor({ self.el(app, "speech").label.contains("Munch") }, "drag after scrolling didn't feed")
+    }
+
+    func testScrollAfterADrag() {
+        let app = launch(["-allItems"])
+        el(app, "open.feed").tap()
+        drag(tiles(app).firstMatch, to: petCenter(app))
+        waitFor({ self.el(app, "speech").label.contains("Munch") }, "first drag")
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        let before = visible(app).map(\.identifier)
+        el(app, "drawer.scroll").swipeLeft()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        let after = visible(app).map(\.identifier)
+        XCTAssertNotEqual(before, after, "couldn't scroll after dragging an item")
+    }
+
+    func testDressSecondRowAndTabSwitchScroll() {
+        let app = launch(["-allItems"])
+        el(app, "open.dress").tap()
+        el(app, "tab.accessory").tap()
+        guard let tile = secondRowTile(app) else { return XCTFail("no second row in gear") }
+        drag(tile, to: petCenter(app))
+        XCTAssertTrue(el(app, "worn.accessory").waitForExistence(timeout: 2), "second-row gear not worn")
+        el(app, "tab.headgear").tap()
+        let before = visible(app).map(\.identifier)
+        el(app, "drawer.scroll").swipeLeft()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        let after = visible(app).map(\.identifier)
+        XCTAssertNotEqual(before, after, "hats didn't scroll after switching tabs")
+    }
+}

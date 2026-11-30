@@ -99,6 +99,9 @@ struct HomeView: View {
                 }
                 .coordinateSpace(name: Self.space)
                 .animation(drawerAnimation, value: drawer)
+                // The drawer's bottom row sits over the home indicator: make iOS wait before
+                // treating an upward drag there as "go home", so items can be dragged out.
+                .defersSystemGestures(on: drawer == nil ? [] : .bottom)
             }
         }
         .foregroundStyle(Color.ink)

@@ -138,7 +138,6 @@ struct ItemDrawer: View {
                 // Room for the tiles' offset shadows and corner badges.
                 .padding(.leading, 16).padding(.trailing, 20).padding(.top, 6).padding(.bottom, 4)
             }
-            .scrollDisabled(liftedID != nil)
             .accessibilityIdentifier("drawer.scroll")
             .id(tab)
             .transition(.opacity)
