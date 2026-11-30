@@ -177,6 +177,38 @@ struct GameStoreTests {
         #expect(s.state.equipped["action"] == nil)
     }
 
+    @Test func offeredPoopIsSometimesEatenSometimesNot() {
+        var rules = Rules.standard
+        rules.starterFood = ["food_apple": 200]
+        rules.maxDigesting = 1000
+        rules.angerDelay = 10_000_000
+        let s = makeStore(rules: rules)
+        var outcomes: [PoopOffer] = []
+        for _ in 0..<40 {
+            if s.state.poops.isEmpty { s.feed("food_apple"); clock.advance(rules.digestDelay); s.tick() }
+            let p = s.state.poops[0]
+            let before = s.state.poops.count
+            let r = s.offerPoop(p.id)
+            outcomes.append(r)
+            if r == .ate {
+                #expect(s.state.poops.count == before - 1)
+                #expect(!s.state.digesting.isEmpty, "eaten poop should come out again")
+            } else {
+                #expect(s.state.poops.count == before, "refused poop stays")
+            }
+            clock.advance(rules.digestDelay); s.tick()
+        }
+        #expect(outcomes.contains(.ate) && outcomes.contains(.refused))
+        #expect(s.state.poopsEaten == outcomes.filter { $0 == .ate }.count)
+    }
+
+    @Test func angryPetNeverEatsPoop() {
+        let s = makeStore()
+        s.feed("food_apple")
+        clock.advance(s.rules.digestDelay + s.rules.angerDelay); s.tick()
+        for _ in 0..<20 { #expect(s.offerPoop(s.state.poops[0].id) == .refused) }
+    }
+
     @Test func runningOutRemovesFood() {
         let s = makeStore()
         s.feed("food_carrot")

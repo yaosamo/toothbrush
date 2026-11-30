@@ -36,7 +36,7 @@ struct HomeView: View {
 
     /// The item under the finger, from a drawer or taken off the pet.
     struct Held: Equatable {
-        enum Source: Equatable { case drawer, pet(ItemCategory) }
+        enum Source: Equatable { case drawer, pet(ItemCategory), poop(UUID) }
         let item: Item
         let source: Source
         var at: CGPoint
@@ -219,9 +219,18 @@ struct HomeView: View {
                 let y = min(petFrame.maxY - p.dy * petFrame.height - 22, bounds.maxY - 20)
                 PoopView(angry: mood == .angry)
                     .frame(width: 56 * (1 - p.dy * 0.4))
+                    // Hidden (not removed) while it's being carried, so its drag keeps going.
+                    .opacity(held?.source == .poop(p.id) ? 0 : 1)
                     .padding(12)
                     .contentShape(Rectangle())
                     .onTapGesture { clean(p, at: CGPoint(x: x, y: y)) }
+                    // Drag a pile onto the pet to offer it as food.
+                    .gesture(
+                        DragGesture(minimumDistance: 8, coordinateSpace: .named(Self.space))
+                            .onChanged { v in carryPoop(p, at: v.location, from: CGPoint(x: x, y: y)) }
+                            .onEnded { v in offerPoop(p, at: v.location) }
+                    )
+                    .accessibilityIdentifier("poop")
                     .position(x: x, y: y)
                     .transition(.scale(scale: 0.2, anchor: .bottom).combined(with: .opacity))
             }
@@ -239,8 +248,13 @@ struct HomeView: View {
         }
     }
 
+    @ViewBuilder
+    private func ghostIcon(_ h: Held) -> some View {
+        if case .poop = h.source { PoopView(angry: false).frame(width: 56) } else { ItemIcon(item: h.item, size: 64) }
+    }
+
     private func ghost(_ h: Held) -> some View {
-        ItemIcon(item: h.item, size: 64)
+        ghostIcon(h)
             .shadow(color: .black.opacity(h.landing == nil ? 0.35 : 0), radius: 0, x: 4, y: 6)
             .scaleEffect(h.landing?.scale ?? (overPet ? 1.25 : 1.1))
             .opacity(h.landing?.fade == true ? 0 : 1)
@@ -434,6 +448,35 @@ struct HomeView: View {
     }
 
     private func cancelDrag(_ item: Item) { flyHome() }
+
+    /// Stand-in item for a poop pile being carried (only its category matters: it's "food").
+    private static let poopItem = Item(id: "poop", name: "Poop", category: .food, rarity: .common, glyph: "💩")
+
+    private func carryPoop(_ p: Poop, at: CGPoint, from: CGPoint) {
+        if held == nil {
+            held = Held(item: Self.poopItem, source: .poop(p.id), at: at, home: from)
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+        } else if held?.landing == nil {
+            held?.at = at
+        }
+    }
+
+    private func offerPoop(_ p: Poop, at point: CGPoint) {
+        guard held?.source == .poop(p.id), held?.landing == nil else { return }
+        held?.at = point
+        guard overPet else { flyHome(); return }
+        switch store.offerPoop(p.id) {
+        case .ate:
+            say(["Crunchy! 😋", "Mmm… chocolate? 🤢", "Yum?!", "Second breakfast!"].randomElement()!)
+            run(.squash); cheer()
+            land(at: CGPoint(x: petFrame.midX, y: petFrame.midY), scale: 0.2)
+        case .refused:
+            say(store.mood == .angry ? "Hmph! Clean up first!" : ["EWW! No way!", "Yuck! 🤮", "That's POOP!", "Nope nope nope"].randomElement()!)
+            run(.shake)
+            flyHome()
+        }
+        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+    }
 
     /// Start (or continue) dragging a worn item off the pet.
     private func grab(_ slot: ItemCategory, at: CGPoint, from: CGPoint) {

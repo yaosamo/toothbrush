@@ -27,6 +27,7 @@ struct GameState: Codable, Equatable {
     var mealsEaten = 0
     var poopsCleaned = 0
     var tricksPerformed = 0
+    var poopsEaten = 0
 
     init() {}
 
@@ -46,6 +47,7 @@ struct GameState: Codable, Equatable {
         mealsEaten = try c.decodeIfPresent(Int.self, forKey: .mealsEaten) ?? d.mealsEaten
         poopsCleaned = try c.decodeIfPresent(Int.self, forKey: .poopsCleaned) ?? d.poopsCleaned
         tricksPerformed = try c.decodeIfPresent(Int.self, forKey: .tricksPerformed) ?? d.tricksPerformed
+        poopsEaten = try c.decodeIfPresent(Int.self, forKey: .poopsEaten) ?? d.poopsEaten
     }
 }
 

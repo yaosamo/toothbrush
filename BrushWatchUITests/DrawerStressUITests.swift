@@ -108,3 +108,28 @@ final class DrawerStressUITests: XCTestCase {
         XCTAssertNotEqual(before, after, "hats didn't scroll after switching tabs")
     }
 }
+
+final class PoopUITests: XCTestCase {
+    func testDragPoopOntoPet() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        // Make a poop with the debug menu.
+        app.buttons["ladybug"].tap()
+        app.buttons["Feed (poop now)"].tap()
+        let poop = app.descendants(matching: .any).matching(identifier: "poop").firstMatch
+        XCTAssertTrue(poop.waitForExistence(timeout: 4), "no poop appeared")
+        let pet = app.descendants(matching: .any)["pet"]
+        poop.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+            .press(forDuration: 0.05, thenDragTo: pet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
+                   withVelocity: .slow, thenHoldForDuration: 0.1)
+        let speech = app.descendants(matching: .any)["speech"]
+        let ate = ["Crunchy", "chocolate", "Yum?!", "Second breakfast"]
+        let refused = ["EWW", "Yuck", "That's POOP", "Nope"]
+        let end = Date().addingTimeInterval(3)
+        while Date() < end, !(ate + refused).contains(where: { speech.label.contains($0) }) {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        XCTAssertTrue((ate + refused).contains(where: { speech.label.contains($0) }), "pet didn't react: \(speech.label)")
+    }
+}

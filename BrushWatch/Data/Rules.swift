@@ -7,6 +7,8 @@ struct Rules {
 
     /// How long after eating the pet poops (a short beat so you see it eat first).
     var digestDelay: TimeInterval = 2
+    /// Chance the pet eats a poop you offer it (it refuses otherwise, and always when angry).
+    var poopEatChance = 0.4
     /// Chance of a meal making 1, 2 or 3 piles.
     var pileWeights: [Double] = [0.6, 0.3, 0.1]
     /// A poop left this long makes the pet angry.
