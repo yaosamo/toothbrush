@@ -313,22 +313,66 @@ struct GameStoreTests {
 struct BrushingPlanTests {
     let plan = BrushingPlan(duration: 120)
 
-    @Test func walksQuadrantsAndSurfacesInOrder() {
-        #expect(plan.step(at: 0) == .init(quadrant: .upperRight, surface: .outside))
-        #expect(plan.step(at: 10) == .init(quadrant: .upperRight, surface: .inside))
-        #expect(plan.step(at: 29.9) == .init(quadrant: .upperRight, surface: .chewing))
-        #expect(plan.step(at: 30) == .init(quadrant: .upperLeft, surface: .outside))
-        #expect(plan.step(at: 60)?.quadrant == .lowerLeft)
-        #expect(plan.step(at: 119.9) == .init(quadrant: .lowerRight, surface: .chewing))
+    @Test func routeMatchesTheGuide() {
+        let r = BrushingPlan.route.map { "\($0.arch == .upper ? "U" : "L") \($0.surface) \(Int($0.from))>\(Int($0.to))" }
+        #expect(r == [
+            "U outside -1>0", "U chewing 0>-1", "U inside -1>1", "U chewing 1>0", "U outside 0>1",
+            "L outside 1>0", "L chewing 0>1", "L inside 1>-1", "L chewing -1>0", "L outside 0>-1",
+        ])
+    }
+
+    @Test func routeIsContinuous() {
+        let r = BrushingPlan.route
+        for (a, b) in zip(r, r.dropFirst()) where a.arch == b.arch {
+            #expect(a.to == b.from, "jump between \(a.title) and \(b.title)")
+        }
+    }
+
+    @Test func everySurfaceIsBrushedExactlyOnce() {
+        for arch in [BrushingPlan.Arch.upper, .lower] {
+            for surface in BrushingPlan.Surface.allCases {
+                for u in stride(from: -1.0, through: 1.0, by: 0.1) {
+                    let n = BrushingPlan.route.filter { $0.arch == arch && $0.surface == surface && $0.range.contains(u) }.count
+                    // The front center is shared by two segments that meet there.
+                    #expect(n == 1 || (abs(u) < 1e-9 && surface != .inside), "\(arch) \(surface) at \(u): \(n)")
+                }
+            }
+        }
+    }
+
+    @Test func timingAddsUpAndInsideGetsDouble() {
+        #expect(plan.starts.first == 0)
+        #expect(plan.step(at: 0)?.index == 0)
+        #expect(plan.step(at: 9.9)?.index == 0)
+        #expect(plan.step(at: 10)?.index == 1)
+        #expect(plan.step(at: 20)?.index == 2)
+        #expect(plan.step(at: 39.9)?.index == 2)      // inside: 20 s
+        #expect(plan.step(at: 40)?.index == 3)
+        #expect(plan.step(at: 119.9)?.index == 9)
         #expect(plan.step(at: 120) == nil)
         #expect(plan.step(at: -1) == nil)
     }
 
-    @Test func tracksDoneQuadrants() {
-        #expect(!plan.isDone(.upperRight, at: 29))
-        #expect(plan.isDone(.upperRight, at: 30))
-        #expect(!plan.isDone(.upperLeft, at: 30))
-        #expect(BrushingPlan.Quadrant.allCases.allSatisfy { plan.isDone($0, at: 120) })
+    @Test func brushMovesInTheRightDirection() {
+        #expect(plan.step(at: 0)!.position == -1)              // outside: back left
+        #expect(abs(plan.step(at: 9.99)!.position) < 0.01)      // ...to the middle
+        #expect(plan.step(at: 30)!.position == 0)               // inside halfway across
+        #expect(plan.step(at: 60)!.segment.arch == .lower)      // bottom teeth from 1:00
+    }
+
+    @Test func brushedSurfacesFollowTheBrush() {
+        // Upper outside, left side: back molar first, front later.
+        #expect(plan.isBrushed(.upper, .outside, at: -1, elapsed: 1))
+        #expect(!plan.isBrushed(.upper, .outside, at: -0.2, elapsed: 1))
+        #expect(plan.isBrushed(.upper, .outside, at: -0.2, elapsed: 9.5))
+        // Right side outside isn't touched until segment 5.
+        #expect(!plan.isBrushed(.upper, .outside, at: 0.8, elapsed: 30))
+        #expect(plan.isBrushed(.upper, .outside, at: 0.8, elapsed: 59))
+        // Lower arch untouched during the upper half.
+        #expect(!plan.isBrushed(.lower, .inside, at: 0, elapsed: 59))
+        #expect(plan.isBrushed(.lower, .inside, at: 0.5, elapsed: 85))
+        // Everything is brushed at the end.
+        #expect(plan.isBrushed(.lower, .chewing, at: 0.3, elapsed: 120))
         #expect(plan.progress(at: 60) == 0.5)
     }
 }

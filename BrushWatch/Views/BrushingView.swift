@@ -49,10 +49,10 @@ struct BrushingView: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
             .background(Color(hex: "BDE8F5"))
             .foregroundStyle(Color.ink)
-            .onChange(of: step) { old, new in
+            .onChange(of: step?.index) { _, new in
+                // A buzz at each new stretch of the route.
                 if new == nil, !finished { finish() }
-                else if old?.quadrant != new?.quadrant { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }
-                else { UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+                else { UIImpactFeedbackGenerator(style: .heavy).impactOccurred() }
             }
         }
         .onAppear {
@@ -91,13 +91,15 @@ struct BrushingView: View {
 
     private func instruction(_ step: BrushingPlan.Step?) -> some View {
         VStack(spacing: 10) {
-            Text(step?.quadrant.title.uppercased() ?? "").font(.pixel(26))
-            Text(step?.surface.hint ?? "").font(.pixel(15)).multilineTextAlignment(.center)
+            Text(step?.segment.title.uppercased() ?? "").font(.pixel(24))
+                .accessibilityIdentifier("brushing.title")
+            Text(step?.segment.hint ?? "").font(.pixel(15)).multilineTextAlignment(.center)
+                .accessibilityIdentifier("brushing.hint")
             HStack(spacing: 8) {
                 ForEach(BrushingPlan.Surface.allCases) { s in
                     Text(s.title).font(.pixel(13))
                         .padding(.horizontal, 10).padding(.vertical, 6)
-                        .pixelPanel(s == step?.surface ? .accent : .paper)
+                        .pixelPanel(s == step?.segment.surface ? .accent : .paper)
                 }
             }
         }
@@ -123,47 +125,5 @@ struct BrushingView: View {
             Text("A gift is waiting for you").font(.pixel(16))
             Button("Get my gift") { dismiss() }.buttonStyle(PixelButtonStyle())
         }
-    }
-}
-
-/// Top and bottom rows of teeth, split into the four quadrants. Drawn as a mirror:
-/// the child's right is on the right of the screen.
-struct MouthMap: View {
-    let plan: BrushingPlan
-    let elapsed: TimeInterval
-
-    var body: some View {
-        VStack(spacing: 14) {
-            row(upper: true)
-            row(upper: false)
-        }
-        .padding(16)
-        .pixelPanel(Color(hex: "F28A9A"))
-    }
-
-    private func row(upper: Bool) -> some View {
-        HStack(spacing: 10) {
-            quadrant(BrushingPlan.Quadrant.allCases.first { $0.isUpper == upper && !$0.isRight }!)
-            quadrant(BrushingPlan.Quadrant.allCases.first { $0.isUpper == upper && $0.isRight }!)
-        }
-    }
-
-    private func quadrant(_ q: BrushingPlan.Quadrant) -> some View {
-        let active = plan.step(at: elapsed)?.quadrant == q
-        let done = plan.isDone(q, at: elapsed)
-        let pulse = active && Int(elapsed * 2) % 2 == 0
-        return VStack(spacing: 6) {
-            HStack(spacing: 3) {
-                ForEach(0..<4, id: \.self) { _ in
-                    Rectangle()
-                        .fill(done ? Color(hex: "9AF0B0") : active ? (pulse ? Color(hex: "FFF27A") : .white) : Color(hex: "F4F0E8"))
-                        .frame(height: 34)
-                        .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
-                }
-            }
-            Text(done ? "✓ done" : active ? "🪥 here" : q.title.lowercased()).font(.pixel(12))
-        }
-        .padding(6)
-        .overlay(Rectangle().stroke(active ? Color.ink : .clear, lineWidth: 3))
     }
 }

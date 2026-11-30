@@ -417,12 +417,16 @@ struct BrushingScene3DView: UIViewRepresentable {
             let (minB, maxB) = text.boundingBox
             node.pivot = SCNMatrix4MakeTranslation((minB.x + maxB.x) / 2, (minB.y + maxB.y) / 2, 0)
             node.scale = SCNVector3(0.045, 0.045, 0.045)
-            node.position = SCNVector3(position.x, position.y + 0.12, position.z + 0.15)
-            scene.rootNode.addChildNode(node)
+            // Always turned to the camera, whichever angle it's looking from.
+            let holder = SCNNode()
+            holder.addChildNode(node)
+            holder.constraints = [SCNBillboardConstraint()]
+            holder.position = SCNVector3(position.x, position.y + 0.12, position.z + 0.15)
+            scene.rootNode.addChildNode(holder)
             let up = SCNAction.moveBy(x: 0, y: 0.35, z: 0, duration: 0.8)
             up.timingMode = .easeOut
-            node.runAction(.sequence([.group([up, .sequence([.wait(duration: 0.45), .fadeOut(duration: 0.35)])]),
-                                      .removeFromParentNode()]))
+            holder.runAction(.sequence([.group([up, .sequence([.wait(duration: 0.45), .fadeOut(duration: 0.35)])]),
+                                        .removeFromParentNode()]))
         }
 
         private func setupToothbrush() {
@@ -509,105 +513,105 @@ struct BrushingScene3DView: UIViewRepresentable {
                 }
                 return
             }
-
             brushNode.isHidden = false
 
-            // Progress 0...1 within the current (quadrant, surface) step
-            let surfaceDuration = plan.quadrantDuration / Double(BrushingPlan.Surface.allCases.count)
-            let inQuadrant = elapsed - Double(step.quadrant.rawValue) * plan.quadrantDuration
-            let inSurface = inQuadrant - Double(step.surface.rawValue) * surfaceDuration
-            let surfaceProgress = Float(min(1, max(0, inSurface / surfaceDuration)))
+            let seg = step.segment
+            let isUpper = seg.arch == .upper
+            let u = Float(step.position)
+            let q: BrushingPlan.Quadrant = isUpper ? (u < 0 ? .upperRight : .upperLeft) : (u < 0 ? .lowerRight : .lowerLeft)
+            let activeT = archT(u: u)
 
-            // Sweep smoothly from front->back or back->front depending on surface 
-            let sweepIdxFloat: Float = {
-                switch step.surface {
-                case .outside: return 3.0 * (1.0 - surfaceProgress) // back molar -> front middle
-                case .inside:  return 3.0 * surfaceProgress         // front middle -> back molar
-                case .chewing: return 3.0 * (1.0 - surfaceProgress) // back molar -> front middle
-                }
-            }()
+            let radialOff: Float = seg.surface == .outside ? 0.32 : (seg.surface == .inside ? -0.32 : 0.0)
+            let yOff: Float = seg.surface == .chewing ? (isUpper ? -0.30 : 0.30) : 0.0
+            let targetBrushPos = archPosition(t: activeT, isUpper: isUpper, radialOffset: radialOff, yOffset: yOff)
 
-            let activeT = toothArchT(quadrant: step.quadrant, indexInQuadrant: sweepIdxFloat)
-            let radialOff: Float = step.surface == .outside ? 0.32 : (step.surface == .inside ? -0.32 : 0.0)
-            let yOff: Float = step.surface == .chewing ? (step.quadrant.isUpper ? -0.30 : 0.30) : 0.0
-            let targetBrushPos = archPosition(t: activeT, isUpper: step.quadrant.isUpper, radialOffset: radialOff, yOffset: yOff)
-
-            // Smooth non-shaking brush glide!
+            // Smooth non-shaking brush glide
             let alpha: Float = hasInitialized ? 0.18 : 1.0
             currentBrushPos = lerp(currentBrushPos, targetBrushPos, alpha)
             brushNode.position = currentBrushPos
 
-            // Orient bristles cleanly toward the active tooth surface
+            // Orient bristles toward the active tooth surface
             let targetYaw = atan2(targetBrushPos.x, targetBrushPos.z)
-            let handleFlip: Float = step.quadrant.isRight ? .pi : 0
-            switch step.surface {
+            let handleFlip: Float = q.isRight ? .pi : 0
+            switch seg.surface {
             case .outside:
-                brushNode.eulerAngles = SCNVector3(0, targetYaw * 0.4 + handleFlip * 0.15, step.quadrant.isUpper ? -0.25 : 0.25)
+                brushNode.eulerAngles = SCNVector3(0, targetYaw * 0.4 + handleFlip * 0.15, isUpper ? -0.25 : 0.25)
             case .inside:
-                brushNode.eulerAngles = SCNVector3(0, targetYaw * 0.3 + .pi * 0.85, step.quadrant.isUpper ? 0.25 : -0.25)
+                brushNode.eulerAngles = SCNVector3(0, targetYaw * 0.3 + .pi * 0.85, isUpper ? 0.25 : -0.25)
             case .chewing:
-                brushNode.eulerAngles = SCNVector3(step.quadrant.isUpper ? -.pi / 2.2 : .pi / 2.2, targetYaw * 0.35, 0)
+                brushNode.eulerAngles = SCNVector3(isUpper ? -.pi / 2.2 : .pi / 2.2, targetYaw * 0.35, 0)
             }
 
-            // Smooth 3D camera framing (tilts to show upper/lower & outside/inside/chewing clearly!)
-            let sideX: Float = step.quadrant.isRight ? 0.55 : -0.55
-            let camY: Float = {
-                switch (step.quadrant.isUpper, step.surface) {
-                case (true, .outside):  return 0.35
-                case (true, .inside):   return -0.75
-                case (true, .chewing):  return -0.85
-                case (false, .outside): return -0.35
-                case (false, .inside):  return 0.75
-                case (false, .chewing): return 0.85
-                }
-            }()
-            let camPos = SCNVector3(sideX * 0.75, camY, 3.25)
-            let lookTarget = SCNVector3(sideX * 0.45, step.quadrant.isUpper ? 0.42 : -0.42, 0.25)
-            smoothMoveCamera(to: camPos, lookAt: lookTarget, instant: !hasInitialized)
+            // Camera framed for the surface being brushed, following the brush along the arch.
+            let toothPoint = archPosition(t: activeT, isUpper: isUpper, radialOffset: 0, yOffset: 0)
+            let framing = cameraFraming(at: toothPoint, surface: seg.surface, isUpper: isUpper)
+            smoothMoveCamera(to: framing.position, lookAt: framing.lookAt, instant: !hasInitialized)
             hasInitialized = true
 
-            // Update tooth cleanliness & pop 3D bacteria monsters as brush passes them!
             for i in teeth.indices {
-                let isCurrentQ = teeth[i].quadrant == step.quadrant
-                let qDone = plan.isDone(teeth[i].quadrant, at: elapsed)
-
-                if qDone {
-                    teeth[i].cleaned = Set(BrushingPlan.Surface.allCases)
-                } else if isCurrentQ {
-                    // Mark earlier surfaces in this quadrant cleaned
-                    for prevS in BrushingPlan.Surface.allCases where prevS.rawValue < step.surface.rawValue {
-                        teeth[i].cleaned.insert(prevS)
-                    }
-                    // Mark tooth cleaned when brush passes it!
-                    let toothF = Float(teeth[i].indexInQuadrant)
-                    let passed: Bool = (step.surface == .inside)
-                        ? (sweepIdxFloat >= toothF - 0.15)
-                        : (sweepIdxFloat <= toothF + 0.15)
-                    if passed && !teeth[i].cleaned.contains(step.surface) {
-                        teeth[i].cleaned.insert(step.surface)
-                        for germ in teeth[i].germs[step.surface] ?? [] where !germ.isHidden {
-                            zap(germ)
-                        }
-                    }
+                let arch: BrushingPlan.Arch = teeth[i].quadrant.isUpper ? .upper : .lower
+                let tu = Double(toothU(teeth[i]))
+                // Clean (and zap the germs on) every surface the brush has been over.
+                for surface in BrushingPlan.Surface.allCases where !teeth[i].cleaned.contains(surface) {
+                    guard plan.isBrushed(arch, surface, at: tu, elapsed: elapsed) else { continue }
+                    teeth[i].cleaned.insert(surface)
+                    for germ in teeth[i].germs[surface] ?? [] where !germ.isHidden { zap(germ) }
                 }
 
-                // Update tooth visual whiteness
                 let cleanRatio = CGFloat(teeth[i].cleaned.count) / 3.0
                 teeth[i].material.diffuse.contents = blendColor(plaqueColor, cleanColor, t: cleanRatio)
 
-                // The whole crowd on the active quadrant shows until brushed away.
+                // The whole crowd on the arch being brushed shows until brushed away.
+                let onActiveArch = arch == seg.arch
                 for (s, crowd) in teeth[i].germs where !teeth[i].cleaned.contains(s) {
-                    for germ in crowd { germ.isHidden = !isCurrentQ }
+                    for germ in crowd { germ.isHidden = !onActiveArch }
                 }
             }
         }
+
+        /// Where the camera sits to show a surface well, looking at `p` on the arch.
+        private func cameraFraming(at p: SCNVector3, surface: BrushingPlan.Surface, isUpper: Bool) -> (position: SCNVector3, lookAt: SCNVector3) {
+            // Outward direction from the arch center, on the floor plane.
+            var ox = p.x, oz = p.z + 0.18
+            let len = max(0.001, (ox * ox + oz * oz).squareRoot())
+            ox /= len; oz /= len
+            let v: Float = isUpper ? 1 : -1
+            switch surface {
+            case .outside:
+                // In front of the cheek side, leaning toward the front of the face.
+                var dx = ox, dz = oz + 1.0
+                let l = (dx * dx + dz * dz).squareRoot()
+                dx /= l; dz /= l
+                return (SCNVector3(p.x + dx * 2.4, p.y + v * 0.25, p.z + dz * 2.4), p)
+            case .inside:
+                // From in front and well below (above for the bottom teeth), looking up into the arch
+                // so the tongue side of the side teeth faces the camera.
+                return (SCNVector3(p.x * 0.35, p.y - v * 1.7, 2.3), p)
+            case .chewing:
+                // From in front, tilted to look onto the chewing tops.
+                return (SCNVector3(p.x * 0.5, p.y - v * 1.35, 2.5), p)
+            }
+        }
+
+        /// Position along the arch (-1 = back of the screen's left side ... +1 = back of the right) to jaw-curve t.
+        private func archT(u: Float) -> Float {
+            0.5 - u * Self.toothCenters[Self.toothCenters.count - 1] / Self.archRadius / Float.pi
+        }
+
+        /// A tooth's position along the arch in the same -1...1 units.
+        private func toothU(_ tooth: ToothEntry) -> Float {
+            let c = Self.toothCenters
+            return (tooth.quadrant.isRight ? -1 : 1) * c[tooth.indexInQuadrant] / c[c.count - 1]
+        }
+
 
         // MARK: - Helpers
 
         private let plaqueColor = UIColor(red: 0.93, green: 0.89, blue: 0.70, alpha: 1)
         private let cleanColor = UIColor(red: 0.99, green: 1.0, blue: 1.0, alpha: 1)
 
-        /// Mirror layout matching `BrushingView`: child's right (`isRight`) is on screen right (`t > 0.5`).
+        /// The camera faces the child: the child's right (`isRight`, `t > 0.5`) is on the screen's left.
+
         private func toothArchT(quadrant: BrushingPlan.Quadrant, indexInQuadrant idx: Int) -> Float {
             toothArchT(quadrant: quadrant, indexInQuadrant: Float(idx))
         }
