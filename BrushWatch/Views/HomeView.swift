@@ -33,7 +33,7 @@ struct HomeView: View {
 
     struct Burst: Identifiable {
         let id = UUID()
-        let glyph: String
+        let icon: PixelIcon
         let at: CGPoint
     }
 
@@ -114,7 +114,7 @@ struct HomeView: View {
         }
         .onChange(of: store.state.poops.count) { old, new in
             if new > old {
-                say(new - old > 1 ? "Oops… \(new - old) piles! 💩" : "Oops… 💩")
+                say(new - old > 1 ? "Oops… \(new - old) piles!" : "Oops…")
                 Sounds.shared.play(new - old > 1 ? .bigFart : .fart)
                 UIImpactFeedbackGenerator(style: .soft).impactOccurred()
             }
@@ -158,10 +158,7 @@ struct HomeView: View {
             let tint = loc?.tint ?? Color(hex: "7CC86A")
             GeometryReader { g in
                 VStack(spacing: 0) {
-                    ZStack {
-                        tint.opacity(0.55)
-                        Text(loc?.glyph ?? "").font(.system(size: 140)).opacity(0.3)
-                    }
+                    tint.opacity(0.55)
                     .frame(height: g.size.height * Self.floorLine)
                     Rectangle().fill(Color.ink).frame(height: 3)
                     tint.opacity(0.9)
@@ -254,7 +251,7 @@ struct HomeView: View {
             }
 
             ForEach(bursts) { b in
-                EffectBurst(glyph: b.glyph).position(b.at)
+                EffectBurst(icon: b.icon).position(b.at)
             }
         }
     }
@@ -341,7 +338,10 @@ struct HomeView: View {
             }
         }()
         return Button { showBrushSetup = true } label: {
-            Text("🪥 \(text)").font(.pixel(13)).lineLimit(1)
+            HStack(spacing: 6) {
+                PixelIconView(icon: .toothbrush, size: 10)
+                Text(text).font(.pixel(13)).lineLimit(1)
+            }
                 .padding(.horizontal, 10).padding(.vertical, 9)
                 .pixelPanel(color)
         }
@@ -371,9 +371,9 @@ struct HomeView: View {
                               emptyText: "No food yet.\nBrush your teeth to earn gifts!",
                               counter: "\(store.pantry.reduce(0) { $0 + $1.count }) snacks",
                               liftedID: liftedID,
-                              onClose: close, onTap: { _ in say("Drag food up to me! 😋") },
+                              onClose: close, onTap: { _ in say("Drag food up to me!") },
                               onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag,
-                              onLocked: { _ in say("Brush your teeth to unlock it! 🪥") })
+                              onLocked: { _ in say("Brush your teeth to unlock it!") })
         case .dress:
             let items = store.catalog.items(in: dressTab)
             let owned = items.filter(store.isUnlocked)
@@ -387,7 +387,7 @@ struct HomeView: View {
                               liftedID: liftedID,
                               onClose: close, onTap: tapWearable,
                               onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag,
-                              onLocked: { _ in say("Brush your teeth to unlock it! 🪥") })
+                              onLocked: { _ in say("Brush your teeth to unlock it!") })
         case .tricks:
             return ItemDrawer(kind: kind, tab: .constant(.action),
                               entries: store.tricks.map { DrawerEntry(item: $0) }
@@ -397,7 +397,7 @@ struct HomeView: View {
                               liftedID: liftedID,
                               onClose: close, onTap: perform,
                               onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag,
-                              onLocked: { _ in say("Brush your teeth to unlock it! 🪥") })
+                              onLocked: { _ in say("Brush your teeth to unlock it!") })
         case .places:
             let places = store.catalog.items(in: .location)
             // Places with real art first.
@@ -412,7 +412,7 @@ struct HomeView: View {
                               liftedID: liftedID,
                               onClose: close, onTap: goTo,
                               onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag,
-                              onLocked: { _ in say("Brush your teeth to unlock it! 🪥") })
+                              onLocked: { _ in say("Brush your teeth to unlock it!") })
         }
     }
 
@@ -451,7 +451,7 @@ struct HomeView: View {
         switch item.category {
         case .food where onPet:
             switch store.feed(item.id) {
-            case .ate: say("Munch munch! \(item.glyph ?? "")"); run(.squash); cheer(); Sounds.shared.play(.chew); used = true
+            case .ate: say("Munch munch!"); run(.squash); cheer(); Sounds.shared.play(.chew); used = true
             case .angry: say("Hmph! Clean up first!"); run(.shake)
             case .full: say("I'm full!")
             case .none: break
@@ -463,7 +463,7 @@ struct HomeView: View {
         case .headgear, .shirt, .bottoms, .accessory:
             if onPet {
                 store.equip(item)
-                say("Looking good! \(item.glyph ?? "")")
+                say("Looking good!")
                 run(.bounce); used = true
             }
         default:
@@ -480,7 +480,7 @@ struct HomeView: View {
     private func cancelDrag(_ item: Item) { flyHome() }
 
     /// Stand-in item for a poop pile being carried (only its category matters: it's "food").
-    private static let poopItem = Item(id: "poop", name: "Poop", category: .food, rarity: .common, glyph: "💩")
+    private static let poopItem = Item(id: "poop", name: "Poop", category: .food, rarity: .common)
 
     private func carryPoop(_ p: Poop, at: CGPoint, from: CGPoint) {
         if held == nil {
@@ -497,12 +497,12 @@ struct HomeView: View {
         guard overPet else { flyHome(); return }
         switch store.offerPoop(p.id) {
         case .ate:
-            say(["Crunchy! 😋", "Mmm… chocolate? 🤢", "Yum?!", "Second breakfast!"].randomElement()!)
+            say(["Crunchy!", "Mmm… chocolate?", "Yum?!", "Second breakfast!"].randomElement()!)
             run(.squash); cheer()
             Sounds.shared.play(.chew)
             land(at: CGPoint(x: petFrame.midX, y: petFrame.midY), scale: 0.2)
         case .refused:
-            say(store.mood == .angry ? "Hmph! Clean up first!" : ["EWW! No way!", "Yuck! 🤮", "That's POOP!", "Nope nope nope"].randomElement()!)
+            say(store.mood == .angry ? "Hmph! Clean up first!" : ["EWW! No way!", "Yuck!", "That's POOP!", "Nope nope nope"].randomElement()!)
             run(.shake)
             flyHome()
         }
@@ -575,14 +575,14 @@ struct HomeView: View {
 
     private func clean(_ p: Poop, at point: CGPoint) {
         withAnimation(.spring) { store.clean(p.id) }
-        burst("💨", at: point)
+        burst(.puff, at: point)
         Sounds.shared.play(.pop, volume: 0.7)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
         if store.state.poops.isEmpty { say("Ahh, much better!") }
     }
 
-    private func burst(_ glyph: String, at point: CGPoint) {
-        let b = Burst(glyph: glyph, at: point)
+    private func burst(_ icon: PixelIcon, at point: CGPoint) {
+        let b = Burst(icon: icon, at: point)
         bursts.append(b)
         Task { try? await Task.sleep(for: .seconds(1.4)); bursts.removeAll { $0.id == b.id } }
     }
@@ -597,9 +597,8 @@ struct HomeView: View {
             Sounds.shared.play(named: trick.sound)
             if trick.motion == "rocket" {
                 rocketEffects()
-            } else if let fx = trick.effect, petFrame != .zero {
-                let side: CGFloat = Bool.random() ? 1 : -1
-                burst(fx, at: CGPoint(x: petFrame.midX + side * petFrame.width * 0.45, y: petFrame.midY))
+            } else if petFrame != .zero {
+                burst(.sparkle, at: CGPoint(x: petFrame.midX, y: petFrame.minY))
             }
             UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
         case .angry:
@@ -616,16 +615,16 @@ struct HomeView: View {
         let base = CGPoint(x: petFrame.midX, y: petFrame.maxY)
         Task {
             for i in 0..<6 {
-                burst(i % 2 == 0 ? "🔥" : "💨", at: CGPoint(x: base.x + CGFloat.random(in: -20...20), y: base.y))
+                burst(i % 2 == 0 ? .flame : .puff, at: CGPoint(x: base.x + CGFloat.random(in: -20...20), y: base.y))
                 try? await Task.sleep(for: .seconds(0.12))
             }
             try? await Task.sleep(for: .seconds(0.4))
-            for (g, x) in [("🌙", 0.25), ("⭐", 0.6), ("✨", 0.8), ("🪐", 0.4)] {
+            for (g, x) in [(PixelIcon.moon, 0.25), (.star, 0.6), (.sparkle, 0.8), (.planet, 0.4)] {
                 burst(g, at: CGPoint(x: petFrame.minX + petFrame.width * x, y: max(60, petFrame.minY - 40)))
                 try? await Task.sleep(for: .seconds(0.15))
             }
             try? await Task.sleep(for: .seconds(0.9))
-            burst("💨", at: base)
+            burst(.puff, at: base)
             UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
         }
     }
@@ -645,14 +644,14 @@ struct HomeView: View {
         guard !purring else { return }
         purring = true
         cheering = true
-        say("Purrrr… 💕")
+        say("Purrrr…")
         Sounds.shared.startLoop(.purr)
         purrTask = Task {
             var beat = 0
             while !Task.isCancelled {
                 if beat % 3 == 0 { run(.purr) }
                 if beat % 2 == 0, petFrame != .zero {
-                    burst(["💕", "💗", "💖"].randomElement()!, at: CGPoint(x: petFrame.midX + CGFloat.random(in: -50...50), y: petFrame.minY + 20))
+                    burst(.heart, at: CGPoint(x: petFrame.midX + CGFloat.random(in: -50...50), y: petFrame.minY + 20))
                 }
                 UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.6)
                 beat += 1

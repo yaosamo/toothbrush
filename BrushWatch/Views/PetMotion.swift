@@ -65,18 +65,3 @@ enum PetMotion: String {
     }
 }
 
-/// An emoji that pops out of the pet and drifts up while fading.
-struct EffectBurst: View {
-    let glyph: String
-    @State private var go = false
-
-    var body: some View {
-        Text(glyph)
-            .font(.system(size: 54))
-            .scaleEffect(go ? 1.3 : 0.4)
-            .offset(y: go ? -90 : 0)
-            .opacity(go ? 0 : 1)
-            .onAppear { withAnimation(.easeOut(duration: 1.3)) { go = true } }
-            .allowsHitTesting(false)
-    }
-}

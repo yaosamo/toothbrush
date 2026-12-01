@@ -350,7 +350,7 @@ struct PoopView: View {
             ".oooooooo.",
         ], palette: ["o": .ink, "b": Color(hex: "8A5A34"), "h": Color(hex: "B8804A")])
         .overlay(alignment: .top) {
-            if angry { Text("〰️").font(.system(size: 14)).offset(y: -14) }
+            if angry { PixelIconView(icon: .stink, size: 12).offset(y: -14) }
         }
     }
 }

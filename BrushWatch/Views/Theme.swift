@@ -125,15 +125,10 @@ struct ItemIcon: View {
                     Image(name).interpolation(.none).resizable().scaledToFit()
                 }
             } else if silhouette {
-                Text(item.glyph ?? item.effect ?? "⭐")
-                    .font(.system(size: size * 0.62))
-                    .minimumScaleFactor(0.3)
-                    .colorMultiply(.black)
-                    .opacity(0.85)
+                PixelIconView(icon: .star, size: size * 0.6).colorMultiply(.black).opacity(0.85)
             } else {
-                Text(item.glyph ?? item.effect ?? (item.category == .action ? "⭐" : String(item.name.prefix(1))))
-                    .font(.system(size: size * 0.62))
-                    .minimumScaleFactor(0.3)
+                // Every item has pixel art; this only shows if an image goes missing.
+                PixelIconView(icon: .star, size: size * 0.6)
             }
         }
         .frame(width: size, height: size)

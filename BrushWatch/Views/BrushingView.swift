@@ -95,7 +95,10 @@ struct BrushingView: View {
             .pixelPanel()
             .opacity(clock?.isRunning == true ? 1 : 0.6)
 
-            Text("🦠 \(zapped)").font(.pixel(18)).monospacedDigit()
+            HStack(spacing: 6) {
+                PixelIconView(icon: .germ, size: 18)
+                Text("\(zapped)").font(.pixel(18)).monospacedDigit()
+            }
                 .frame(minWidth: 64, minHeight: 40)
                 .pixelPanel()
                 .accessibilityIdentifier("brushing.zapped")
@@ -161,9 +164,12 @@ struct BrushingView: View {
         ZStack {
             Color.black.opacity(0.35).ignoresSafeArea()
             VStack(spacing: 16) {
-                Text("✨").font(.system(size: 72))
+                PixelIconView(icon: .sparkle, size: 64)
                 Text("SPARKLY CLEAN!").font(.pixel(28))
-                Text("🦠 \(zapped) zapped").font(.pixel(18))
+                HStack(spacing: 8) {
+                    PixelIconView(icon: .germ, size: 18)
+                    Text("\(zapped) zapped").font(.pixel(18))
+                }
                 Button("Get my gift") { dismiss() }.buttonStyle(PixelButtonStyle())
             }
             .padding(24)

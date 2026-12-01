@@ -182,13 +182,13 @@ final class BLEManager: NSObject, ObservableObject {
         if on {
             lastBrushingTime = 0
             startedAt = Date()
-            log("🪥 Brushing started")
+            log("Brushing started")
         } else {
             // Prefer the brush's own timer; fall back to wall-clock time if it doesn't report one.
             let wall = startedAt.map { Int(Date().timeIntervalSince($0)) } ?? 0
             let secs = lastBrushingTime > 0 ? lastBrushingTime : wall
             startedAt = nil
-            log("✅ Brushing stopped — \(secs / 60):\(String(format: "%02d", secs % 60))")
+            log("Brushing stopped — \(secs / 60):\(String(format: "%02d", secs % 60))")
             onSessionEnded?(secs)
         }
     }
@@ -316,7 +316,7 @@ extension BLEManager: CBCentralManagerDelegate {
         exploreStatus[id] = "Disconnected\(error.map { " (\($0.localizedDescription))" } ?? "")"
         if id == brushID {
             // The brush drops the link when it goes to sleep: that means it's not running.
-            if brushOn { log("💤 Brush went to sleep") }
+            if brushOn { log("Brush went to sleep") }
             resetBrushState()
             connectBrush()
         }

@@ -137,7 +137,7 @@ struct DeviceRow: View {
             VStack(alignment: .leading, spacing: 2) {
                 HStack(spacing: 4) {
                     Text(device.name).fontWeight(device.looksLikeSonicare ? .semibold : .regular)
-                    if device.looksLikeSonicare { Text("🪥") }
+                    if device.looksLikeSonicare { PixelIconView(icon: .toothbrush, size: 9) }
                 }
                 Text("RSSI \(device.rssi)").font(.caption).foregroundStyle(.secondary)
             }

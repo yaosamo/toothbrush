@@ -38,5 +38,20 @@
  ],
  "purr": [
   "purr_01.m4a"
+ ],
+ "germSpin": [
+  "germ_spin_01.m4a"
+ ],
+ "germSplat": [
+  "germ_splat_01.m4a"
+ ],
+ "germZoom": [
+  "germ_zoom_01.m4a"
+ ],
+ "germBoing": [
+  "germ_boing_01.m4a"
+ ],
+ "germFaint": [
+  "germ_faint_01.m4a"
  ]
 }
