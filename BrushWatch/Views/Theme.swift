@@ -2,22 +2,28 @@ import CoreText
 import SwiftUI
 import UIKit
 
-// Pixel look: Pixelify Sans everywhere, hard black borders, offset shadows.
+// Pixel look: Press Start 2P everywhere, hard black borders, offset shadows.
 
-/// Pixelify Sans (SIL Open Font License, see Fonts/OFL.txt), bundled as a variable font and registered at launch.
+/// Press Start 2P (SIL Open Font License, see Fonts/OFL.txt), registered at launch.
 enum PixelFont {
     /// PostScript name read from the font file, so it's right whatever the file calls itself.
     static let name: String = {
-        guard let url = Bundle.main.url(forResource: "PixelifySans", withExtension: "ttf") else { return "Pixelify Sans" }
+        guard let url = Bundle.main.url(forResource: "PressStart2P-Regular", withExtension: "ttf") else { return "PressStart2P-Regular" }
         CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
         let descriptors = CTFontManagerCreateFontDescriptorsFromURL(url as CFURL) as? [CTFontDescriptor] ?? []
-        return descriptors.first.flatMap { CTFontDescriptorCopyAttribute($0, kCTFontNameAttribute) as? String } ?? "Pixelify Sans"
+        return descriptors.first.flatMap { CTFontDescriptorCopyAttribute($0, kCTFontNameAttribute) as? String } ?? "PressStart2P-Regular"
     }()
+
+    /// Press Start 2P is much wider than a normal font at the same point size; sizes across the app
+    /// were set for a regular-width font, so they're scaled to keep the same footprint.
+    static let scale: CGFloat = 0.68
 }
 
 extension Font {
-    static func pixel(_ size: CGFloat, weight: Font.Weight = .bold) -> Font {
-        .custom(PixelFont.name, size: size).weight(weight)
+    /// The game's pixel font. (It has one weight; `weight` is kept for call sites and ignored.)
+    static func pixel(_ size: CGFloat, weight: Font.Weight = .regular) -> Font {
+        // Never below 8 pt: the size Press Start 2P is drawn for, and the smallest that stays readable.
+        .custom(PixelFont.name, size: max(8, (size * PixelFont.scale).rounded()))
     }
 }
 

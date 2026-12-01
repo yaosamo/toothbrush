@@ -53,7 +53,7 @@ Feed, Dress, Tricks and Places open a tray at the bottom. It scrolls sideways (t
 
 ## Art
 
-**Font:** [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) (SIL OFL, `BrushWatch/Fonts/`), used for all text via `Font.pixel(_:)`.
+**Font:** [Press Start 2P](https://fonts.google.com/specimen/Press+Start+2P) (SIL OFL, `BrushWatch/Fonts/`), used for all text via `Font.pixel(_:)` (sizes scaled by `PixelFont.scale` since it runs wide).
 
 **Backgrounds:** Bathroom (the default), Forest, Beach, Classroom and Temple come from the canvas prototype in `~/Documents/Games/Prototypes/KungFuPanda/index.html`. `tools/render_backgrounds.py` draws each scene there in headless Chrome and extends it to a 192×340 portrait image, with the wall/floor line at 53% of the height so the pet stands on the floor (`HomeView.floorLine` / `feetLine`). Rerun it after changing the prototype. Places without art still use the tinted placeholder.
 
