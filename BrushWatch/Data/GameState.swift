@@ -29,6 +29,9 @@ struct GameState: Codable, Equatable {
     var mealsEaten = 0
     var poopsCleaned = 0
     var tricksPerformed = 0
+    /// Tummy 0...1 as of `fullnessAt`; it empties slowly over time (see `GameStore.fullness(at:)`).
+    var fullness = 0.0
+    var fullnessAt: Date?
     var poopsEaten = 0
 
     init() {}
@@ -50,6 +53,8 @@ struct GameState: Codable, Equatable {
         mealsEaten = try c.decodeIfPresent(Int.self, forKey: .mealsEaten) ?? d.mealsEaten
         poopsCleaned = try c.decodeIfPresent(Int.self, forKey: .poopsCleaned) ?? d.poopsCleaned
         tricksPerformed = try c.decodeIfPresent(Int.self, forKey: .tricksPerformed) ?? d.tricksPerformed
+        fullness = try c.decodeIfPresent(Double.self, forKey: .fullness) ?? d.fullness
+        fullnessAt = try c.decodeIfPresent(Date.self, forKey: .fullnessAt)
         poopsEaten = try c.decodeIfPresent(Int.self, forKey: .poopsEaten) ?? d.poopsEaten
     }
 }

@@ -13,7 +13,7 @@ final class Clock {
 struct GameStoreTests {
     let clock = Clock()
 
-    func makeStore(rules: Rules = .standard, persistence: Persistence? = nil, catalog: Catalog = .bundled) -> GameStore {
+    func makeStore(rules: Rules = .oneMealFills, persistence: Persistence? = nil, catalog: Catalog = .bundled) -> GameStore {
         GameStore(catalog: catalog, rules: rules, persistence: persistence, seed: 42, now: { [clock] in clock.now })
     }
 
@@ -116,9 +116,8 @@ struct GameStoreTests {
     }
 
     @Test func mealsMakeOneToThreePilesAroundThePet() {
-        var rules = Rules.standard
+        var rules = Rules.oneMealFills
         rules.starterFood = ["food_apple": 200]
-        rules.maxDigesting = 1000
         let s = makeStore(rules: rules)
         var counts: Set<Int> = []
         for _ in 0..<60 {
@@ -181,9 +180,8 @@ struct GameStoreTests {
     }
 
     @Test func offeredPoopIsSometimesEatenSometimesNot() {
-        var rules = Rules.standard
+        var rules = Rules.oneMealFills
         rules.starterFood = ["food_apple": 200]
-        rules.maxDigesting = 1000
         rules.angerDelay = 10_000_000
         let s = makeStore(rules: rules)
         var outcomes: [PoopOffer] = []
@@ -273,13 +271,54 @@ struct GameStoreTests {
         #expect(s.feed("food_does_not_exist") == .none)
     }
 
-    @Test func petGetsFull() {
+    @Test func fourMealsFillTheTummyThenItPoopsAndEmpties() {
         var rules = Rules.standard
         rules.starterFood = ["food_apple": 10]
         let s = makeStore(rules: rules)
-        for _ in 0..<rules.maxDigesting { #expect(s.feed("food_apple") == .ate) }
-        #expect(s.feed("food_apple") == .full)
-        #expect(s.state.food["food_apple"] == 10 - rules.maxDigesting)
+        #expect(s.fullness == 0)
+        #expect(s.isHungry)
+        for i in 1...3 {
+            #expect(s.feed("food_apple") == .ate)
+            #expect(abs(s.fullness - 0.25 * Double(i)) < 1e-9)
+            #expect(s.state.digesting.isEmpty, "no poop before the tummy is full")
+        }
+        #expect(s.feed("food_apple") == .ate)
+        #expect(s.fullness == 1)
+        #expect(s.feed("food_apple") == .full, "a full pet won't eat")
+        #expect(s.state.food["food_apple"] == 6)
+        clock.advance(rules.digestDelay); s.tick()
+        #expect(!s.state.poops.isEmpty, "full tummy → poop")
+        #expect(s.fullness == 0, "pooping empties the tummy")
+    }
+
+    @Test func mealsSpreadOutStillFillTheTummy() {
+        // Real feeding takes a few seconds per meal; the tiny digestion in between mustn't stop it filling up.
+        var rules = Rules.standard
+        rules.starterFood = ["food_apple": 10]
+        let s = makeStore(rules: rules)
+        for _ in 0..<4 { s.feed("food_apple"); clock.advance(2) }
+        #expect(s.fullness == 1)
+        #expect(!s.state.digesting.isEmpty || !s.state.poops.isEmpty, "full tummy should be on its way out")
+    }
+
+    @Test func tummyEmptiesSlowlyAndMoodFollows() {
+        var rules = Rules.standard
+        rules.starterFood = ["food_apple": 10]
+        let s = makeStore(rules: rules)
+        s.feed("food_apple"); s.feed("food_apple")
+        #expect(s.fullness == 0.5)
+        #expect(s.mood == .happy)
+        clock.advance(rules.tummyEmptiesIn * 0.25)
+        #expect(abs(s.fullness - 0.25) < 1e-9)
+        #expect(s.mood == .okay, "less than happyFrom")
+        clock.advance(rules.tummyEmptiesIn)
+        #expect(s.fullness == 0, "never below empty")
+        #expect(s.isHungry)
+    }
+
+    @Test func oldSavesStartWithAnEmptyTummy() throws {
+        let st = try JSONDecoder().decode(GameState.self, from: Data(#"{"brushCount": 3}"#.utf8))
+        #expect(st.fullness == 0 && st.fullnessAt == nil)
     }
 
     @Test func uncleanedPoopMakesPetAngryAndRefuseFood() {
@@ -542,5 +581,14 @@ struct VoiceTests {
     @Test func actionsAreNotSpeech() {
         #expect(Lines.isAction("*JUMP*"))
         #expect(!Lines.isAction("Хи-хи!"))
+    }
+}
+
+extension Rules {
+    /// One meal fills the tummy, so every meal makes the pet poop (keeps the poop tests simple).
+    static var oneMealFills: Rules {
+        var r = Rules.standard
+        r.fullnessPerMeal = 1
+        return r
     }
 }

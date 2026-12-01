@@ -73,11 +73,11 @@ struct HomeView: View {
                 let mood = store.mood(at: ctx.date)
                 ZStack {
                     background
-                    pet(mood: mood, width: geo.size.width, feetY: feetY)
+                    pet(mood: mood, fullness: store.fullness(at: ctx.date), width: geo.size.width, feetY: feetY)
                     objects(mood: mood, bounds: CGRect(origin: .zero, size: geo.size))
 
                     VStack(spacing: 0) {
-                        topBar(mood: mood).padding(.horizontal, 16)
+                        topBar(mood: mood, date: ctx.date).padding(.horizontal, 16)
                         Spacer()
                         if drawer == nil {
                             actions
@@ -201,7 +201,7 @@ struct HomeView: View {
         return zone.contains(h.at) || zone.contains(h.visual)
     }
 
-    private func pet(mood: PetMood, width w: CGFloat, feetY: CGFloat) -> some View {
+    private func pet(mood: PetMood, fullness: Double, width w: CGFloat, feetY: CGFloat) -> some View {
         let petSize = min(w * 0.5, 230)
         // A worn item being dragged off is hidden on the pet (but stays in place to keep its gesture alive).
         var lifted: ItemCategory? { if case .pet(let s)? = held?.source { s } else { nil } }
@@ -219,6 +219,9 @@ struct HomeView: View {
                 .frame(width: petSize, height: petSize)
                 // Read the resting frame before any motion so things placed around the pet stay put.
                 .readFrame(in: Self.space) { petFrame = $0 }
+                // Fatter as the tummy fills: up to 40% wider and 10% taller when full.
+                .scaleEffect(x: 1 + 0.4 * fullness, y: 1 + 0.1 * fullness, anchor: .bottom)
+                .animation(.spring(response: 0.5, dampingFraction: 0.5), value: fullness)
                 .scaleEffect(x: pose.scaleX * (overPet ? 1.1 : 1), y: pose.scaleY * (overPet ? 1.1 : 1), anchor: .bottom)
                 .rotationEffect(.degrees(pose.rotation))
                 .offset(x: pose.x, y: pose.y)
@@ -303,7 +306,28 @@ struct HomeView: View {
 
     // MARK: HUD
 
-    private func topBar(mood: PetMood) -> some View {
+    /// How full the tummy is: fills with food, empties slowly; full = huge panda that's about to poop.
+    private func tummyMeter(_ f: Double) -> some View {
+        let color = f >= 0.85 ? Color(hex: "E84A5A") : f >= 0.5 ? Color(hex: "F2A23A") : Color(hex: "5CC870")
+        return HStack(spacing: 6) {
+            Image("item_food_apple").interpolation(.none).resizable().frame(width: 16, height: 16)
+            GeometryReader { g in
+                Rectangle().fill(color).frame(width: g.size.width * f)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .animation(.spring(duration: 0.4), value: f)
+            }
+            .frame(width: 64, height: 12)
+            .background(Color.white)
+            .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
+        }
+        .padding(.horizontal, 8).padding(.vertical, 9)
+        .pixelPanel()
+        .accessibilityElement()
+        .accessibilityLabel("Tummy \(Int((f * 100).rounded()))%")
+        .accessibilityIdentifier("tummy")
+    }
+
+    private func topBar(mood: PetMood, date: Date) -> some View {
         HStack(spacing: 8) {
             // Who's playing; tap to switch or add a player.
             Button { showProfiles = true } label: {
@@ -331,9 +355,7 @@ struct HomeView: View {
             #if DEBUG
             debugMenu
             #endif
-            Text(mood.rawValue.uppercased()).font(.pixel(13))
-                .padding(.horizontal, 10).padding(.vertical, 8)
-                .pixelPanel(mood == .angry ? Color(hex: "F28A7A") : mood == .uneasy ? Color(hex: "F5D88A") : Color(hex: "9AF0B0"))
+            tummyMeter(store.fullness(at: date))
         }
     }
 
@@ -418,7 +440,7 @@ struct HomeView: View {
         guard speech == nil, store.mood != .angry else { return }
         switch kind {
         case .feed:
-            if store.state.lastFedAt.map({ Date().timeIntervalSince($0) > 3600 }) ?? true { speak(.hungry) }
+            if store.isHungry { speak(.hungry) }
         case .dress:
             if Bool.random() { speak(.dressAsk) }
         default: break
@@ -522,7 +544,9 @@ struct HomeView: View {
             case .ate:
                 run(.squash); cheer(); Sounds.shared.play(.chew); used = true
                 // Chews first, then says thank you.
-                Task { try? await Task.sleep(for: .seconds(0.9)); speak(.foodThanks) }
+                // Full now: it says so (and will poop); otherwise thank you.
+                let nowFull = store.fullness >= 1
+                Task { try? await Task.sleep(for: .seconds(0.9)); speak(nowFull ? .full : .foodThanks) }
             case .angry: speak(.cleanFirst); run(.shake)
             case .full: speak(.full)
             case .none: break
@@ -803,8 +827,7 @@ struct HomeView: View {
         case .angry: return .poopAngry
         case .uneasy: return .poopUneasy
         default:
-            let hungry = store.state.lastFedAt.map { Date().timeIntervalSince($0) > 6 * 3600 } ?? true
-            return hungry ? .hungry : .brushPrompt
+            return store.isHungry ? .hungry : .brushPrompt
         }
     }
 

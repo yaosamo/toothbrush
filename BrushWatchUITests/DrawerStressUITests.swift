@@ -305,3 +305,39 @@ final class SpeechBubbleUITests: XCTestCase {
         XCTAssertTrue(speech.label.trimmingCharacters(in: .whitespaces).isEmpty, "bubble stayed: \(speech.label)")
     }
 }
+
+final class TummyUITests: XCTestCase {
+    func testFeedingFillsTheTummyMakesItFatThenItPoops() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        let tummy = any["tummy"]
+        XCTAssertTrue(tummy.waitForExistence(timeout: 5))
+        XCTAssertTrue(tummy.label.contains("0%"), tummy.label)
+        func shot(_ n: String) {
+            guard let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] else { return }
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent(n + ".png"))
+        }
+        shot("tummy-0")
+        any["open.feed"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.8))
+        let pet = any["pet"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+        let tiles = any.matching(NSPredicate(format: "identifier BEGINSWITH 'tile.'"))
+        for i in 1...4 {
+            tiles.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.05, thenDragTo: pet, withVelocity: .slow, thenHoldForDuration: 0.1)
+            RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+            if i == 2 { XCTAssertTrue(tummy.label.contains("50%"), tummy.label); shot("tummy-50") }
+        }
+        XCTAssertTrue(tummy.label.contains("100%"), tummy.label)
+        any["drawer.close"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.7))
+        shot("tummy-100")
+        // About to poop: then it's empty again.
+        XCTAssertTrue(any["poop"].waitForExistence(timeout: 5), "a full tummy should poop")
+        RunLoop.current.run(until: Date().addingTimeInterval(1.2))
+        XCTAssertTrue(tummy.label.contains("0%"), tummy.label)
+        shot("tummy-pooped")
+    }
+}

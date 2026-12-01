@@ -102,6 +102,9 @@ final class GameStore {
             let due = s.digesting.filter { $0 <= t }
             s.digesting.removeAll { $0 <= t }
             for date in due { s.poops += makePiles(at: date) }
+            // Pooped: the tummy is empty again.
+            s.fullness = 0
+            s.fullnessAt = t
         }
     }
 
@@ -129,9 +132,22 @@ final class GameStore {
     func mood(at t: Date) -> PetMood {
         if state.poops.contains(where: { t.timeIntervalSince($0.droppedAt) >= rules.angerDelay }) { return .angry }
         if !state.poops.isEmpty { return .uneasy }
-        if let fed = state.lastFedAt, t.timeIntervalSince(fed) < rules.happyWindow { return .happy }
+        if fullness(at: t) >= rules.happyFrom { return .happy }
         return .okay
     }
+
+    // MARK: Tummy
+
+    /// How full the tummy is (0 empty ... 1 full). It empties slowly as the pet digests; a full tummy
+    /// waiting to poop stays full.
+    func fullness(at t: Date) -> Double {
+        if !state.digesting.isEmpty { return 1 }
+        guard let since = state.fullnessAt else { return state.fullness }
+        return max(0, state.fullness - t.timeIntervalSince(since) / rules.tummyEmptiesIn)
+    }
+
+    var fullness: Double { fullness(at: now()) }
+    var isHungry: Bool { fullness < rules.hungryBelow }
 
     // MARK: Brushing
 
@@ -182,7 +198,7 @@ final class GameStore {
 
     func canFeed() -> FeedResult {
         if mood == .angry { return .angry }
-        if state.digesting.count >= rules.maxDigesting { return .full }
+        if fullness >= 1 { return .full }
         return .ate
     }
 
@@ -195,7 +211,12 @@ final class GameStore {
         mutate { s in
             s.food[foodID]! -= 1
             if s.food[foodID] == 0 { s.food[foodID] = nil }
-            s.digesting.append(t.addingTimeInterval(rules.digestDelay))
+            // Fills the tummy; when it's completely full, the pet poops a moment later.
+            // (Within 1% counts as full: the tummy empties a tiny bit between meals.)
+            let f = fullness(at: t) + rules.fullnessPerMeal
+            s.fullness = f >= 0.99 ? 1 : f
+            s.fullnessAt = t
+            if s.fullness >= 1 { s.digesting.append(t.addingTimeInterval(rules.digestDelay)) }
             s.lastFedAt = t
             s.mealsEaten += 1
         }

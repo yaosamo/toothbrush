@@ -5,7 +5,16 @@ struct Rules {
     /// One full brushing session.
     var brushDuration: TimeInterval = 120
 
-    /// How long after eating the pet poops (a short beat so you see it eat first).
+    /// How much one meal fills the tummy (0...1). Full tummy = huge panda that poops, then it's empty again.
+    var fullnessPerMeal = 0.25
+    /// How long a completely full tummy takes to empty by itself (digesting) if it doesn't fill up.
+    var tummyEmptiesIn: TimeInterval = 10 * 60 * 60
+    /// Below this the pet is hungry.
+    var hungryBelow = 0.15
+    /// At or above this (and no mess) the pet is happy.
+    var happyFrom = 0.3
+
+    /// How long after the tummy gets full the pet poops (a beat so you see it get huge first).
     var digestDelay: TimeInterval = 2
     /// Chance the pet eats a poop you offer it (it refuses otherwise, and always when angry).
     var poopEatChance = 0.4
@@ -13,10 +22,6 @@ struct Rules {
     var pileWeights: [Double] = [0.6, 0.3, 0.1]
     /// A poop left this long makes the pet angry.
     var angerDelay: TimeInterval = 30 * 60
-    /// Meals the pet can digest at once before it's "full" and refuses food.
-    var maxDigesting = 3
-    /// Fed within this window (and no mess) → happy.
-    var happyWindow: TimeInterval = 6 * 60 * 60
 
     /// Every Nth brushing earns a Rainbow Box (a new place and a new trick) instead of a normal gift.
     var rainbowEvery = 5
