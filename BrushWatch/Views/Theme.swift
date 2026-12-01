@@ -54,11 +54,12 @@ extension Item {
     var tint: Color { color.map(Color.init(hex:)) ?? rarity.color }
 }
 
+/// Fills are shapes, not plain colors: a plain color background next to the status bar bleeds up into it.
 struct PixelPanel: ViewModifier {
     var fill: Color = .paper
     func body(content: Content) -> some View {
         content
-            .background(fill)
+            .background(Rectangle().fill(fill))
             .overlay(Rectangle().stroke(Color.ink, lineWidth: 3))
             .background(Rectangle().fill(Color.ink).offset(x: 4, y: 4))
     }
@@ -78,7 +79,7 @@ struct PixelButtonStyle: ButtonStyle {
             .lineLimit(1).minimumScaleFactor(0.7)
             .foregroundStyle(Color.ink)
             .padding(.horizontal, compact ? 4 : 14).padding(.vertical, 12)
-            .background(fill)
+            .background(Rectangle().fill(fill))
             .overlay(Rectangle().stroke(Color.ink, lineWidth: 3))
             .background(Rectangle().fill(Color.ink).offset(x: configuration.isPressed ? 1 : 4, y: configuration.isPressed ? 1 : 4))
             .offset(x: configuration.isPressed ? 3 : 0, y: configuration.isPressed ? 3 : 0)

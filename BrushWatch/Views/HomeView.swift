@@ -315,7 +315,7 @@ struct HomeView: View {
                     .animation(.spring(duration: 0.4), value: f)
             }
             .frame(width: 64, height: 12)
-            .background(Color.white)
+            .background(Rectangle().fill(Color.white))
             .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
         }
         .padding(.horizontal, 8).padding(.vertical, 9)

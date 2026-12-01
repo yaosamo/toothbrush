@@ -9,7 +9,7 @@ struct ProfileAvatar: View {
         PixelSprite(rows: Panda.headSparkly, palette: Panda.palette)
             .padding(size * 0.12)
             .frame(width: size, height: size)
-            .background(Color(hex: profile.color))
+            .background(Rectangle().fill(Color(hex: profile.color)))
             .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
     }
 }

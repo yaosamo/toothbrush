@@ -182,7 +182,7 @@ struct DrawerTile: View {
             if let b = entry.badge {
                 Text(b).font(.pixel(11)).foregroundStyle(.white)
                     .padding(.horizontal, 4).padding(.vertical, 1)
-                    .background(Color.ink)
+                    .background(Rectangle().fill(Color.ink))
                     .offset(x: 4, y: -5)
             }
         }
