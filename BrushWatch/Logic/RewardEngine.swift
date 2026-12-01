@@ -14,8 +14,10 @@ enum RewardEngine {
         var foodPicks: [String: Int] = [:]
         var gear: [Item] = []
 
-        // Gear the player doesn't own yet. If they own everything, they get extra food instead.
-        var locked = ItemCategory.unlockables.flatMap(catalog.items(in:)).filter { !state.unlocked.contains($0.id) }
+        // Clothes and accessories the player doesn't own yet (places and tricks only come in Rainbow Boxes).
+        // If they own all of them, they get extra food instead.
+        var locked = ItemCategory.unlockables.filter { $0 != .location && $0 != .action }
+            .flatMap(catalog.items(in:)).filter { !state.unlocked.contains($0.id) }
         var extraFood = 0
         for _ in 0..<rules.giftGearCount {
             guard let pick = weightedPick(locked, rng: &rng) else { extraFood += 1; continue }
@@ -41,15 +43,13 @@ enum RewardEngine {
 
     /// A Rainbow Box: a normal gift plus a new place and a new trick (when there are any left).
     static func rollRainbow<R: RandomNumberGenerator>(catalog: Catalog, state: GameState, rules: Rules, rng: inout R) -> [Reward] {
-        var normal = roll(catalog: catalog, state: state, rules: rules, rng: &rng)
+        let normal = roll(catalog: catalog, state: state, rules: rules, rng: &rng)
         var extras: [Reward] = []
         let taken = Set(normal.map(\.item.id))
         for category in [ItemCategory.location, .action] {
             let locked = catalog.items(in: category).filter { !state.unlocked.contains($0.id) && !taken.contains($0.id) }
             if let pick = weightedPick(locked, rng: &rng) { extras.append(Reward(item: pick, quantity: 1, isNew: true)) }
         }
-        // If the normal part already rolled a place or trick, keep it; the extras come first.
-        normal.removeAll { r in extras.contains { $0.item.id == r.item.id } }
         return extras + normal
     }
 

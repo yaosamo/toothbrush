@@ -72,8 +72,11 @@ struct GameStoreTests {
 
     @Test func giftsNeverRepeatOwnedGearAndFallBackToFood() {
         let s = makeStore()
-        let gearCount = ItemCategory.unlockables.flatMap(s.catalog.items(in:)).count
-        var seen = Set(s.state.unlocked)
+        // Normal gifts give only wearables (places and tricks come in Rainbow Boxes).
+        let wearables = ItemCategory.unlockables.filter { $0 != .location && $0 != .action }
+            .flatMap(s.catalog.items(in:)).map(\.id)
+        let gearCount = wearables.count
+        var seen = Set(s.state.unlocked).intersection(wearables)
         for _ in 0..<(gearCount + 5) {
             s.debugGiveGift()
             for r in s.openGift()! where r.item.category != .food {
@@ -533,14 +536,17 @@ struct PandaSpriteTests {
         for (i, f) in Panda.fatBodies.enumerated() {
             let w = f.rows[0].count
             #expect(f.rows.allSatisfy { $0.count == w }, "fat stage \(i) has ragged rows")
-            #expect(w == 16 + 4 * i)
+            #expect(w == 16 + 6 * i)
             #expect(f.x * 2 + w == 22, "fat stage \(i) isn't centered")
         }
+        // The huge belly is about 3x the normal one; the head never changes size.
+        let area = { (r: [String]) in r.joined().filter { $0 != "." }.count }
+        #expect(Double(area(Panda.fatBodies[3].rows)) / Double(area(Panda.body)) > 2.8)
         #expect(Panda.fatStage(0) == 0 && Panda.fatStage(0.5) == 1 && Panda.fatStage(0.75) == 2 && Panda.fatStage(1) == 3)
         for airborne in [false, true] {
             for fat in 0...3 {
                 for layer in Panda.layers(head: Panda.headSparkly, airborne: airborne, bob: 0, fat: fat) {
-                    #expect(layer.y >= 0 && layer.y + layer.rows.count <= Panda.height, "fat \(fat) too tall")
+                    #expect(layer.y >= 0 && layer.y + layer.rows.count <= Panda.canvasHeight, "fat \(fat) too tall")
                     #expect(layer.x >= 0 && layer.x + (layer.rows.map(\.count).max() ?? 0) <= Panda.canvasWidth, "fat \(fat) too wide")
                 }
             }
@@ -600,5 +606,23 @@ extension Rules {
         var r = Rules.standard
         r.fullnessPerMeal = 1
         return r
+    }
+}
+
+@Suite struct GiftContentsTests {
+    @Test func normalGiftsNeverGivePlacesOrTricks() {
+        var rng = SystemRandomNumberGenerator()
+        let state = GameState()
+        for _ in 0..<300 {
+            let r = RewardEngine.roll(catalog: .bundled, state: state, rules: .standard, rng: &rng)
+            #expect(!r.contains { $0.item.category == .location || $0.item.category == .action })
+        }
+    }
+
+    @Test func rainbowBoxGivesAPlaceAndATrick() {
+        var rng = SystemRandomNumberGenerator()
+        let r = RewardEngine.rollRainbow(catalog: .bundled, state: GameState(), rules: .standard, rng: &rng)
+        #expect(r.contains { $0.item.category == .location })
+        #expect(r.contains { $0.item.category == .action })
     }
 }

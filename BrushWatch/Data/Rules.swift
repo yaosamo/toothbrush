@@ -29,7 +29,7 @@ struct Rules {
     /// Different foods per gift, and how many of each.
     var giftFoodKinds = 2...3
     var giftFoodQuantity = 1...3
-    /// Wearables, locations or tricks per gift (only ones the player doesn't have yet).
+    /// Wearables per normal gift (only ones the player doesn't have yet; places and tricks come only in Rainbow Boxes).
     var giftGearCount = 1
 
     /// What a brand new player starts with.
