@@ -1,0 +1,306 @@
+{
+ "foodThanks": [
+  {
+   "file": "foodThanks_01.m4a",
+   "text": "Ммм, вкусно, спасибо!"
+  },
+  {
+   "file": "foodThanks_02.m4a",
+   "text": "О, спасибо!"
+  },
+  {
+   "file": "foodThanks_03.m4a",
+   "text": "Вкуснотааа!"
+  },
+  {
+   "file": "foodThanks_04.m4a",
+   "text": "Лепота!"
+  },
+  {
+   "file": "foodThanks_05.m4a",
+   "text": "Ммм, красота!"
+  },
+  {
+   "file": "foodThanks_06.m4a",
+   "text": "О да, спасибо!"
+  }
+ ],
+ "brushPrompt": [
+  {
+   "file": "brushPrompt_01.m4a",
+   "text": "Давай почистим зубки!"
+  },
+  {
+   "file": "brushPrompt_02.m4a",
+   "text": "Давай почистим зубы!"
+  },
+  {
+   "file": "brushPrompt_03.m4a",
+   "text": "Ну что, ты готов почистить зубы?"
+  }
+ ],
+ "poopUneasy": [
+  {
+   "file": "poopUneasy_01.m4a",
+   "text": "Фууу! Можешь это убрать?"
+  },
+  {
+   "file": "poopUneasy_02.m4a",
+   "text": "Ты можешь это убрать?"
+  },
+  {
+   "file": "poopUneasy_03.m4a",
+   "text": "Фу-у-у, что это?"
+  },
+  {
+   "file": "poopUneasy_04.m4a",
+   "text": "Ох, что это? Убери это, пожалуйста."
+  },
+  {
+   "file": "poopUneasy_05.m4a",
+   "text": "Фу, убери, пожалуйста."
+  },
+  {
+   "file": "poopUneasy_06.m4a",
+   "text": "Ой, что это так пахнет?"
+  }
+ ],
+ "poopAngry": [
+  {
+   "file": "poopAngry_01.m4a",
+   "text": "Ну! Убери это всё!"
+  },
+  {
+   "file": "poopAngry_02.m4a",
+   "text": "Нужно убрать это всё. Я весь в какашках!"
+  },
+  {
+   "file": "poopAngry_03.m4a",
+   "text": "Нужно всё убрать. Кругом какашки!"
+  }
+ ],
+ "poopOne": [
+  {
+   "file": "poopOne_01.m4a",
+   "text": "Ой-ой… хи-хи!"
+  }
+ ],
+ "poopMany": [
+  {
+   "file": "poopMany_01.m4a",
+   "text": "Кажется, я пукнул… две кучи! Ой, девять куч!"
+  }
+ ],
+ "relief": [
+  {
+   "file": "relief_01.m4a",
+   "text": "Ааааах…"
+  },
+  {
+   "file": "relief_02.m4a",
+   "text": "Ну вот, так лучше."
+  }
+ ],
+ "refusePoop": [
+  {
+   "file": "refusePoop_01.m4a",
+   "text": "Буэээ!"
+  },
+  {
+   "file": "refusePoop_02.m4a",
+   "text": "Нет, никогда! Ни за что, ни за что! Нет!"
+  },
+  {
+   "file": "refusePoop_03.m4a",
+   "text": "Фу, это же какашка!"
+  },
+  {
+   "file": "refusePoop_04.m4a",
+   "text": "Противно!"
+  },
+  {
+   "file": "refusePoop_05.m4a",
+   "text": "Нет, нет, нет!"
+  }
+ ],
+ "cleanFirst": [
+  {
+   "file": "cleanFirst_01.m4a",
+   "text": "Убери сначала всё!"
+  },
+  {
+   "file": "cleanFirst_02.m4a",
+   "text": "Сначала убери всё вокруг!"
+  }
+ ],
+ "hungry": [
+  {
+   "file": "hungry_01.m4a",
+   "text": "Положи мне в рот!"
+  },
+  {
+   "file": "hungry_02.m4a",
+   "text": "Давай в рот! Ааа… Я голодный!"
+  },
+  {
+   "file": "hungry_03.m4a",
+   "text": "Положи мне в рот еду. Ам-ням-ням, я голодный!"
+  },
+  {
+   "file": "hungry_04.m4a",
+   "text": "Накорми меня! Ааа…"
+  }
+ ],
+ "full": [
+  {
+   "file": "full_01.m4a",
+   "text": "Ооо, я так наелся!"
+  },
+  {
+   "file": "full_02.m4a",
+   "text": "Ммм, я такой толстенький, наелся. Хорошо!"
+  }
+ ],
+ "dressNice": [
+  {
+   "file": "dressNice_01.m4a",
+   "text": "О, какой я модный!"
+  },
+  {
+   "file": "dressNice_02.m4a",
+   "text": "О, е-е!"
+  }
+ ],
+ "dressAsk": [
+  {
+   "file": "dressAsk_01.m4a",
+   "text": "А ну-ка, надень на меня это!"
+  },
+  {
+   "file": "dressAsk_02.m4a",
+   "text": "А ну-ка, надень на меня!"
+  },
+  {
+   "file": "dressAsk_03.m4a",
+   "text": "Давай, надевай!"
+  },
+  {
+   "file": "dressAsk_04.m4a",
+   "text": "Давай, одень меня!"
+  }
+ ],
+ "teleport": [
+  {
+   "file": "teleport_01.m4a",
+   "text": "О, классное место! Смотри, как тут всё интересно!"
+  },
+  {
+   "file": "teleport_02.m4a",
+   "text": "О, где я?"
+  },
+  {
+   "file": "teleport_03.m4a",
+   "text": "Что это? Что произошло?"
+  },
+  {
+   "file": "teleport_04.m4a",
+   "text": "Я телепортировался!"
+  }
+ ],
+ "locked": [
+  {
+   "file": "locked_01.m4a",
+   "text": "Почисти зубки, чтобы разблокировать!"
+  },
+  {
+   "file": "locked_02.m4a",
+   "text": "Почисти зубы, и тогда это откроется!"
+  },
+  {
+   "file": "locked_03.m4a",
+   "text": "Просто чисти зубы, и ты увидишь больше вещей!"
+  }
+ ],
+ "notUntilClean": [
+  {
+   "file": "notUntilClean_01.m4a",
+   "text": "Нет, пока ты не уберёшь какашки! Нет!"
+  },
+  {
+   "file": "notUntilClean_02.m4a",
+   "text": "Пока ты не почистишь всю мою комнату!"
+  }
+ ],
+ "purr": [
+  {
+   "file": "purr_01.m4a",
+   "text": "*мурррр*"
+  },
+  {
+   "file": "purr_02.m4a",
+   "text": "*мурррр*"
+  },
+  {
+   "file": "purr_03.m4a",
+   "text": "*мурррр*"
+  },
+  {
+   "file": "purr_04.m4a",
+   "text": "*мурррр*"
+  }
+ ],
+ "giggle": [
+  {
+   "file": "giggle_01.m4a",
+   "text": "Хи-хи-хи!"
+  },
+  {
+   "file": "giggle_02.m4a",
+   "text": "Хе-хе-хе!"
+  },
+  {
+   "file": "giggle_03.m4a",
+   "text": "Хи-хи!"
+  },
+  {
+   "file": "giggle_04.m4a",
+   "text": "Хи-хи-хи!"
+  }
+ ],
+ "tickle": [
+  {
+   "file": "tickle_01.m4a",
+   "text": "Хи-хи! Щекотно!"
+  }
+ ],
+ "brushGrab": [
+  {
+   "file": "brushGrab_01.m4a",
+   "text": "Бери свою зубную щётку, Sonic Brush!"
+  },
+  {
+   "file": "brushGrab_02.m4a",
+   "text": "Бери свою зубную щётку, и начнём!"
+  }
+ ],
+ "brushStart": [
+  {
+   "file": "brushStart_01.m4a",
+   "text": "Давай почистим эти зубы! О, е!"
+  },
+  {
+   "file": "brushStart_02.m4a",
+   "text": "Давай почистим все зубы!"
+  }
+ ],
+ "brushDone": [
+  {
+   "file": "brushDone_01.m4a",
+   "text": "Чистенькие зубки! Посмотри, какие беленькие!"
+  },
+  {
+   "file": "brushDone_02.m4a",
+   "text": "Зубки блестят!"
+  }
+ ]
+}

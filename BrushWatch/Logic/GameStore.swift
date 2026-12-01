@@ -3,15 +3,6 @@ import Observation
 
 enum PetMood: String, CaseIterable {
     case happy, okay, uneasy, angry
-
-    var line: String {
-        switch self {
-        case .happy: "Yummy! Thank youuu!"
-        case .okay: "Let's brush our teeth!"
-        case .uneasy: "Ewww… can you clean that?"
-        case .angry: "HMPH! Clean up my mess!"
-        }
-    }
 }
 
 enum TrickResult: Equatable {

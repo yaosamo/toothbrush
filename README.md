@@ -16,7 +16,7 @@ All timings and gift sizes live in `BrushWatch/Data/Rules.swift`.
 
 ## Voice
 
-Everything the pet says out loud is spoken in its own voice: [Chatterbox](https://github.com/resemble-ai/chatterbox) (Resemble AI, MIT), cloning `tools/voice_ref_heart.wav` with high emotion, pitched up 3 semitones. Lines live in `Lines` (`Logic/Voice.swift`), written the way they should sound ("EWWWWWW… that's POOP!"); lines in *asterisks* (tricks, purring) are actions, shown but never spoken. `tools/generate_voice.py` pre-records them into `BrushWatch/Voice/line_<key>.m4a` on the Mac (see its header); the phone only plays them. `VoiceTests.everyLineHasARecording` fails if a spoken line has no recording.
+The pet speaks with our own recordings (`~/Desktop/Toothbrush/sounds-lines/`, Russian). `tools/process_voice_lines.py` cleans them (trim, denoise, even loudness), raises the pitch (`--pitch`, default +5 semitones) and writes `BrushWatch/Voice/<moment>_NN.m4a` plus `voice.json`; its table maps each recording to a moment (`VoiceLine`) and the subtitle it shows. A random take plays per moment. Trick names are action subtitles in *asterisks*, not spoken.
 
 ## Players
 

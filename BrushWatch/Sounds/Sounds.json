@@ -36,9 +36,6 @@
  "whoosh": [
   "whoosh_01.m4a"
  ],
- "purr": [
-  "purr_01.m4a"
- ],
  "germSpin": [
   "germ_spin_01.m4a"
  ],
@@ -53,8 +50,5 @@
  ],
  "germFaint": [
   "germ_faint_01.m4a"
- ],
- "giggle": [
-  "giggle_01.m4a"
  ]
 }

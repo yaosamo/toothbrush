@@ -3,15 +3,14 @@ import Foundation
 
 /// Plays the game's sounds from `Sounds/` and the background music.
 ///
-/// `Sounds.json` groups clips by kind; each play picks one at random. Farts and the giggle come from our
-/// recording; chewing, pops, boing, whoosh and purr are generated. Farts only ever play when the pet poops.
+/// `Sounds.json` groups clips by kind; each play picks one at random. Farts come from our recording;
+/// chewing, pops, boing and whoosh are generated. Farts only ever play when the pet poops.
+/// (The pet's voice, giggles and purrs are in `Voice`.)
 /// Music (both CC0, from OpenGameArt): home is "Flowerbed Fields [Loop]" by Zane Little Music
 /// (opengameart.org/content/flowerbed-fields-loop); brushing is "Jump" by ThePixel (opengameart.org/content/jump).
 final class Sounds {
     enum Kind: String {
-        case fart, bigFart, chew, pop, boing, whoosh, purr
-        /// The pet giggling when you tap it (from our recording).
-        case giggle
+        case fart, bigFart, chew, pop, boing, whoosh
         /// Germs brushed away, one per exit: spins off, squashed flat, rockets away, boing-pops, faints.
         case germSpin, germSplat, germZoom, germBoing, germFaint
     }

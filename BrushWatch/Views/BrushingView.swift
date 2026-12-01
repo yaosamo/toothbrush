@@ -52,7 +52,7 @@ struct BrushingView: View {
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
             Sounds.shared.switchMusic(to: .brushing)
-            if ble.brushOn { start() } else { Voice.shared.speak(Lines.turnOnBrush) }
+            if ble.brushOn { start() } else { Voice.shared.say(.brushGrab) }
         }
         .onChange(of: ble.brushOn) { _, on in
             guard !finished else { return }
@@ -60,7 +60,7 @@ struct BrushingView: View {
                 if clock == nil { start() } else { clock?.resume(at: Date()) }
             } else if !manual {
                 clock?.pause(at: Date())
-                Voice.shared.speak(Lines.turnOnBrush)
+                Voice.shared.say(.brushGrab)
             }
             UIImpactFeedbackGenerator(style: on ? .medium : .soft).impactOccurred()
         }
@@ -76,6 +76,7 @@ struct BrushingView: View {
     private func start(manual: Bool = false) {
         self.manual = manual
         clock = SessionClock(running: true, at: Date())
+        Voice.shared.say(.brushStart)
     }
 
     // MARK: Overlay
@@ -130,7 +131,7 @@ struct BrushingView: View {
             }
         }()
         return VStack(spacing: 12) {
-            Text(Lines.turnOnBrush).font(.pixel(22)).multilineTextAlignment(.center)
+            Text("Turn on your sonic brush!").font(.pixel(22)).multilineTextAlignment(.center)
             // Tap to pair or check the Sonicare.
             Button { showBrushSetup = true } label: {
                 HStack(spacing: 8) {
@@ -159,7 +160,7 @@ struct BrushingView: View {
 
     private func finish() {
         finished = true
-        Voice.shared.speak(Lines.sparkly)
+        Voice.shared.say(.brushDone)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         onComplete()
     }

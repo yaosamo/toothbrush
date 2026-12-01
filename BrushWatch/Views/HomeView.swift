@@ -111,7 +111,10 @@ struct HomeView: View {
                 .coordinateSpace(name: Self.space)
                 .animation(drawerAnimation, value: drawer)
                 // The pet says how it feels when its mood changes (unless it's mid-sentence).
-                .onChange(of: mood) { _, new in if speech == nil { say(new.line) } }
+                .onChange(of: mood) { _, new in
+                    // Complains when there's poop around; otherwise the mood shows on its face.
+                    if speech == nil, new == .uneasy || new == .angry { speak(new == .angry ? .poopAngry : .poopUneasy) }
+                }
                 // The drawer's bottom row sits over the home indicator: make iOS wait before
                 // treating an upward drag there as "go home", so items can be dragged out.
                 .defersSystemGestures(on: drawer == nil ? [] : .bottom)
@@ -121,7 +124,7 @@ struct HomeView: View {
         .task {
             // A hello with how the pet feels, then the bubble goes away.
             try? await Task.sleep(for: .seconds(0.6))
-            if speech == nil { say(store.mood.line) }
+            if speech == nil { speak(greeting) }
             while !Task.isCancelled {
                 store.tick()
                 try? await Task.sleep(for: .seconds(1))
@@ -129,7 +132,7 @@ struct HomeView: View {
         }
         .onChange(of: store.state.poops.count) { old, new in
             if new > old {
-                say(new - old > 1 ? Lines.piles(new - old) : Lines.oops)
+                speak(new - old > 1 ? .poopMany : .poopOne)
                 Sounds.shared.play(new - old > 1 ? .bigFart : .fart)
                 UIImpactFeedbackGenerator(style: .soft).impactOccurred()
             }
@@ -220,7 +223,7 @@ struct HomeView: View {
                 .rotationEffect(.degrees(pose.rotation))
                 .offset(x: pose.x, y: pose.y)
                 .animation(.spring(duration: 0.2), value: overPet)
-                .onTapGesture { run(.squash); Sounds.shared.play(.giggle, minGap: 0.8) }
+                .onTapGesture { run(.squash); if !Voice.shared.isSpeaking { speak(.giggle) } }
                 // Hold the pet: it purrs and is happy for as long as you hold.
                 .onLongPressGesture(minimumDuration: 0.35, maximumDistance: 30, perform: {}, onPressingChanged: { pressing in
                     if pressing { schedulePurr() } else { stopPurring() }
@@ -393,7 +396,7 @@ struct HomeView: View {
             }
             HStack(spacing: 8) {
                 ForEach(DrawerKind.allCases) { kind in
-                    Button { drawer = kind } label: { Text(kind.title).frame(maxWidth: .infinity) }
+                    Button { openDrawer(kind) } label: { Text(kind.title).frame(maxWidth: .infinity) }
                         .buttonStyle(PixelButtonStyle(fill: kind.color, compact: true))
                         .accessibilityIdentifier("open.\(kind.rawValue)")
                 }
@@ -409,6 +412,19 @@ struct HomeView: View {
 
     // MARK: Drawers
 
+    /// Opens a drawer; the pet asks for food (if it hasn't eaten in a while) or to be dressed.
+    private func openDrawer(_ kind: DrawerKind) {
+        drawer = kind
+        guard speech == nil, store.mood != .angry else { return }
+        switch kind {
+        case .feed:
+            if store.state.lastFedAt.map({ Date().timeIntervalSince($0) > 3600 }) ?? true { speak(.hungry) }
+        case .dress:
+            if Bool.random() { speak(.dressAsk) }
+        default: break
+        }
+    }
+
     private func drawerView(_ kind: DrawerKind) -> some View {
         let liftedID: String? = held?.source == .drawer ? held?.item.id : nil
         let close = { drawer = nil }
@@ -423,9 +439,9 @@ struct HomeView: View {
                               emptyText: "No food yet.\nBrush your teeth to earn gifts!",
                               counter: "\(store.pantry.reduce(0) { $0 + $1.count }) snacks",
                               liftedID: liftedID,
-                              onClose: close, onTap: { _ in say(Lines.dragFood) },
+                              onClose: close, onTap: { _ in speak(.hungry) },
                               onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag,
-                              onLocked: { _ in say(Lines.locked) })
+                              onLocked: { _ in speak(.locked) })
         case .dress:
             let items = store.catalog.items(in: dressTab)
             let owned = items.filter(store.isUnlocked)
@@ -439,7 +455,7 @@ struct HomeView: View {
                               liftedID: liftedID,
                               onClose: close, onTap: tapWearable,
                               onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag,
-                              onLocked: { _ in say(Lines.locked) })
+                              onLocked: { _ in speak(.locked) })
         case .tricks:
             return ItemDrawer(kind: kind, tab: .constant(.action),
                               entries: store.tricks.map { DrawerEntry(item: $0) }
@@ -449,7 +465,7 @@ struct HomeView: View {
                               liftedID: liftedID,
                               onClose: close, onTap: perform,
                               onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag,
-                              onLocked: { _ in say(Lines.locked) })
+                              onLocked: { _ in speak(.locked) })
         case .places:
             let places = store.catalog.items(in: .location)
             // Places with real art first.
@@ -464,7 +480,7 @@ struct HomeView: View {
                               liftedID: liftedID,
                               onClose: close, onTap: goTo,
                               onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag,
-                              onLocked: { _ in say(Lines.locked) })
+                              onLocked: { _ in speak(.locked) })
         }
     }
 
@@ -473,14 +489,14 @@ struct HomeView: View {
         if store.equipped(item.category)?.id == item.id {
             takeOff(item.category)
         } else {
-            say(Lines.dragOnto)
+            speak(.dressAsk)
         }
     }
 
     private func goTo(_ place: Item) {
         guard store.equipped(.location)?.id != place.id else { return }
         withAnimation(.easeInOut(duration: 0.35)) { store.equip(place) }
-        say(Lines.ooh(place))
+        speak(.teleport)
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
@@ -503,9 +519,12 @@ struct HomeView: View {
         switch item.category {
         case .food where onPet:
             switch store.feed(item.id) {
-            case .ate: run(.squash); cheer(); Sounds.shared.play(.chew); used = true  // just chewing, no words
-            case .angry: say(Lines.cleanFirst); run(.shake)
-            case .full: say(Lines.full)
+            case .ate:
+                run(.squash); cheer(); Sounds.shared.play(.chew); used = true
+                // Chews first, then says thank you.
+                Task { try? await Task.sleep(for: .seconds(0.9)); speak(.foodThanks) }
+            case .angry: speak(.cleanFirst); run(.shake)
+            case .full: speak(.full)
             case .none: break
             }
         case .location where !drawerFrame.contains(point):
@@ -515,7 +534,7 @@ struct HomeView: View {
         case .headgear, .shirt, .bottoms, .accessory:
             if onPet {
                 store.equip(item)
-                say(Lines.lookingGood)
+                speak(.dressNice)
                 run(.bounce); used = true
             }
         default:
@@ -553,7 +572,7 @@ struct HomeView: View {
             Sounds.shared.play(.chew)
             land(at: CGPoint(x: petFrame.midX, y: petFrame.midY), scale: 0.2)
         case .refused:
-            say(store.mood == .angry ? Lines.cleanFirst : Lines.poopNo.randomElement()!)
+            speak(store.mood == .angry ? .cleanFirst : .refusePoop)
             run(.shake)
             flyHome()
         }
@@ -563,6 +582,7 @@ struct HomeView: View {
     /// Start (or continue) dragging a worn item off the pet.
     private func grab(_ slot: ItemCategory, at: CGPoint, from: CGPoint) {
         if held == nil {
+            stopPurring(silently: true)  // a drag, not a cuddle
             guard let item = store.equipped(slot) else { return }
             held = Held(item: item, source: .pet(slot), at: at, home: from)
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
@@ -585,7 +605,6 @@ struct HomeView: View {
     private func takeOff(_ slot: ItemCategory, animateFrom ghost: Bool = false) {
         guard let item = store.equipped(slot) else { return }
         store.unequip(slot)
-        say(Lines.tookOff(item))
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         if ghost {
             // Into the open drawer if there is one, else just poof where it was dropped.
@@ -630,7 +649,7 @@ struct HomeView: View {
         burst(.puff, at: point)
         Sounds.shared.play(.pop, volume: 0.7)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        if store.state.poops.isEmpty { say(Lines.muchBetter) }
+        if store.state.poops.isEmpty { speak(.relief) }
     }
 
     private func burst(_ icon: PixelIcon, at point: CGPoint) {
@@ -654,7 +673,7 @@ struct HomeView: View {
             }
             UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
         case .angry:
-            say(Lines.notUntilClean)
+            speak(.notUntilClean)
             run(.shake)
         case .locked:
             break
@@ -696,12 +715,12 @@ struct HomeView: View {
         guard !purring else { return }
         purring = true
         cheering = true
-        say(Lines.purr)
-        Sounds.shared.startLoop(.purr)
+        speak(.purr)
         purrTask = Task {
             var beat = 0
             while !Task.isCancelled {
                 if beat % 3 == 0 { run(.purr) }
+                if beat > 0, !Voice.shared.isSpeaking { speak(.purr) }
                 if beat % 2 == 0, petFrame != .zero {
                     burst(.heart, at: CGPoint(x: petFrame.midX + CGFloat.random(in: -50...50), y: petFrame.minY + 20))
                 }
@@ -712,14 +731,16 @@ struct HomeView: View {
         }
     }
 
-    private func stopPurring() {
+    /// Stops purring; `silently` skips the giggle (e.g. when the touch turned into dragging an item off).
+    private func stopPurring(silently: Bool = false) {
         purrTask?.cancel()
         purrTask = nil
         guard purring else { return }
         purring = false
         cheering = false
-        Sounds.shared.stopLoop(.purr)
-        say(Lines.again)
+        Voice.shared.stop()
+        if silently { speech = nil; return }
+        speak(.tickle)
     }
 
     /// The happy closed-eye face for one second.
@@ -764,10 +785,32 @@ struct HomeView: View {
 
     // MARK: Speech
 
-    /// Shows a line in the bubble (and says it), then hides it. Longer lines stay a little longer.
+    /// The pet says one of its recorded lines; the bubble shows what it says until it's done.
+    private func speak(_ line: VoiceLine) {
+        guard let said = Voice.shared.say(line) else { return }
+        speech = said.text
+        let text = said.text
+        Task {
+            try? await Task.sleep(for: .seconds(max(1.8, said.duration + 0.6)))
+            if speech == text { speech = nil }
+        }
+    }
+
+    /// Hello when the home screen opens: about the poop if there is some, hungry if it hasn't eaten
+    /// for a while, otherwise time to brush.
+    private var greeting: VoiceLine {
+        switch store.mood {
+        case .angry: return .poopAngry
+        case .uneasy: return .poopUneasy
+        default:
+            let hungry = store.state.lastFedAt.map { Date().timeIntervalSince($0) > 6 * 3600 } ?? true
+            return hungry ? .hungry : .brushPrompt
+        }
+    }
+
+    /// Shows an action subtitle (a trick), then hides it.
     private func say(_ text: String) {
         speech = text
-        Voice.shared.speak(text)
         let seconds = min(4.5, max(2.2, Double(text.count) * 0.09))
         Task {
             try? await Task.sleep(for: .seconds(seconds))

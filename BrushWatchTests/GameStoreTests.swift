@@ -526,18 +526,21 @@ struct PandaSpriteTests {
 }
 
 struct VoiceTests {
-    /// Run with TEST_RUNNER_DUMP_LINES=/path/lines.json to export the lines for tools/generate_voice.py.
-    @Test func everyLineHasARecording() throws {
-        let lines = Lines.all(Catalog.bundled)
-        if let out = ProcessInfo.processInfo.environment["DUMP_LINES"] {
-            try JSONEncoder().encode(lines.map { ["text": $0, "key": Voice.key($0)] }).write(to: URL(fileURLWithPath: out))
+    @Test func everyMomentHasRecordings() {
+        let v = Voice.shared
+        for line in VoiceLine.allCases {
+            let clips = v.clips[line.rawValue] ?? []
+            #expect(!clips.isEmpty, "no recording for \(line)")
+            for c in clips {
+                #expect(Voice.url(for: c) != nil, "missing file \(c.file)")
+                #expect(!c.text.isEmpty)
+            }
         }
-        for line in lines { #expect(Voice.url(for: line) != nil, "no recording for: \(line)") }
+        #expect(Set(v.clips.keys) == Set(VoiceLine.allCases.map(\.rawValue)), "voice.json and VoiceLine disagree")
     }
 
-    @Test func keysAreStableAndIgnoreCase() {
-        #expect(Voice.key("Hello") == Voice.key(" hello "))
-        #expect(Voice.key("Hello") != Voice.key("Hullo"))
-        #expect(Voice.key("a") == "af63dc4c8601ec8c")  // FNV-1a 64 of "a"
+    @Test func actionsAreNotSpeech() {
+        #expect(Lines.isAction("*JUMP*"))
+        #expect(!Lines.isAction("Хи-хи!"))
     }
 }

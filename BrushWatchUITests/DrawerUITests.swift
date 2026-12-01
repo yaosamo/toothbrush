@@ -98,7 +98,6 @@ final class DrawerUITests: XCTestCase {
 
         drag(worn, to: screen(0.12, 0.25))
         waitFor({ !self.el("worn.headgear").exists }, "hat still on after dragging it off")
-        XCTAssertTrue(speech.contains("Took off"), speech)
     }
 
     func testDraggingWornItemBackOntoPetKeepsIt() {
@@ -133,7 +132,6 @@ final class DrawerUITests: XCTestCase {
         let beach = el("tile.loc_beach")
         XCTAssertTrue(beach.waitForExistence(timeout: 2))
         beach.tap()
-        waitFor({ self.speech.contains("Beach") }, "didn't move: \(speech)")
         waitFor({ beach.label.contains("HERE") }, "beach not marked HERE: \(beach.label)")
     }
 

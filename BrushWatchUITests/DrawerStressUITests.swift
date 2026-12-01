@@ -137,7 +137,7 @@ final class PoopUITests: XCTestCase {
         // Either it ate it (one more meal) or refused out loud.
         let speech = app.descendants(matching: .any)["speech"]
         let mealsEl = app.descendants(matching: .any)["meals"]
-        let refused = ["EWW", "Yuuuck", "POOP", "Nope"]
+        let refused = ["Буэээ", "никогда", "какашка", "Противно", "Нет, нет"]
         let reacted = { mealsEl.label.hasPrefix("1 ") || refused.contains(where: { speech.label.contains($0) }) }
         let end = Date().addingTimeInterval(3)
         while Date() < end, !reacted() { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
@@ -166,7 +166,7 @@ final class LockedItemsUITests: XCTestCase {
         XCTAssertFalse(any["worn.headgear"].exists, "a locked hat was worn")
         // Tapping explains how to get it.
         hat.tap()
-        XCTAssertTrue(any["speech"].label.contains("unlock"), any["speech"].label)
+        XCTAssertTrue(any["speech"].label.contains("зуб"), any["speech"].label)  // "brush your teeth to unlock"
 
         if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
             func shot(_ n: String) throws {
@@ -197,7 +197,7 @@ final class PurrAndRocketUITests: XCTestCase {
         let face = pet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
         face.press(forDuration: 1.6)
         let speech = app.descendants(matching: .any)["speech"]
-        XCTAssertTrue(speech.label.lowercased().contains("purr") || speech.label.lowercased().contains("again"), speech.label)
+        XCTAssertTrue(speech.label.contains("мур") || speech.label.contains("Хи"), speech.label)  // purring or tickled
     }
 
     func testRocketFliesToSpaceAndBack() {
