@@ -1,7 +1,7 @@
 import Foundation
 import Observation
 
-enum PetMood: String {
+enum PetMood: String, CaseIterable {
     case happy, okay, uneasy, angry
 
     var line: String {

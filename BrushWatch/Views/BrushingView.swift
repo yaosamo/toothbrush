@@ -51,7 +51,7 @@ struct BrushingView: View {
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
             Sounds.shared.switchMusic(to: .brushing)
-            if ble.brushOn { start() }
+            if ble.brushOn { start() } else { Voice.shared.speak(Lines.turnOnBrush) }
         }
         .onChange(of: ble.brushOn) { _, on in
             guard !finished else { return }
@@ -59,6 +59,7 @@ struct BrushingView: View {
                 if clock == nil { start() } else { clock?.resume(at: Date()) }
             } else if !manual {
                 clock?.pause(at: Date())
+                Voice.shared.speak(Lines.turnOnBrush)
             }
             UIImpactFeedbackGenerator(style: on ? .medium : .soft).impactOccurred()
         }
@@ -127,7 +128,7 @@ struct BrushingView: View {
             }
         }()
         return VStack(spacing: 12) {
-            Text("Turn on your sonic brush").font(.pixel(22)).multilineTextAlignment(.center)
+            Text(Lines.turnOnBrush).font(.pixel(22)).multilineTextAlignment(.center)
             HStack(spacing: 8) {
                 PulsingDot(color: dot)
                 Text(status).font(.pixel(14))
@@ -151,6 +152,7 @@ struct BrushingView: View {
 
     private func finish() {
         finished = true
+        Voice.shared.speak(Lines.sparkly)
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         onComplete()
     }

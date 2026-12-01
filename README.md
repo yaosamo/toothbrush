@@ -14,6 +14,10 @@ A simple 2D pixel-art pet game for kids, played on iPhone: brush your teeth to e
 
 All timings and gift sizes live in `BrushWatch/Data/Rules.swift`.
 
+## Voice
+
+Everything the pet says (the subtitles) is spoken in its own voice: Kokoro-82M (Apache 2.0) through kokoro-onnx (MIT), voice `af_heart`, pitched up 4 semitones. All lines are listed in `Lines` (`Logic/Voice.swift`) and pre-recorded into `BrushWatch/Voice/line_<key>.m4a` by `tools/generate_voice.py` (see its header for setup); nothing runs on the phone but playback. `VoiceTests.everyLineHasARecording` fails if a line has no recording.
+
 ## Players
 
 Each child on the device has their own player: a name, a color and a separate game (pet, streak, inventory, unlocks). Tap the player chip at the top left to switch, add, rename or delete players. Saves live in `Application Support/BrushWatch/players/<id>.json`, the list in `profiles.json`; a save from before players existed becomes "Player 1". The Sonicare pairing and music setting are shared.

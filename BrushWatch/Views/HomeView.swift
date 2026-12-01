@@ -103,6 +103,8 @@ struct HomeView: View {
                 }
                 .coordinateSpace(name: Self.space)
                 .animation(drawerAnimation, value: drawer)
+                // The pet says how it feels when its mood changes (unless it's mid-sentence).
+                .onChange(of: mood) { _, new in if speech == nil { Voice.shared.speak(new.line) } }
                 // The drawer's bottom row sits over the home indicator: make iOS wait before
                 // treating an upward drag there as "go home", so items can be dragged out.
                 .defersSystemGestures(on: drawer == nil ? [] : .bottom)
@@ -117,7 +119,7 @@ struct HomeView: View {
         }
         .onChange(of: store.state.poops.count) { old, new in
             if new > old {
-                say(new - old > 1 ? "Oops… \(new - old) piles!" : "Oops…")
+                say(new - old > 1 ? Lines.piles(new - old) : Lines.oops)
                 Sounds.shared.play(new - old > 1 ? .bigFart : .fart)
                 UIImpactFeedbackGenerator(style: .soft).impactOccurred()
             }
@@ -426,9 +428,9 @@ struct HomeView: View {
                               emptyText: "No food yet.\nBrush your teeth to earn gifts!",
                               counter: "\(store.pantry.reduce(0) { $0 + $1.count }) snacks",
                               liftedID: liftedID,
-                              onClose: close, onTap: { _ in say("Drag food up to me!") },
+                              onClose: close, onTap: { _ in say(Lines.dragFood) },
                               onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag,
-                              onLocked: { _ in say("Brush your teeth to unlock it!") })
+                              onLocked: { _ in say(Lines.locked) })
         case .dress:
             let items = store.catalog.items(in: dressTab)
             let owned = items.filter(store.isUnlocked)
@@ -442,7 +444,7 @@ struct HomeView: View {
                               liftedID: liftedID,
                               onClose: close, onTap: tapWearable,
                               onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag,
-                              onLocked: { _ in say("Brush your teeth to unlock it!") })
+                              onLocked: { _ in say(Lines.locked) })
         case .tricks:
             return ItemDrawer(kind: kind, tab: .constant(.action),
                               entries: store.tricks.map { DrawerEntry(item: $0) }
@@ -452,7 +454,7 @@ struct HomeView: View {
                               liftedID: liftedID,
                               onClose: close, onTap: perform,
                               onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag,
-                              onLocked: { _ in say("Brush your teeth to unlock it!") })
+                              onLocked: { _ in say(Lines.locked) })
         case .places:
             let places = store.catalog.items(in: .location)
             // Places with real art first.
@@ -467,7 +469,7 @@ struct HomeView: View {
                               liftedID: liftedID,
                               onClose: close, onTap: goTo,
                               onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag,
-                              onLocked: { _ in say("Brush your teeth to unlock it!") })
+                              onLocked: { _ in say(Lines.locked) })
         }
     }
 
@@ -476,14 +478,14 @@ struct HomeView: View {
         if store.equipped(item.category)?.id == item.id {
             takeOff(item.category)
         } else {
-            say("Drag it up onto me!")
+            say(Lines.dragOnto)
         }
     }
 
     private func goTo(_ place: Item) {
         guard store.equipped(.location)?.id != place.id else { return }
         withAnimation(.easeInOut(duration: 0.35)) { store.equip(place) }
-        say("Ooh, \(place.name)!")
+        say(Lines.ooh(place))
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
     }
 
@@ -506,9 +508,9 @@ struct HomeView: View {
         switch item.category {
         case .food where onPet:
             switch store.feed(item.id) {
-            case .ate: say("Munch munch!"); run(.squash); cheer(); Sounds.shared.play(.chew); used = true
-            case .angry: say("Hmph! Clean up first!"); run(.shake)
-            case .full: say("I'm full!")
+            case .ate: say(Lines.munch); run(.squash); cheer(); Sounds.shared.play(.chew); used = true
+            case .angry: say(Lines.cleanFirst); run(.shake)
+            case .full: say(Lines.full)
             case .none: break
             }
         case .location where !drawerFrame.contains(point):
@@ -518,7 +520,7 @@ struct HomeView: View {
         case .headgear, .shirt, .bottoms, .accessory:
             if onPet {
                 store.equip(item)
-                say("Looking good!")
+                say(Lines.lookingGood)
                 run(.bounce); used = true
             }
         default:
@@ -552,12 +554,12 @@ struct HomeView: View {
         guard overPet else { flyHome(); return }
         switch store.offerPoop(p.id) {
         case .ate:
-            say(["Crunchy!", "Mmm… chocolate?", "Yum?!", "Second breakfast!"].randomElement()!)
+            say(Lines.poopYum.randomElement()!)
             run(.squash); cheer()
             Sounds.shared.play(.chew)
             land(at: CGPoint(x: petFrame.midX, y: petFrame.midY), scale: 0.2)
         case .refused:
-            say(store.mood == .angry ? "Hmph! Clean up first!" : ["EWW! No way!", "Yuck!", "That's POOP!", "Nope nope nope"].randomElement()!)
+            say(store.mood == .angry ? Lines.cleanFirst : Lines.poopNo.randomElement()!)
             run(.shake)
             flyHome()
         }
@@ -589,7 +591,7 @@ struct HomeView: View {
     private func takeOff(_ slot: ItemCategory, animateFrom ghost: Bool = false) {
         guard let item = store.equipped(slot) else { return }
         store.unequip(slot)
-        say("Took off the \(item.name.lowercased())")
+        say(Lines.tookOff(item))
         UIImpactFeedbackGenerator(style: .light).impactOccurred()
         if ghost {
             // Into the open drawer if there is one, else just poof where it was dropped.
@@ -634,7 +636,7 @@ struct HomeView: View {
         burst(.puff, at: point)
         Sounds.shared.play(.pop, volume: 0.7)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-        if store.state.poops.isEmpty { say("Ahh, much better!") }
+        if store.state.poops.isEmpty { say(Lines.muchBetter) }
     }
 
     private func burst(_ icon: PixelIcon, at point: CGPoint) {
@@ -648,7 +650,7 @@ struct HomeView: View {
     private func perform(_ trick: Item) {
         switch store.perform(trick.id) {
         case .performed:
-            say("*\(trick.name.uppercased())*")
+            say(Lines.trick(trick))
             run(PetMotion(rawValue: trick.motion ?? "") ?? .jump)
             Sounds.shared.play(named: trick.sound)
             if trick.motion == "rocket" {
@@ -658,7 +660,7 @@ struct HomeView: View {
             }
             UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
         case .angry:
-            say("Hmph! Not until you clean up!")
+            say(Lines.notUntilClean)
             run(.shake)
         case .locked:
             break
@@ -700,7 +702,7 @@ struct HomeView: View {
         guard !purring else { return }
         purring = true
         cheering = true
-        say("Purrrr…")
+        say(Lines.purr)
         Sounds.shared.startLoop(.purr)
         purrTask = Task {
             var beat = 0
@@ -723,7 +725,7 @@ struct HomeView: View {
         purring = false
         cheering = false
         Sounds.shared.stopLoop(.purr)
-        say("Hehe, again!")
+        say(Lines.again)
     }
 
     /// The happy closed-eye face for one second.
@@ -770,6 +772,7 @@ struct HomeView: View {
 
     private func say(_ text: String) {
         speech = text
+        Voice.shared.speak(text)
         Task {
             try? await Task.sleep(for: .seconds(2.5))
             if speech == text { speech = nil }
