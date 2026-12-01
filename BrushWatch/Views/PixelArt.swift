@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Small pixel-art icons drawn in the panda's style (ink outline), used instead of emoji everywhere.
 enum PixelIcon: CaseIterable {
-    case heart, puff, sparkle, star, moon, planet, flame, germ, toothbrush, stink
+    case heart, puff, sparkle, star, moon, sun, planet, flame, germ, toothbrush, stink
 
     private static let ink = Color.ink
 
@@ -49,6 +49,15 @@ enum PixelIcon: CaseIterable {
             "KYYK...",
             ".KYYK..",
             "..KKK..",
+        ]
+        case .sun: [
+            "...Y...",
+            ".Y.K.Y.",
+            "..KOK..",
+            "YKOOOKY",
+            "..KOK..",
+            ".Y.K.Y.",
+            "...Y...",
         ]
         case .planet: [
             "...KKK...",
@@ -116,7 +125,7 @@ enum PixelIcon: CaseIterable {
         switch self {
         case .heart: Color(hex: "FF6E91")
         case .puff: Color(hex: "E8E8F0")
-        case .sparkle, .star, .moon: Color(hex: "F2C230")
+        case .sparkle, .star, .moon, .sun: Color(hex: "F2C230")
         case .planet: Color(hex: "A65CF0")
         case .flame: Color(hex: "FF8A3D")
         case .germ: Color(hex: "70D63C")

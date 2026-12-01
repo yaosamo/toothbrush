@@ -3,6 +3,10 @@ import XCTest
 /// Drives the drawers with real touches: scrolling, dragging items onto the pet and off it.
 /// The app runs with `-uiTesting`: an in-memory game with everything unlocked and plenty of food.
 final class DrawerUITests: XCTestCase {
+    private func meals() -> Int {
+        Int(app.descendants(matching: .any)["meals"].label.split(separator: " ").first ?? "") ?? -1
+    }
+
     var app: XCUIApplication!
 
     override func setUp() {
@@ -59,16 +63,18 @@ final class DrawerUITests: XCTestCase {
         open("feed")
         let food = tiles().firstMatch
         XCTAssertTrue(food.waitForExistence(timeout: 2))
+        let before = meals()
         drag(food, to: center(el("pet")))
-        waitFor({ self.speech.contains("Munch") }, "pet didn't eat: \(speech)")
+        waitFor({ self.meals() == before + 1 }, "pet didn't eat")
     }
 
     func testDroppingFoodAwayFromPetDoesNothing() {
         open("feed")
         let food = tiles().firstMatch
+        let before = meals()
         drag(food, to: screen(0.1, 0.2))
         RunLoop.current.run(until: Date().addingTimeInterval(0.6))
-        XCTAssertFalse(speech.contains("Munch"))
+        XCTAssertEqual(meals(), before, "dropping away from the pet shouldn't feed it")
         XCTAssertTrue(food.exists)
     }
 

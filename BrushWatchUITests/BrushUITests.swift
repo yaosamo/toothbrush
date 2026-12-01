@@ -16,11 +16,9 @@ final class BrushUITests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
         XCTAssertNotEqual(first, timer.label, "timer isn't running")
 
-        // Back home, the pill shows the brush is still running.
+        // Close it: back home.
         app.descendants(matching: .any)["brushing.close"].tap()
-        let pill = app.descendants(matching: .any)["brush.pill"]
-        XCTAssertTrue(pill.waitForExistence(timeout: 3))
-        XCTAssertTrue(pill.label.contains("ON"), pill.label)
+        XCTAssertTrue(app.descendants(matching: .any)["open.brush"].waitForExistence(timeout: 3))
     }
 
     /// Screenshots through a fast (12 s) session, one per route stretch, when SHOT_DIR is set.
@@ -81,6 +79,6 @@ final class BrushPromptUITests: XCTestCase {
         app.launch()
         let streak = app.descendants(matching: .any)["streak"]
         XCTAssertTrue(streak.waitForExistence(timeout: 5))
-        XCTAssertTrue(streak.label.contains("0") && streak.label.contains("STREAK"), streak.label)
+        XCTAssertTrue(streak.label.contains("Streak 0"), streak.label)
     }
 }

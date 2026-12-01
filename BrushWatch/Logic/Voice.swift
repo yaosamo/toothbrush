@@ -11,11 +11,9 @@ enum Lines {
     static let locked = "Brush your teeth to unlock it!"
     static let dragOnto = "Drag it up onto me!"
     static func ooh(_ place: Item) -> String { "Ooh, \(place.name)!" }
-    static let munch = "Munch munch!"
     static let cleanFirst = "Hmph! Clean up first!"
     static let full = "I'm full!"
     static let lookingGood = "Looking good!"
-    static let poopYum = ["Crunchy!", "Mmm… chocolate?", "Yum?!", "Second breakfast!"]
     static let poopNo = ["EWW! No way!", "Yuck!", "That's POOP!", "Nope nope nope"]
     static func tookOff(_ item: Item) -> String { "Took off the \(item.name.lowercased())" }
     static let muchBetter = "Ahh, much better!"
@@ -30,9 +28,9 @@ enum Lines {
     static func all(_ catalog: Catalog) -> [String] {
         var out = PetMood.allCases.map(\.line)
         out += [oops] + (2...9).map(piles)
-        out += [dragFood, locked, dragOnto, munch, cleanFirst, full, lookingGood, muchBetter,
+        out += [dragFood, locked, dragOnto, cleanFirst, full, lookingGood, muchBetter,
                 notUntilClean, purr, again, turnOnBrush, sparkly]
-        out += poopYum + poopNo
+        out += poopNo
         out += catalog.items(in: .location).map(ooh)
         out += ItemCategory.wearables.flatMap(catalog.items(in:)).map(tookOff)
         out += catalog.items(in: .action).map(trick)

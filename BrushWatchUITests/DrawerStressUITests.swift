@@ -2,6 +2,10 @@ import XCTest
 
 /// Drawer drag-and-drop and scrolling with few and many items, including the second row.
 final class DrawerStressUITests: XCTestCase {
+    private func meals(_ app: XCUIApplication) -> Int {
+        Int(app.descendants(matching: .any)["meals"].label.split(separator: " ").first ?? "") ?? -1
+    }
+
     private func launch(_ extra: [String]) -> XCUIApplication {
         continueAfterFailure = false
         let app = XCUIApplication()
@@ -47,8 +51,9 @@ final class DrawerStressUITests: XCTestCase {
         let app = launch(["-allItems"])
         el(app, "open.feed").tap()
         guard let tile = secondRowTile(app) else { return XCTFail("no second row") }
+        let before = meals(app)
         drag(tile, to: petCenter(app))
-        waitFor({ self.el(app, "speech").label.contains("Munch") }, "second-row drag didn't feed: \(el(app, "speech").label)")
+        waitFor({ self.meals(app) == before + 1 }, "second-row drag didn't feed")
     }
 
     func testFeedFromSecondRowFewItems() {
@@ -56,8 +61,9 @@ final class DrawerStressUITests: XCTestCase {
         el(app, "open.feed").tap()
         // Two foods: one per row.
         guard let tile = secondRowTile(app) else { return XCTFail("no second row with 2 items") }
+        let before = meals(app)
         drag(tile, to: petCenter(app))
-        waitFor({ self.el(app, "speech").label.contains("Munch") }, "second-row drag didn't feed (few items)")
+        waitFor({ self.meals(app) == before + 1 }, "second-row drag didn't feed (few items)")
     }
 
     func testScrollRepeatedlyThenDragManyItems() {
@@ -76,15 +82,17 @@ final class DrawerStressUITests: XCTestCase {
             XCTAssertNotEqual(before, after, "swipe \(i) didn't scroll")
         }
         guard let tile = secondRowTile(app) else { return XCTFail("no tile after scrolling") }
+        let before = meals(app)
         drag(tile, to: petCenter(app))
-        waitFor({ self.el(app, "speech").label.contains("Munch") }, "drag after scrolling didn't feed")
+        waitFor({ self.meals(app) == before + 1 }, "drag after scrolling didn't feed")
     }
 
     func testScrollAfterADrag() {
         let app = launch(["-allItems"])
         el(app, "open.feed").tap()
+        let mealsBefore = meals(app)
         drag(tiles(app).firstMatch, to: petCenter(app))
-        waitFor({ self.el(app, "speech").label.contains("Munch") }, "first drag")
+        waitFor({ self.meals(app) == mealsBefore + 1 }, "first drag")
         RunLoop.current.run(until: Date().addingTimeInterval(0.5))
         let before = visible(app).map(\.identifier)
         el(app, "drawer.scroll").swipeLeft()
@@ -126,14 +134,14 @@ final class PoopUITests: XCTestCase {
         poop.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
             .press(forDuration: 0.05, thenDragTo: pet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)),
                    withVelocity: .slow, thenHoldForDuration: 0.1)
+        // Either it ate it (one more meal) or refused out loud.
         let speech = app.descendants(matching: .any)["speech"]
-        let ate = ["Crunchy", "chocolate", "Yum?!", "Second breakfast"]
+        let mealsEl = app.descendants(matching: .any)["meals"]
         let refused = ["EWW", "Yuck", "That's POOP", "Nope"]
+        let reacted = { mealsEl.label.hasPrefix("1 ") || refused.contains(where: { speech.label.contains($0) }) }
         let end = Date().addingTimeInterval(3)
-        while Date() < end, !(ate + refused).contains(where: { speech.label.contains($0) }) {
-            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
-        }
-        XCTAssertTrue((ate + refused).contains(where: { speech.label.contains($0) }), "pet didn't react: \(speech.label)")
+        while Date() < end, !reacted() { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
+        XCTAssertTrue(reacted(), "pet didn't react: \(speech.label) / \(mealsEl.label)")
     }
 }
 
@@ -254,6 +262,29 @@ final class ProfilesUITests: XCTestCase {
             box.tap()
             RunLoop.current.run(until: Date().addingTimeInterval(1.2))
             try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("rainbow-open.png"))
+        }
+    }
+}
+
+final class StreakCalendarUITests: XCTestCase {
+    func testStreakShowsTodayAndOpensTheCalendar() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        XCTAssertFalse(any["brush.pill"].exists, "the brush sensor pill should be gone from the top bar")
+        app.buttons["ladybug"].tap()
+        app.buttons["Finish brushing now"].tap()
+        let streak = any["streak"]
+        XCTAssertTrue(streak.waitForExistence(timeout: 3))
+        XCTAssertTrue(streak.label.contains("Streak 1"), streak.label)
+        let morning = Calendar.current.component(.hour, from: Date()) < 14
+        XCTAssertTrue(streak.label.contains(morning ? "morning done" : "night done"), streak.label)
+        streak.tap()
+        XCTAssertTrue(any["calendar"].waitForExistence(timeout: 3))
+        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("calendar.png"))
         }
     }
 }

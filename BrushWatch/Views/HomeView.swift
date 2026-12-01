@@ -17,6 +17,7 @@ struct HomeView: View {
     @State private var brushing = false
     @State private var showBrushSetup = false
     @State private var showProfiles = false
+    @State private var showCalendar = false
     @Environment(ProfileStore.self) private var profiles
     @State private var musicOn = Sounds.shared.musicOn
     @State private var rewards: [Reward]?
@@ -96,6 +97,12 @@ struct HomeView: View {
 
                     if let held { ghost(held) }
 
+                    // Not shown: how many meals the pet has eaten (food and poop), for UI tests and VoiceOver.
+                    Color.clear.frame(width: 1, height: 1)
+                        .accessibilityElement()
+                        .accessibilityLabel("\(store.state.mealsEaten + store.state.poopsEaten) meals")
+                        .accessibilityIdentifier("meals")
+
                     if let rewards {
                         GiftOverlay(rewards: rewards, rainbow: openedRainbow) { withAnimation { self.rewards = nil } }
                             .transition(.opacity)
@@ -137,6 +144,9 @@ struct HomeView: View {
         .fullScreenCover(isPresented: $brushing) {
             BrushingView(plan: BrushingPlan(duration: store.rules.brushDuration)) { store.completeBrushing() }
                 .environmentObject(ble)
+        }
+        .sheet(isPresented: $showCalendar) {
+            BrushCalendarSheet(history: BrushHistory(log: store.state.brushLog))
         }
         .sheet(isPresented: $showProfiles) {
             ProfilesSheet().environment(profiles)
@@ -297,7 +307,6 @@ struct HomeView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("profile.chip")
-            brushPill
             Spacer()
             Button {
                 musicOn.toggle()
@@ -349,15 +358,24 @@ struct HomeView: View {
                 Spacer()
             }
             HStack(spacing: 10) {
-                // How many times we've brushed, big.
-                VStack(spacing: 0) {
-                    Text("\(store.state.brushCount)").font(.pixel(32)).monospacedDigit()
-                        .lineLimit(1).minimumScaleFactor(0.5)
-                    Text("STREAK").font(.pixel(11))
+                // How many times we've brushed, big, with today's morning and night brushes. Tap for the calendar.
+                let today = BrushHistory(log: store.state.brushLog).day(Date())
+                Button { showCalendar = true } label: {
+                    VStack(spacing: 2) {
+                        Text("\(store.state.brushCount)").font(.pixel(28)).monospacedDigit()
+                            .lineLimit(1).minimumScaleFactor(0.5)
+                        Text("STREAK").font(.pixel(10))
+                        HStack(spacing: 6) {
+                            PixelIconView(icon: .sun, size: 12).opacity(today.morning ? 1 : 0.2)
+                            PixelIconView(icon: .moon, size: 12).opacity(today.night ? 1 : 0.2)
+                        }
+                    }
+                    .frame(width: 88, height: 70)
+                    .pixelPanel(Color(hex: "FFE7A8"))
                 }
-                .frame(width: 88, height: 64)
-                .pixelPanel(Color(hex: "FFE7A8"))
+                .buttonStyle(.plain)
                 .accessibilityElement(children: .combine)
+                .accessibilityLabel("Streak \(store.state.brushCount). Today: morning \(today.morning ? "done" : "not yet"), night \(today.night ? "done" : "not yet")")
                 .accessibilityIdentifier("streak")
 
                 Button { startBrushing() } label: {
@@ -374,36 +392,6 @@ struct HomeView: View {
                 }
             }
         }
-    }
-
-    /// Connection to the real toothbrush; tap to pick or inspect it.
-    private var brushPill: some View {
-        let (text, color): (String, Color) = {
-            if ble.brushOn { return ("ON", Color(hex: "9AF0B0")) }
-            if ble.brushID == nil { return ("Brush?", Color.paper) }
-            switch ble.link {
-            case .connected: return ("Ready", Color(hex: "9AD8F2"))
-            case .unsupported: return ("Not supported", Color(hex: "F28A7A"))
-            default: return ("Asleep", Color.paper)
-            }
-        }()
-        // Compact: the toothbrush and a status light (green on, blue ready, red unsupported, grey asleep/none).
-        let light: Color = ble.brushOn ? Color(hex: "5CC870")
-            : ble.brushID == nil ? Color(hex: "C8C8D0")
-            : { if case .connected = ble.link { return Color(hex: "4A8CF0") }
-                if case .unsupported = ble.link { return Color(hex: "E84A5A") }
-                return Color(hex: "F2A23A") }()
-        return Button { showBrushSetup = true } label: {
-            HStack(spacing: 6) {
-                PixelIconView(icon: .toothbrush, size: 10)
-                Rectangle().fill(light).frame(width: 9, height: 9).overlay(Rectangle().stroke(Color.ink, lineWidth: 1.5))
-            }
-                .padding(.horizontal, 9).padding(.vertical, 11)
-                .pixelPanel(color)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Brush: \(text)")
-        .accessibilityIdentifier("brush.pill")
     }
 
     /// Opens the brushing screen. It follows the real brush when one is connected or running.
@@ -508,7 +496,7 @@ struct HomeView: View {
         switch item.category {
         case .food where onPet:
             switch store.feed(item.id) {
-            case .ate: say(Lines.munch); run(.squash); cheer(); Sounds.shared.play(.chew); used = true
+            case .ate: run(.squash); cheer(); Sounds.shared.play(.chew); used = true  // just chewing, no words
             case .angry: say(Lines.cleanFirst); run(.shake)
             case .full: say(Lines.full)
             case .none: break
@@ -554,7 +542,6 @@ struct HomeView: View {
         guard overPet else { flyHome(); return }
         switch store.offerPoop(p.id) {
         case .ate:
-            say(Lines.poopYum.randomElement()!)
             run(.squash); cheer()
             Sounds.shared.play(.chew)
             land(at: CGPoint(x: petFrame.midX, y: petFrame.midY), scale: 0.2)

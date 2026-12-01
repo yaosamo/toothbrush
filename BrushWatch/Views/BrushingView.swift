@@ -16,6 +16,7 @@ struct BrushingView: View {
     @State private var manual = false
     @State private var finished = false
     @State private var zapped = 0
+    @State private var showBrushSetup = false
 
     var body: some View {
         TimelineView(.animation) { ctx in
@@ -63,6 +64,7 @@ struct BrushingView: View {
             }
             UIImpactFeedbackGenerator(style: on ? .medium : .soft).impactOccurred()
         }
+        .sheet(isPresented: $showBrushSetup) { BrushSetupView().environmentObject(ble) }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
             Sounds.shared.switchMusic(to: .home)
@@ -129,12 +131,17 @@ struct BrushingView: View {
         }()
         return VStack(spacing: 12) {
             Text(Lines.turnOnBrush).font(.pixel(22)).multilineTextAlignment(.center)
-            HStack(spacing: 8) {
-                PulsingDot(color: dot)
-                Text(status).font(.pixel(14))
+            // Tap to pair or check the Sonicare.
+            Button { showBrushSetup = true } label: {
+                HStack(spacing: 8) {
+                    PulsingDot(color: dot)
+                    Text(status).font(.pixel(14))
+                    Image(systemName: "chevron.right").font(.system(size: 10, weight: .black))
+                }
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .pixelPanel(.white)
             }
-            .padding(.horizontal, 12).padding(.vertical, 6)
-            .pixelPanel(.white)
+            .buttonStyle(.plain)
             .accessibilityElement(children: .combine)
             .accessibilityIdentifier("brushing.indicator")
             if clock == nil, ble.brushID == nil {
