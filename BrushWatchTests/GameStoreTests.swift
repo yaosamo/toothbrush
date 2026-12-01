@@ -529,10 +529,20 @@ struct PandaSpriteTests {
         // Blush on every face.
         for h in heads { #expect(h.joined().contains("P")) }
         for b in [Panda.body, Panda.bodyJump] { #expect(b.allSatisfy { $0.count == 16 }) }
+        // Fat bodies: each wider than the last, all rows equal, centered under the head (x center 11).
+        for (i, f) in Panda.fatBodies.enumerated() {
+            let w = f.rows[0].count
+            #expect(f.rows.allSatisfy { $0.count == w }, "fat stage \(i) has ragged rows")
+            #expect(w == 16 + 4 * i)
+            #expect(f.x * 2 + w == 22, "fat stage \(i) isn't centered")
+        }
+        #expect(Panda.fatStage(0) == 0 && Panda.fatStage(0.5) == 1 && Panda.fatStage(0.75) == 2 && Panda.fatStage(1) == 3)
         for airborne in [false, true] {
-            for layer in Panda.layers(head: Panda.headSparkly, airborne: airborne, bob: 0) {
-                #expect(layer.y >= 0 && layer.y + layer.rows.count <= Panda.height)
-                #expect(layer.x >= 0 && layer.x + (layer.rows.map(\.count).max() ?? 0) <= Panda.width)
+            for fat in 0...3 {
+                for layer in Panda.layers(head: Panda.headSparkly, airborne: airborne, bob: 0, fat: fat) {
+                    #expect(layer.y >= 0 && layer.y + layer.rows.count <= Panda.height, "fat \(fat) too tall")
+                    #expect(layer.x >= 0 && layer.x + (layer.rows.map(\.count).max() ?? 0) <= Panda.canvasWidth, "fat \(fat) too wide")
+                }
             }
         }
     }

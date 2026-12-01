@@ -213,14 +213,15 @@ struct HomeView: View {
                     accessory: store.equipped(.accessory),
                     airborne: pose.y < -8,
                     cheering: cheering,
+                    fullness: fullness,
                     lifted: lifted,
                     onGrab: grab,
                     onRelease: release)
                 .frame(width: petSize, height: petSize)
                 // Read the resting frame before any motion so things placed around the pet stay put.
                 .readFrame(in: Self.space) { petFrame = $0 }
-                // Fatter as the tummy fills: up to 40% wider and 10% taller when full.
-                .scaleEffect(x: 1 + 0.4 * fullness, y: 1 + 0.1 * fullness, anchor: .bottom)
+                // Bigger as the tummy fills (evenly, so the pixel art stays crisp; the fat body shape is drawn).
+                .scaleEffect(1 + 0.3 * fullness, anchor: .bottom)
                 .animation(.spring(response: 0.5, dampingFraction: 0.5), value: fullness)
                 .scaleEffect(x: pose.scaleX * (overPet ? 1.1 : 1), y: pose.scaleY * (overPet ? 1.1 : 1), anchor: .bottom)
                 .rotationEffect(.degrees(pose.rotation))

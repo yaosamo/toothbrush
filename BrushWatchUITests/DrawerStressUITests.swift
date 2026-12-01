@@ -329,6 +329,7 @@ final class TummyUITests: XCTestCase {
                 .press(forDuration: 0.05, thenDragTo: pet, withVelocity: .slow, thenHoldForDuration: 0.1)
             RunLoop.current.run(until: Date().addingTimeInterval(0.6))
             if i == 2 { XCTAssertTrue(tummy.label.contains("50%"), tummy.label); shot("tummy-50") }
+            if i == 3 { shot("tummy-75") }
         }
         XCTAssertTrue(tummy.label.contains("100%"), tummy.label)
         any["drawer.close"].tap()
