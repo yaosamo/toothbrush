@@ -220,9 +220,6 @@ struct HomeView: View {
                 .frame(width: petSize, height: petSize)
                 // Read the resting frame before any motion so things placed around the pet stay put.
                 .readFrame(in: Self.space) { petFrame = $0 }
-                // Bigger as the tummy fills (evenly, so the pixel art stays crisp; the fat body shape is drawn).
-                .scaleEffect(1 + 0.3 * fullness, anchor: .bottom)
-                .animation(.spring(response: 0.5, dampingFraction: 0.5), value: fullness)
                 .scaleEffect(x: pose.scaleX * (overPet ? 1.1 : 1), y: pose.scaleY * (overPet ? 1.1 : 1), anchor: .bottom)
                 .rotationEffect(.degrees(pose.rotation))
                 .offset(x: pose.x, y: pose.y)
@@ -245,7 +242,8 @@ struct HomeView: View {
                 .scaleEffect(speech == nil ? 0.8 : 1, anchor: .bottom)
                 .animation(.spring(duration: 0.3), value: speech)
                 .accessibilityIdentifier("speech")
-                .position(x: w / 2, y: feetY - petSize * 1.25 - 30)
+                // Above the head, which rises when the belly is big.
+                .position(x: w / 2, y: feetY - petSize * 1.25 - 30 - CGFloat(Panda.lift(Panda.fatStage(fullness))) * petSize / CGFloat(Panda.height))
         }
     }
 
