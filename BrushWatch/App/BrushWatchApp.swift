@@ -2,7 +2,10 @@ import SwiftUI
 
 @main
 struct BrushWatchApp: App {
-    @State private var store = ProcessInfo.processInfo.arguments.contains("-uiTesting") ? GameStore.forUITests() : GameStore()
+    /// The players on this device; the current one's game drives the app.
+    @State private var profiles = ProcessInfo.processInfo.arguments.contains("-uiTesting")
+        ? ProfileStore(inMemory: { GameStore.forUITests() })
+        : ProfileStore()
     @StateObject private var ble = BLEManager()
 
     init() { _ = PixelFont.name }  // registers the font before the first view draws
@@ -10,7 +13,10 @@ struct BrushWatchApp: App {
     var body: some Scene {
         WindowGroup {
             HomeView()
-                .environment(store)
+                // A fresh home screen for each player.
+                .id(profiles.currentID)
+                .environment(profiles.store)
+                .environment(profiles)
                 .environmentObject(ble)
                 .onAppear {
                     // Background music (not during UI tests).

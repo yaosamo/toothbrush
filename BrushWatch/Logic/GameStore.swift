@@ -149,18 +149,30 @@ final class GameStore {
         mutate { s in
             s.brushCount += 1
             s.brushLog.append(now())
-            s.pendingGifts += 1
+            if s.brushCount % rules.rainbowEvery == 0 { s.pendingRainbowGifts += 1 } else { s.pendingGifts += 1 }
         }
     }
 
     // MARK: Gifts
 
     /// Opens one pending gift and adds its contents to the inventory. Nil when there's no gift.
+    /// Brushings left until the next Rainbow Box (1...rainbowEvery).
+    var brushesUntilRainbow: Int { rules.rainbowEvery - state.brushCount % rules.rainbowEvery }
+
+    /// Gifts waiting, of both kinds.
+    var giftsWaiting: Int { state.pendingGifts + state.pendingRainbowGifts }
+
+    /// The next gift to open is a Rainbow Box.
+    var nextGiftIsRainbow: Bool { state.pendingRainbowGifts > 0 }
+
     func openGift() -> [Reward]? {
-        guard state.pendingGifts > 0 else { return nil }
-        let rewards = RewardEngine.roll(catalog: catalog, state: state, rules: rules, rng: &rng)
+        guard giftsWaiting > 0 else { return nil }
+        let rainbow = nextGiftIsRainbow
+        let rewards = rainbow
+            ? RewardEngine.rollRainbow(catalog: catalog, state: state, rules: rules, rng: &rng)
+            : RewardEngine.roll(catalog: catalog, state: state, rules: rules, rng: &rng)
         mutate { s in
-            s.pendingGifts -= 1
+            if rainbow { s.pendingRainbowGifts -= 1 } else { s.pendingGifts -= 1 }
             for r in rewards {
                 if r.item.category == .food { s.food[r.item.id, default: 0] += r.quantity }
                 else { s.unlocked.insert(r.item.id) }
@@ -271,6 +283,7 @@ final class GameStore {
     // MARK: Debug
 
     func debugGiveGift() { mutate { $0.pendingGifts += 1 } }
+    func debugGiveRainbow() { mutate { $0.pendingRainbowGifts += 1 } }
     func debugDropPoop() { mutate { $0.digesting.append(now()) }; tick() }
     func debugAgePoops() { mutate { s in for i in s.poops.indices { s.poops[i].droppedAt -= rules.angerDelay } } }
     func debugUnlockAll(_ category: ItemCategory) {

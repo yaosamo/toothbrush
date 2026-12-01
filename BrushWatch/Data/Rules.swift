@@ -18,6 +18,9 @@ struct Rules {
     /// Fed within this window (and no mess) → happy.
     var happyWindow: TimeInterval = 6 * 60 * 60
 
+    /// Every Nth brushing earns a Rainbow Box (a new place and a new trick) instead of a normal gift.
+    var rainbowEvery = 5
+
     /// Different foods per gift, and how many of each.
     var giftFoodKinds = 2...3
     var giftFoodQuantity = 1...3

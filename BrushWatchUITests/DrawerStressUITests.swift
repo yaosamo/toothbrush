@@ -212,3 +212,48 @@ final class PurrAndRocketUITests: XCTestCase {
         XCTAssertTrue(any["speech"].label.contains("ROCKET") || any["speech"].label.isEmpty == false)
     }
 }
+
+final class ProfilesUITests: XCTestCase {
+    func testAddAPlayerAndSwitchBack() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        any["profile.chip"].tap()
+        XCTAssertTrue(any["profile.add"].waitForExistence(timeout: 3))
+        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("profiles.png"))
+        }
+        any["profile.add"].tap()
+        let field = app.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 3))
+        field.typeText("Mia")
+        app.buttons["OK"].tap()
+        XCTAssertTrue(any["profile.chip"].waitForExistence(timeout: 3))
+        XCTAssertTrue(any["profile.chip"].label.contains("Mia"), any["profile.chip"].label)
+        // Switch back to Player 1.
+        any["profile.chip"].tap()
+        any["profile.card.Player 1"].tap()
+        XCTAssertTrue(any["profile.chip"].label.contains("Player 1"))
+    }
+
+    func testRainbowCountdownAndBox() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        XCTAssertTrue(any["rainbow.countdown"].waitForExistence(timeout: 3))
+        XCTAssertTrue(any["rainbow.countdown"].label.contains("5"), any["rainbow.countdown"].label)
+        app.buttons["ladybug"].tap()
+        app.buttons["Add rainbow box"].tap()
+        let box = any["gift.rainbow"]
+        XCTAssertTrue(box.waitForExistence(timeout: 3))
+        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+            RunLoop.current.run(until: Date().addingTimeInterval(1))
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("rainbow-home.png"))
+            box.tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(1.2))
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("rainbow-open.png"))
+        }
+    }
+}

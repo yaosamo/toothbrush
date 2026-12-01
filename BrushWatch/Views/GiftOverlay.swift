@@ -6,12 +6,13 @@ struct DroppingGift: View {
     /// How far above its resting spot it starts.
     let fallFrom: CGFloat
     let count: Int
+    var rainbow = false
     let onTap: () -> Void
     @State private var landed = false
 
     var body: some View {
-        GiftBoxView()
-            .frame(width: 84)
+        GiftBoxView(rainbow: rainbow)
+            .frame(width: rainbow ? 100 : 84)
             .overlay(alignment: .topTrailing) {
                 if count > 1 {
                     Text("\(count)").font(.pixel(13)).padding(4).pixelPanel(.accent).offset(x: 8, y: -8)
@@ -35,6 +36,7 @@ struct DroppingGift: View {
 /// What came out of the gift, shown over the home screen.
 struct GiftOverlay: View {
     let rewards: [Reward]
+    var rainbow = false
     let onCollect: () -> Void
     @State private var shown = false
 
@@ -43,7 +45,7 @@ struct GiftOverlay: View {
             Color.black.opacity(shown ? 0.45 : 0).ignoresSafeArea()
                 .onTapGesture(perform: onCollect)
             VStack(spacing: 16) {
-                Text("YOU GOT!").font(.pixel(26))
+                Text(rainbow ? "RAINBOW BOX!" : "YOU GOT!").font(.pixel(26))
                 LazyVGrid(columns: [GridItem(.adaptive(minimum: 96), spacing: 12)], spacing: 12) {
                     ForEach(Array(rewards.enumerated()), id: \.element.id) { i, r in
                         RewardCard(reward: r)

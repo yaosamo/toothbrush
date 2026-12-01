@@ -39,6 +39,20 @@ enum RewardEngine {
         return gear.map { Reward(item: $0, quantity: 1, isNew: true) } + foodRewards
     }
 
+    /// A Rainbow Box: a normal gift plus a new place and a new trick (when there are any left).
+    static func rollRainbow<R: RandomNumberGenerator>(catalog: Catalog, state: GameState, rules: Rules, rng: inout R) -> [Reward] {
+        var normal = roll(catalog: catalog, state: state, rules: rules, rng: &rng)
+        var extras: [Reward] = []
+        let taken = Set(normal.map(\.item.id))
+        for category in [ItemCategory.location, .action] {
+            let locked = catalog.items(in: category).filter { !state.unlocked.contains($0.id) && !taken.contains($0.id) }
+            if let pick = weightedPick(locked, rng: &rng) { extras.append(Reward(item: pick, quantity: 1, isNew: true)) }
+        }
+        // If the normal part already rolled a place or trick, keep it; the extras come first.
+        normal.removeAll { r in extras.contains { $0.item.id == r.item.id } }
+        return extras + normal
+    }
+
     static func weightedPick<R: RandomNumberGenerator>(_ items: [Item], rng: inout R) -> Item? {
         let total = items.reduce(0) { $0 + $1.rarity.weight }
         guard total > 0 else { return nil }

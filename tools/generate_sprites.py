@@ -1,5 +1,8 @@
 #!/usr/bin/env python3
-"""Generate MapleStory-panda-style pixel-art icons for all 50 wearables,
+"""
+NOTE: rewrites Catalog.json (adds sprite fields). Review the diff before committing: later
+hand edits to the catalog (night places, trick sounds, Rocket) must be kept.
+Generate MapleStory-panda-style pixel-art icons for all 50 wearables,
 201 foods, and 76 tricks, plus exact panda-fitted 28x32 wearable overlays
 and visual verification contact sheets.
 
@@ -959,6 +962,9 @@ def main():
     ASSETS_SPRITES.mkdir(parents=True, exist_ok=True)
     (ASSETS_SPRITES / "Contents.json").write_text(json.dumps({"info": {"author": "xcode", "version": 1}}, indent=2) + "\n")
 
+    # Icons drawn by hand afterwards; never overwritten here.
+    HAND_DRAWN_ICONS = {"item_acc_sunglasses", "item_act_rocket"}
+
     wearable_cats = {"headgear", "shirt", "bottoms", "accessory"}
     wearable_tiles = []
     food_tiles = []
@@ -974,7 +980,8 @@ def main():
             worn = draw_worn_wearable(item)
             icon = crop_to_icon_16(worn)
             write_imageset(f"worn_{iid}", worn)
-            write_imageset(sprite_name, icon)
+            if sprite_name not in HAND_DRAWN_ICONS:
+                write_imageset(sprite_name, icon)
             item["sprite"] = sprite_name
             wearable_tiles.append(render_panda_with_wearable(worn, iid in BACK_ACCESSORIES))
             counts["wearable"] += 1
@@ -986,7 +993,8 @@ def main():
             counts["food"] += 1
         elif cat == "action":
             icon = draw_trick_icon(item)
-            write_imageset(sprite_name, icon)
+            if sprite_name not in HAND_DRAWN_ICONS:
+                write_imageset(sprite_name, icon)
             item["sprite"] = sprite_name
             trick_tiles.append(icon)
             counts["action"] += 1

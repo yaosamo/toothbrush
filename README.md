@@ -14,9 +14,17 @@ A simple 2D pixel-art pet game for kids, played on iPhone: brush your teeth to e
 
 All timings and gift sizes live in `BrushWatch/Data/Rules.swift`.
 
+## Players
+
+Each child on the device has their own player: a name, a color and a separate game (pet, streak, inventory, unlocks). Tap the player chip at the top left to switch, add, rename or delete players. Saves live in `Application Support/BrushWatch/players/<id>.json`, the list in `profiles.json`; a save from before players existed becomes "Player 1". The Sonicare pairing and music setting are shared.
+
+## Rainbow Box
+
+Every 5th brushing (`Rules.rainbowEvery`) earns a Rainbow Box instead of a normal gift: a new place and a new trick (when there are any left) plus the usual food and a wearable. The home screen counts down to the next one.
+
 ## Sounds and music
 
-`BrushWatch/Sounds/Sounds.json` groups clips by kind. Farts (when the pet poops; a big fart for several piles) and chewing (eating) are cut from our recording (`~/Desktop/Toothbrush/sounds.aifc`); farts play nowhere else. Pops (germs zapped, poop cleaned), the Jump boing, the Rocket whoosh and the purr (hold the pet) are generated with ffmpeg. A trick's sound is the `sound` field in `Catalog.json`.
+`BrushWatch/Sounds/Sounds.json` groups clips by kind. Farts (when the pet poops; a big fart for several piles) and chewing (eating) are cut from our recording (`~/Desktop/Toothbrush/sounds.aifc`); farts play nowhere else. Germ sounds (one per exit: wheee, splat, zoom, boing, faint), pops (poop cleaned), the Jump boing, the Rocket whoosh and the purr (hold the pet) are generated with ffmpeg. A trick's sound is the `sound` field in `Catalog.json`.
 
 Music (both **CC0**, from OpenGameArt): at home, ["Flowerbed Fields [Loop]"](https://opengameart.org/content/flowerbed-fields-loop) by Zane Little Music; while brushing, ["Jump"](https://opengameart.org/content/jump) by ThePixel. It crossfades when the brushing screen opens and closes. The ♪ button in the top bar turns music off (remembered).
 

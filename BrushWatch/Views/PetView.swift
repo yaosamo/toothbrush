@@ -356,7 +356,30 @@ struct PoopView: View {
 }
 
 struct GiftBoxView: View {
+    /// The big gift every few brushings: rainbow-striped.
+    var rainbow = false
     var body: some View {
+        if rainbow { rainbowBox } else { normalBox }
+    }
+
+    private var rainbowBox: some View {
+        PixelSprite(rows: [
+            "...oo..oo...",
+            "..oyyooyyo..",
+            "...oyyyyo...",
+            "oooooyyooooo",
+            "orrrryyrrrro",
+            "oggggyyggggo",
+            "oooooooooooo",
+            ".obbbyybbbo.",
+            ".ovvvyyvvvo.",
+            ".occcyyccco.",
+            ".oooooooooo.",
+        ], palette: ["o": .ink, "r": Color(hex: "E84A5A"), "y": Color(hex: "F2C230"), "g": Color(hex: "5CC870"),
+                     "b": Color(hex: "4A8CF0"), "v": Color(hex: "A65CF0"), "c": Color(hex: "FF8A3D")])
+    }
+
+    private var normalBox: some View {
         PixelSprite(rows: [
             "...oo..oo...",
             "..oyyooyyo..",

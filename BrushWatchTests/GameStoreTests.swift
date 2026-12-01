@@ -235,6 +235,36 @@ struct GameStoreTests {
         #expect(Bundle.main.url(forResource: "music_jump_brushing", withExtension: "m4a") != nil)
     }
 
+    @Test func everyFifthBrushIsARainbowBoxWithANewPlaceAndTrick() throws {
+        let s = makeStore()
+        #expect(s.brushesUntilRainbow == 5)
+        for i in 1...4 {
+            s.completeBrushing()
+            #expect(s.brushesUntilRainbow == 5 - i)
+            #expect(!s.nextGiftIsRainbow)
+        }
+        s.completeBrushing()
+        #expect(s.state.pendingRainbowGifts == 1)
+        #expect(s.state.pendingGifts == 4)
+        #expect(s.brushesUntilRainbow == 5)
+        #expect(s.nextGiftIsRainbow, "the Rainbow Box opens first")
+        let r = try #require(s.openGift())
+        #expect(r.contains { $0.item.category == .location }, "no new place")
+        #expect(r.contains { $0.item.id == "act_rocket" }, "no new trick")
+        #expect(s.isUnlocked(s.catalog["act_rocket"]!))
+        #expect(s.state.pendingRainbowGifts == 0)
+        #expect(s.giftsWaiting == 4)
+    }
+
+    @Test func rainbowBoxStillWorksWhenEverythingIsUnlocked() throws {
+        let s = makeStore()
+        for c in ItemCategory.unlockables { s.debugUnlockAll(c) }
+        for _ in 0..<5 { s.completeBrushing() }
+        let r = try #require(s.openGift())
+        #expect(!r.isEmpty)
+        #expect(r.allSatisfy { $0.item.category == .food })
+    }
+
     @Test func runningOutRemovesFood() {
         let s = makeStore()
         s.feed("food_carrot")

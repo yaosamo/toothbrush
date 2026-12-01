@@ -12,6 +12,8 @@ struct GameState: Codable, Equatable {
     var brushLog: [Date] = []
     /// Gifts earned by brushing but not opened yet.
     var pendingGifts = 0
+    /// Rainbow Boxes earned but not opened (opened before normal gifts).
+    var pendingRainbowGifts = 0
 
     /// Food inventory: item ID → how many.
     var food: [String: Int] = [:]
@@ -38,6 +40,7 @@ struct GameState: Codable, Equatable {
         brushCount = try c.decodeIfPresent(Int.self, forKey: .brushCount) ?? d.brushCount
         brushLog = try c.decodeIfPresent([Date].self, forKey: .brushLog) ?? d.brushLog
         pendingGifts = try c.decodeIfPresent(Int.self, forKey: .pendingGifts) ?? d.pendingGifts
+        pendingRainbowGifts = try c.decodeIfPresent(Int.self, forKey: .pendingRainbowGifts) ?? d.pendingRainbowGifts
         food = try c.decodeIfPresent([String: Int].self, forKey: .food) ?? d.food
         unlocked = try c.decodeIfPresent(Set<String>.self, forKey: .unlocked) ?? d.unlocked
         equipped = try c.decodeIfPresent([String: String].self, forKey: .equipped) ?? d.equipped

@@ -16,8 +16,11 @@ struct HomeView: View {
     @EnvironmentObject private var ble: BLEManager
     @State private var brushing = false
     @State private var showBrushSetup = false
+    @State private var showProfiles = false
+    @Environment(ProfileStore.self) private var profiles
     @State private var musicOn = Sounds.shared.musicOn
     @State private var rewards: [Reward]?
+    @State private var openedRainbow = false
     @State private var drawer: DrawerKind?
     @State private var dressTab: ItemCategory = .headgear
     @State private var speech: String?
@@ -94,7 +97,7 @@ struct HomeView: View {
                     if let held { ghost(held) }
 
                     if let rewards {
-                        GiftOverlay(rewards: rewards) { withAnimation { self.rewards = nil } }
+                        GiftOverlay(rewards: rewards, rainbow: openedRainbow) { withAnimation { self.rewards = nil } }
                             .transition(.opacity)
                     }
                 }
@@ -132,6 +135,9 @@ struct HomeView: View {
         .fullScreenCover(isPresented: $brushing) {
             BrushingView(plan: BrushingPlan(duration: store.rules.brushDuration)) { store.completeBrushing() }
                 .environmentObject(ble)
+        }
+        .sheet(isPresented: $showProfiles) {
+            ProfilesSheet().environment(profiles)
         }
         .sheet(isPresented: $showBrushSetup) {
             BrushSetupView().environmentObject(ble)
@@ -243,11 +249,13 @@ struct HomeView: View {
                     .transition(.scale(scale: 0.2, anchor: .bottom).combined(with: .opacity))
             }
 
-            if store.state.pendingGifts > 0, rewards == nil {
-                DroppingGift(fallFrom: petFrame.maxY + 120, count: store.state.pendingGifts, onTap: openGift)
+            if store.giftsWaiting > 0, rewards == nil {
+                DroppingGift(fallFrom: petFrame.maxY + 120, count: store.giftsWaiting,
+                             rainbow: store.nextGiftIsRainbow, onTap: openGift)
                     .position(x: petFrame.midX, y: petFrame.maxY - 18)
                     // A new identity per pending count, so each next gift falls again.
-                    .id(store.state.pendingGifts)
+                    .id(store.giftsWaiting)
+                    .accessibilityIdentifier(store.nextGiftIsRainbow ? "gift.rainbow" : "gift")
             }
 
             ForEach(bursts) { b in
@@ -274,7 +282,19 @@ struct HomeView: View {
     // MARK: HUD
 
     private func topBar(mood: PetMood) -> some View {
-        HStack {
+        HStack(spacing: 8) {
+            // Who's playing; tap to switch or add a player.
+            Button { showProfiles = true } label: {
+                HStack(spacing: 6) {
+                    ProfileAvatar(profile: profiles.current, size: 26)
+                    Text(profiles.current.name).font(.pixel(13)).lineLimit(1).minimumScaleFactor(0.7)
+                        .frame(maxWidth: 104, alignment: .leading)
+                }
+                .padding(.leading, 5).padding(.trailing, 8).padding(.vertical, 5)
+                .pixelPanel()
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("profile.chip")
             brushPill
             Spacer()
             Button {
@@ -296,8 +316,36 @@ struct HomeView: View {
         }
     }
 
+    /// How many brushes until the next Rainbow Box (a new place and a new trick).
+    private var rainbowCountdown: some View {
+        let left = store.brushesUntilRainbow, every = store.rules.rainbowEvery
+        return HStack(spacing: 8) {
+            GiftBoxView(rainbow: true).frame(width: 26)
+            VStack(alignment: .leading, spacing: 3) {
+                Text(left == 1 ? "Rainbow Box next brush!" : "Rainbow Box in \(left) brushes")
+                    .font(.pixel(13))
+                HStack(spacing: 3) {
+                    ForEach(0..<every, id: \.self) { i in
+                        Rectangle()
+                            .fill(i < every - left ? Color(hex: "A65CF0") : Color.white)
+                            .frame(width: 14, height: 7)
+                            .overlay(Rectangle().stroke(Color.ink, lineWidth: 1.5))
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 10).padding(.vertical, 6)
+        .pixelPanel()
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("rainbow.countdown")
+    }
+
     private var actions: some View {
         VStack(spacing: 14) {
+            HStack {
+                rainbowCountdown
+                Spacer()
+            }
             HStack(spacing: 10) {
                 // How many times we've brushed, big.
                 VStack(spacing: 0) {
@@ -337,15 +385,22 @@ struct HomeView: View {
             default: return ("Asleep", Color.paper)
             }
         }()
+        // Compact: the toothbrush and a status light (green on, blue ready, red unsupported, grey asleep/none).
+        let light: Color = ble.brushOn ? Color(hex: "5CC870")
+            : ble.brushID == nil ? Color(hex: "C8C8D0")
+            : { if case .connected = ble.link { return Color(hex: "4A8CF0") }
+                if case .unsupported = ble.link { return Color(hex: "E84A5A") }
+                return Color(hex: "F2A23A") }()
         return Button { showBrushSetup = true } label: {
             HStack(spacing: 6) {
                 PixelIconView(icon: .toothbrush, size: 10)
-                Text(text).font(.pixel(13)).lineLimit(1)
+                Rectangle().fill(light).frame(width: 9, height: 9).overlay(Rectangle().stroke(Color.ink, lineWidth: 1.5))
             }
-                .padding(.horizontal, 10).padding(.vertical, 9)
+                .padding(.horizontal, 9).padding(.vertical, 11)
                 .pixelPanel(color)
         }
         .buttonStyle(.plain)
+        .accessibilityLabel("Brush: \(text)")
         .accessibilityIdentifier("brush.pill")
     }
 
@@ -567,6 +622,7 @@ struct HomeView: View {
     // MARK: Gift
 
     private func openGift() {
+        openedRainbow = store.nextGiftIsRainbow
         guard let r = store.openGift() else { return }
         withAnimation { rewards = r }
     }
@@ -698,6 +754,7 @@ struct HomeView: View {
         Menu {
             Button("Finish brushing now") { store.completeBrushing() }
             Button("Add gift") { store.debugGiveGift() }
+            Button("Add rainbow box") { store.debugGiveRainbow() }
             Button("Feed (poop now)") { store.debugDropPoop() }
             Button("Make poops old (angry)") { store.debugAgePoops() }
             Button("Unlock all tricks") { store.debugUnlockAll(.action) }
