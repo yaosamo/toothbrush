@@ -10,7 +10,10 @@
   "fart_08.m4a",
   "fart_09.m4a",
   "fart_10.m4a",
-  "fart_11.m4a"
+  "fart_11.m4a",
+  "fart_12.m4a",
+  "fart_13.m4a",
+  "fart_14.m4a"
  ],
  "bigFart": [
   "bigFart_01.m4a",
@@ -18,7 +21,9 @@
   "bigFart_03.m4a"
  ],
  "chew": [
-  "chew_03.m4a"
+  "synth_chew_01.m4a",
+  "synth_chew_02.m4a",
+  "synth_chew_03.m4a"
  ],
  "pop": [
   "synth_pop_01.m4a",
@@ -48,5 +53,8 @@
  ],
  "germFaint": [
   "germ_faint_01.m4a"
+ ],
+ "giggle": [
+  "giggle_01.m4a"
  ]
 }

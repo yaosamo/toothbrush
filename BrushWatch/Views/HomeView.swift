@@ -217,7 +217,7 @@ struct HomeView: View {
                 .rotationEffect(.degrees(pose.rotation))
                 .offset(x: pose.x, y: pose.y)
                 .animation(.spring(duration: 0.2), value: overPet)
-                .onTapGesture { run(.squash) }
+                .onTapGesture { run(.squash); Sounds.shared.play(.giggle, minGap: 0.8) }
                 // Hold the pet: it purrs and is happy for as long as you hold.
                 .onLongPressGesture(minimumDuration: 0.35, maximumDistance: 30, perform: {}, onPressingChanged: { pressing in
                     if pressing { schedulePurr() } else { stopPurring() }
