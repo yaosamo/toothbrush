@@ -22,7 +22,7 @@ enum TrickResult: Equatable {
 }
 
 enum PoopOffer: Equatable {
-    /// Gobbled it up (and it'll come out again later).
+    /// Gobbled it up (it doesn't come out again).
     case ate
     case refused
 }
@@ -211,15 +211,14 @@ final class GameStore {
         return .ate
     }
 
-    /// Offer a poop pile as food. Sometimes the pet eats it, sometimes it won't; never when angry.
+    /// Offer a poop pile as food. Sometimes the pet eats it (and it's simply gone), sometimes it won't;
+    /// never when angry. Eating poop doesn't make more poop: only real food does.
     @discardableResult
     func offerPoop(_ poopID: UUID) -> PoopOffer {
         guard state.poops.contains(where: { $0.id == poopID }), mood != .angry,
               Double.random(in: 0..<1, using: &rng) < rules.poopEatChance else { return .refused }
-        let t = now()
         mutate { s in
             s.poops.removeAll { $0.id == poopID }
-            s.digesting.append(t.addingTimeInterval(rules.digestDelay))
             s.poopsEaten += 1
         }
         return .ate

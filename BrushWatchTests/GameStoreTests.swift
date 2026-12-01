@@ -195,7 +195,7 @@ struct GameStoreTests {
             outcomes.append(r)
             if r == .ate {
                 #expect(s.state.poops.count == before - 1)
-                #expect(!s.state.digesting.isEmpty, "eaten poop should come out again")
+                #expect(s.state.digesting.isEmpty, "eating poop must not make more poop")
             } else {
                 #expect(s.state.poops.count == before, "refused poop stays")
             }
