@@ -327,14 +327,14 @@ final class TummyUITests: XCTestCase {
         for i in 1...4 {
             tiles.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
                 .press(forDuration: 0.05, thenDragTo: pet, withVelocity: .slow, thenHoldForDuration: 0.1)
-            RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+            RunLoop.current.run(until: Date().addingTimeInterval(i == 4 ? 0.3 : 0.6))
             if i == 2 { XCTAssertTrue(tummy.label.contains("50%"), tummy.label); shot("tummy-50") }
             if i == 3 { shot("tummy-75") }
+            if i == 4 { shot("tummy-100") }
         }
         XCTAssertTrue(tummy.label.contains("100%"), tummy.label)
         any["drawer.close"].tap()
         RunLoop.current.run(until: Date().addingTimeInterval(0.7))
-        shot("tummy-100")
         // About to poop: then it's empty again.
         XCTAssertTrue(any["poop"].waitForExistence(timeout: 5), "a full tummy should poop")
         RunLoop.current.run(until: Date().addingTimeInterval(1.2))

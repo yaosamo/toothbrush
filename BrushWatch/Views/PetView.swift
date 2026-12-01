@@ -75,10 +75,10 @@ struct PetView: View {
                 if let headgear {
                     grabArea(.headgear, item: headgear)
                         .frame(width: 18 * px, height: 7 * px)
-                        .position(x: ox + 11 * px, y: oy + (3 - CGFloat(Panda.lift(fat))) * px)
+                        .position(x: ox + 11 * px, y: oy + 3 * px)
                 }
                 if let accessory {
-                    let accPos = accessoryGrabPosition(for: accessory.id, ox: ox, oy: oy - CGFloat(Panda.lift(fat)) * px, px: px)
+                    let accPos = accessoryGrabPosition(for: accessory.id, ox: ox, oy: oy, px: px)
                     grabArea(.accessory, item: accessory)
                         .frame(width: 10 * px, height: 10 * px)
                         .position(accPos)
@@ -98,7 +98,7 @@ struct PetView: View {
                 .interpolation(.none)
                 .resizable()
                 .frame(width: 28 * px, height: 32 * px)
-                .position(x: ox + 11 * px, y: oy + (11 - CGFloat(bob) - CGFloat(Panda.lift(fat))) * px)
+                .position(x: ox + 11 * px, y: oy + (11 - CGFloat(bob)) * px)
                 .allowsHitTesting(false)
         }
     }
@@ -123,16 +123,14 @@ struct PetView: View {
         if let name = ["pet_\(mood.rawValue)", "pet"].first(where: { UIImage(named: $0) != nil }) {
             Image(name).interpolation(.none).resizable().scaledToFit()
         } else {
-            // Bigger than the panda's frame (sideways and upward) so a big belly fits; same pixel size,
-            // feet on the frame's bottom edge.
+            // Wider than the panda's frame so a fat belly has room; same pixel size, centered.
             GeometryReader { g in
                 let px = g.size.height / CGFloat(Panda.height)
-                let cw = px * CGFloat(Panda.canvasWidth), ch = px * CGFloat(Panda.canvasHeight)
-                PixelLayers(width: Panda.canvasWidth, height: Panda.canvasHeight, palette: palette,
+                PixelLayers(width: Panda.canvasWidth, height: Panda.height, palette: palette,
                             layers: Panda.layers(head: cheering ? Panda.headHappy : Panda.head(for: mood),
                                                  airborne: airborne, bob: bob, fat: fat))
-                    .frame(width: cw, height: ch)
-                    .position(x: g.size.width / 2, y: g.size.height - ch / 2)
+                    .frame(width: px * CGFloat(Panda.canvasWidth), height: g.size.height)
+                    .position(x: g.size.width / 2, y: g.size.height / 2)
             }
         }
     }
@@ -194,82 +192,86 @@ enum Panda {
     }
 
     /// Body, arms and head stacked like the original: head overlaps the shoulders.
-    /// Room around the 22×27 panda for a big belly: on each side, and above (the head rises on a big belly).
-    static let margin = 6
-    static let extraTop = 7
+    /// Room on each side of the 22-wide panda for the fat bodies (the canvas is `canvasWidth` wide).
+    static let margin = 8
     static let canvasWidth = width + 2 * margin
-    static let canvasHeight = height + extraTop
 
-    /// How fat the panda looks for a tummy 0...1: 0 normal, 1 chubby, 2 fat, 3 huge (about 3× the belly).
+    /// How fat the panda looks for a tummy 0...1: 0 normal, 1 chubby, 2 fat, 3 huge. The head never changes size.
     static func fatStage(_ fullness: Double) -> Int {
         fullness >= 0.95 ? 3 : fullness >= 0.65 ? 2 : fullness >= 0.35 ? 1 : 0
     }
 
-    /// Body per fat stage: normal, then round bellies 22×12, 28×15 and 34×18. Centered under the head.
-    static let fatBodies: [(rows: [String], x: Int)] = [
-        (body, 3),
-        (roundBelly(width: 22, height: 12), 0),
-        (roundBelly(width: 28, height: 15), -3),
-        (roundBelly(width: 34, height: 18), -6),
+    /// The body for each fat stage, and where it and the arms go (panda coordinates; the head is x 0...21).
+    static let fatBodies: [(rows: [String], x: Int, dy: Int, armL: Int, armR: Int, armDy: Int)] = [
+        (body, 3, 15, 2, 16, 16),
+        (bodyChubby, 1, 15, 0, 18, 16),
+        (bodyFat, -3, 14, -4, 22, 15),
+        (bodyHuge, -6, 11, -7, 25, 13),
     ]
 
-    /// How many rows the head rises when sitting on a bigger belly.
-    static func lift(_ fat: Int) -> Int { fatBodies[max(0, min(fat, fatBodies.count - 1))].rows.count - body.count }
-
-    /// Body, arms and head, feet on the bottom row. The head is always the same size; it sits on the belly.
-    /// In canvas coordinates (`canvasWidth` × `canvasHeight`).
+    /// Body, arms and head stacked like the original: head overlaps the shoulders. In canvas coordinates.
     static func layers(head: [String], airborne: Bool, bob: Int, fat: Int = 0) -> [PixelLayers.Layer] {
+        let top = 1 - bob
+        let arm = ["KKKK", "KBBK", "KBBK", "KKKK"]
         let f = fatBodies[max(0, min(fat, fatBodies.count - 1))]
         let jumping = airborne && fat == 0
-        let rows = jumping ? bodyJump : f.rows
-        let bodyTop = canvasHeight - f.rows.count - bob
-        let headTop = bodyTop - 15
+        let armY = jumping ? top + 14 : top + f.armDy
         let m = margin
-        let arm = ["KKKK", "KBBK", "KBBK", "KKKK"]
-        var out: [PixelLayers.Layer] = [.init(rows: rows, x: f.x + m, y: bodyTop)]
-        if fat == 0 {
-            let armY = jumping ? bodyTop - 1 : bodyTop + 1
-            out += [.init(rows: arm, x: 2 + m, y: armY), .init(rows: arm, x: 16 + m, y: armY)]
-        } else {
-            // Little paws resting on the big belly.
-            let w = f.rows[0].count
-            out += [.init(rows: arm, x: f.x + m + 2, y: bodyTop + 3), .init(rows: arm, x: f.x + m + w - 6, y: bodyTop + 3)]
-        }
-        out.append(.init(rows: head, x: m, y: headTop))
-        return out
+        return [
+            .init(rows: jumping ? bodyJump : f.rows, x: f.x + m, y: top + f.dy),
+            .init(rows: arm, x: f.armL + m, y: armY),
+            .init(rows: arm, x: f.armR + m, y: armY),
+            .init(rows: head, x: m, y: top),
+        ]
     }
 
-    /// A round belly: black outline and sides, white top (S, shirt color when dressed),
-    /// lower part (Q, pants color), two stubby legs.
-    static func roundBelly(width w: Int, height h: Int) -> [String] {
-        let legs = 3, eh = h - legs
-        let cx = Double(w - 1) / 2, cy = Double(eh - 1) / 2, rx = Double(w) / 2, ry = Double(eh) / 2
-        func e(_ x: Int, _ y: Int, _ ax: Double, _ ay: Double) -> Double {
-            let dx = (Double(x) - cx) / ax, dy = (Double(y) - cy) / ay
-            return dx * dx + dy * dy
-        }
-        var rows: [String] = []
-        for y in 0..<eh {
-            var r = ""
-            for x in 0..<w {
-                if e(x, y, rx, ry) > 1 { r += "." }
-                else if e(x, y, rx - 1, ry - 1) > 1 { r += "K" }
-                else if e(x, y, rx - 2.8, ry - 1) > 1 || y < 2 { r += "B" }
-                else { r += Double(y) < Double(eh) * 0.62 ? "S" : "Q" }
-            }
-            rows.append(r)
-        }
-        let lw = max(4, w / 6), gap = max(2, w / 5)
-        let lx = Int(cx - Double(gap) / 2) - lw + 1, rxl = Int(cx + Double(gap) / 2) + 1
-        for y in 0..<legs {
-            var r = Array(repeating: Character("."), count: w)
-            for x0 in [lx, rxl] {
-                for x in x0..<(x0 + lw) { r[x] = (y == legs - 1 || x == x0 || x == x0 + lw - 1) ? "K" : "B" }
-            }
-            rows.append(String(r))
-        }
-        return rows
-    }
+    static let bodyChubby = [
+        "....KKKBBBBBBKKK....",
+        "..KKBBbSSSSSSbBBKK..",
+        ".KBBBSSSSSSSSSSBBBK.",
+        "KBBBSSSSSSSSSSSSBBBK",
+        "KBBSSSSSSSSSSSSSSBBK",
+        "KBBQQQQQQQQQQQQQQBBK",
+        ".KQQQQQQQQQQQQQQQQK.",
+        "..KqqqqKKKKKKqqqqK..",
+        "...KBBBK....KBBBK...",
+        "...KBBBK....KBBBK...",
+        "...KKKKK....KKKKK...",
+    ]
+
+    static let bodyFat = [
+        "......KKKBBBBBBBBBBKKK......",
+        "...KKKBBbSSSSSSSSSSbBBKKK...",
+        "..KBBBBSSSSSSSSSSSSSSBBBBK..",
+        ".KBBBSSSSSSSSSSSSSSSSSSBBBK.",
+        "KBBBSSSSSSSSSSSSSSSSSSSSBBBK",
+        "KBBSSSSSSSSSSSSSSSSSSSSSSBBK",
+        "KBBQQQQQQQQQQQQQQQQQQQQQQBBK",
+        "KBQQQQQQQQQQQQQQQQQQQQQQQQBK",
+        ".KQQQQQQQQQQQQQQQQQQQQQQQQK.",
+        "..KKqqqqKKKKKKKKKKKKqqqqKK..",
+        "....KBBBBK........KBBBBK....",
+        "....KKKKKK........KKKKKK....",
+    ]
+
+    /// So full: a giant round belly hanging over tiny feet.
+    static let bodyHuge = [
+        "........KKKBBBBBBBBBBBBKKK........",
+        "....KKKKBBbSSSSSSSSSSSSbBBKKKK....",
+        "...KBBBBBSSSSSSSSSSSSSSSSBBBBBK...",
+        "..KBBBBSSSSSSSSSSSSSSSSSSSSBBBBK..",
+        ".KBBBSSSSSSSSSSSSSSSSSSSSSSSSBBBK.",
+        "KBBBSSSSSSSSSSSSSSSSSSSSSSSSSSBBBK",
+        "KBBBSSSSSSSSSSSSSSSSSSSSSSSSSSBBBK",
+        "KBBBSSSSSSSSSSSSSSSSSSSSSSSSSSBBBK",
+        "KBBSSSSSSSSSSSSSSSSSSSSSSSSSSSSBBK",
+        "KBBQQQQQQQQQQQQQQQQQQQQQQQQQQQQBBK",
+        "KBQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQBK",
+        "KBQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQBK",
+        ".KQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQK.",
+        "..KKKqqqqqKKKKKKKKKKKKKKqqqqqKKK..",
+        ".....KKKKKK............KKKKKK.....",
+    ]
 
     static let headSparkly = [
         "..KKKK..........KKKK..",

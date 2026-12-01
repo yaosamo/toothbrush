@@ -242,8 +242,7 @@ struct HomeView: View {
                 .scaleEffect(speech == nil ? 0.8 : 1, anchor: .bottom)
                 .animation(.spring(duration: 0.3), value: speech)
                 .accessibilityIdentifier("speech")
-                // Above the head, which rises when the belly is big.
-                .position(x: w / 2, y: feetY - petSize * 1.25 - 30 - CGFloat(Panda.lift(Panda.fatStage(fullness))) * petSize / CGFloat(Panda.height))
+                .position(x: w / 2, y: feetY - petSize * 1.25 - 30)
         }
     }
 

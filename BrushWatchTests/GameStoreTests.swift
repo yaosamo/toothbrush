@@ -536,17 +536,17 @@ struct PandaSpriteTests {
         for (i, f) in Panda.fatBodies.enumerated() {
             let w = f.rows[0].count
             #expect(f.rows.allSatisfy { $0.count == w }, "fat stage \(i) has ragged rows")
-            #expect(w == 16 + 6 * i)
+            #expect(w == [16, 20, 28, 34][i])
             #expect(f.x * 2 + w == 22, "fat stage \(i) isn't centered")
         }
         // The huge belly is about 3x the normal one; the head never changes size.
         let area = { (r: [String]) in r.joined().filter { $0 != "." }.count }
-        #expect(Double(area(Panda.fatBodies[3].rows)) / Double(area(Panda.body)) > 2.8)
+        #expect(Double(area(Panda.fatBodies[3].rows)) / Double(area(Panda.body)) > 2.5)
         #expect(Panda.fatStage(0) == 0 && Panda.fatStage(0.5) == 1 && Panda.fatStage(0.75) == 2 && Panda.fatStage(1) == 3)
         for airborne in [false, true] {
             for fat in 0...3 {
                 for layer in Panda.layers(head: Panda.headSparkly, airborne: airborne, bob: 0, fat: fat) {
-                    #expect(layer.y >= 0 && layer.y + layer.rows.count <= Panda.canvasHeight, "fat \(fat) too tall")
+                    #expect(layer.y >= 0 && layer.y + layer.rows.count <= Panda.height, "fat \(fat) too tall")
                     #expect(layer.x >= 0 && layer.x + (layer.rows.map(\.count).max() ?? 0) <= Panda.canvasWidth, "fat \(fat) too wide")
                 }
             }
