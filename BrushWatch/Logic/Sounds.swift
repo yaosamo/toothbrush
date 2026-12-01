@@ -57,16 +57,19 @@ final class Sounds {
         return Bundle.main.url(forResource: String(parts[0]), withExtension: parts.count > 1 ? String(parts[1]) : nil)
     }
 
-    /// Plays a random clip of `kind`. `minGap` drops plays that come too quickly after the last one of the same kind.
-    func play(_ kind: Kind, volume: Float = 1, minGap: TimeInterval = 0) {
-        if minGap > 0, let last = lastPlayed[kind], Date().timeIntervalSince(last) < minGap { return }
+    /// Plays a random clip of `kind` and returns its length (0 if nothing played).
+    /// `minGap` drops plays that come too quickly after the last one of the same kind.
+    @discardableResult
+    func play(_ kind: Kind, volume: Float = 1, minGap: TimeInterval = 0) -> TimeInterval {
+        if minGap > 0, let last = lastPlayed[kind], Date().timeIntervalSince(last) < minGap { return 0 }
         guard let url = clips[kind.rawValue]?.randomElement(),
-              let player = try? AVAudioPlayer(contentsOf: url) else { return }
+              let player = try? AVAudioPlayer(contentsOf: url) else { return 0 }
         lastPlayed[kind] = Date()
         player.volume = volume
         playing.removeAll { !$0.isPlaying }
         playing.append(player)
         player.play()
+        return player.duration
     }
 
     /// A trick's sound from the catalog; nothing if it has none.
@@ -98,6 +101,18 @@ final class Sounds {
         music[t] = p
         return p
     }
+
+    /// Turns the music down while the pet talks, then back up.
+    func duck(for seconds: TimeInterval) {
+        guard musicOn, let p = music[track] else { return }
+        duckUntil = Date().addingTimeInterval(seconds)
+        p.setVolume(Self.musicVolume * 0.35, fadeDuration: 0.15)
+        DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
+            guard let self, Date() >= self.duckUntil, self.musicOn else { return }
+            self.music[self.track]?.setVolume(Self.musicVolume, fadeDuration: 0.5)
+        }
+    }
+    private var duckUntil = Date.distantPast
 
     /// Starts the current track if music is switched on.
     func startMusic() {

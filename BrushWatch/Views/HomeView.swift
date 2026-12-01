@@ -132,9 +132,16 @@ struct HomeView: View {
         }
         .onChange(of: store.state.poops.count) { old, new in
             if new > old {
-                speak(new - old > 1 ? .poopMany : .poopOne)
-                Sounds.shared.play(new - old > 1 ? .bigFart : .fart)
+                // In order: the poop sound alone, then the pet says it pooped.
+                let many = new - old > 1
+                Voice.shared.stop()
+                speech = nil
+                let fart = Sounds.shared.play(many ? .bigFart : .fart)
                 UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                Task {
+                    try? await Task.sleep(for: .seconds(fart + 0.25))
+                    speak(many ? .poopMany : .poopOne)
+                }
             }
         }
         // A Philips Sonicare turning on starts brushing by itself.
@@ -543,8 +550,10 @@ struct HomeView: View {
                 run(.squash); cheer(); Sounds.shared.play(.chew); used = true
                 // Chews first, then says thank you.
                 // Full now: it says so (and will poop); otherwise thank you.
-                let nowFull = store.fullness >= 1
-                Task { try? await Task.sleep(for: .seconds(0.9)); speak(nowFull ? .full : .foodThanks) }
+                // The meal that fills the tummy gets no words: the poop (and its line) comes right after.
+                if store.fullness < 1 {
+                    Task { try? await Task.sleep(for: .seconds(0.9)); speak(.foodThanks) }
+                }
             case .angry: speak(.cleanFirst); run(.shake)
             case .full: speak(.full)
             case .none: break

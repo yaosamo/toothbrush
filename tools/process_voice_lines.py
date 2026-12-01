@@ -86,12 +86,16 @@ LINES = {
 def process(src, dst, pitch):
     k = 2 ** (pitch / 12)
     shift = f",asetrate=48000*{k:.4f},aresample=48000,atempo={1/k:.4f}" if pitch else ""
-    af = ("aformat=channel_layouts=mono,aresample=48000,highpass=f=70,afftdn=nf=-30,"
+    # Light denoise only (heavier denoise made it sound muffled); a presence/clarity lift; loud.
+    af = ("aformat=channel_layouts=mono,aresample=48000,highpass=f=90,afftdn=nf=-45,"
           "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.05,areverse,"
           "silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.08,areverse"
-          f"{shift},loudnorm=I=-16:TP=-1.5:LRA=11,aresample=44100")
+          f"{shift},equalizer=f=250:t=q:w=1:g=-3,equalizer=f=3500:t=q:w=1.2:g=5,"
+          "highshelf=f=7000:g=3,dynaudnorm=f=150:g=7:p=0.9:m=20,"
+          "acompressor=threshold=-22dB:ratio=4:attack=3:release=60:makeup=4,"
+          "volume=6dB,alimiter=limit=0.89:attack=2:release=40:level=false,aresample=44100")
     subprocess.run(["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", src, "-af", af,
-                    "-c:a", "aac", "-b:a", "64k", dst], check=True)
+                    "-c:a", "aac", "-b:a", "128k", dst], check=True)
 
 
 def main():
