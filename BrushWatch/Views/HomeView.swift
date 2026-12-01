@@ -111,7 +111,7 @@ struct HomeView: View {
                 .coordinateSpace(name: Self.space)
                 .animation(drawerAnimation, value: drawer)
                 // The pet says how it feels when its mood changes (unless it's mid-sentence).
-                .onChange(of: mood) { _, new in if speech == nil { Voice.shared.speak(new.line) } }
+                .onChange(of: mood) { _, new in if speech == nil { say(new.line) } }
                 // The drawer's bottom row sits over the home indicator: make iOS wait before
                 // treating an upward drag there as "go home", so items can be dragged out.
                 .defersSystemGestures(on: drawer == nil ? [] : .bottom)
@@ -119,6 +119,9 @@ struct HomeView: View {
         }
         .foregroundStyle(Color.ink)
         .task {
+            // A hello with how the pet feels, then the bubble goes away.
+            try? await Task.sleep(for: .seconds(0.6))
+            if speech == nil { say(store.mood.line) }
             while !Task.isCancelled {
                 store.tick()
                 try? await Task.sleep(for: .seconds(1))
@@ -226,10 +229,14 @@ struct HomeView: View {
                 .accessibilityIdentifier("pet")
                 .position(x: w / 2, y: feetY - petSize / 2)
 
-            Text(speech ?? mood.line).font(.pixel(16)).multilineTextAlignment(.center)
+            // Only while the pet is saying something; it fades away after.
+            Text(speech ?? " ").font(.pixel(16)).multilineTextAlignment(.center)
                 .padding(10).pixelPanel()
                 .frame(maxWidth: w - 40)
                 .fixedSize()
+                .opacity(speech == nil ? 0 : 1)
+                .scaleEffect(speech == nil ? 0.8 : 1, anchor: .bottom)
+                .animation(.spring(duration: 0.3), value: speech)
                 .accessibilityIdentifier("speech")
                 .position(x: w / 2, y: feetY - petSize * 1.25 - 30)
         }
@@ -757,11 +764,13 @@ struct HomeView: View {
 
     // MARK: Speech
 
+    /// Shows a line in the bubble (and says it), then hides it. Longer lines stay a little longer.
     private func say(_ text: String) {
         speech = text
         Voice.shared.speak(text)
+        let seconds = min(4.5, max(2.2, Double(text.count) * 0.09))
         Task {
-            try? await Task.sleep(for: .seconds(2.5))
+            try? await Task.sleep(for: .seconds(seconds))
             if speech == text { speech = nil }
         }
     }

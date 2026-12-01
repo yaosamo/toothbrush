@@ -288,3 +288,20 @@ final class StreakCalendarUITests: XCTestCase {
         }
     }
 }
+
+final class SpeechBubbleUITests: XCTestCase {
+    func testBubbleGreetsThenGoesAway() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let speech = app.descendants(matching: .any)["speech"]
+        XCTAssertTrue(speech.waitForExistence(timeout: 5))
+        let shown = Date().addingTimeInterval(3)
+        while Date() < shown, speech.label.trimmingCharacters(in: .whitespaces).isEmpty {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        XCTAssertFalse(speech.label.trimmingCharacters(in: .whitespaces).isEmpty, "no greeting")
+        RunLoop.current.run(until: Date().addingTimeInterval(5))
+        XCTAssertTrue(speech.label.trimmingCharacters(in: .whitespaces).isEmpty, "bubble stayed: \(speech.label)")
+    }
+}
