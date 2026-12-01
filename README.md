@@ -18,7 +18,7 @@ All timings and gift sizes live in `BrushWatch/Data/Rules.swift`.
 
 `BrushWatch/Sounds/Sounds.json` groups clips by kind. Farts (when the pet poops; a big fart for several piles) and chewing (eating) are cut from our recording (`~/Desktop/Toothbrush/sounds.aifc`); farts play nowhere else. Pops (germs zapped, poop cleaned), the Jump boing, the Rocket whoosh and the purr (hold the pet) are generated with ffmpeg. A trick's sound is the `sound` field in `Catalog.json`.
 
-Background music: "Flowerbed Fields [Loop]" by Zane Little Music, **CC0**, from [OpenGameArt](https://opengameart.org/content/flowerbed-fields-loop). The ♪ button in the top bar turns it off (remembered).
+Music (both **CC0**, from OpenGameArt): at home, ["Flowerbed Fields [Loop]"](https://opengameart.org/content/flowerbed-fields-loop) by Zane Little Music; while brushing, ["Jump"](https://opengameart.org/content/jump) by ThePixel. It crossfades when the brushing screen opens and closes. The ♪ button in the top bar turns music off (remembered).
 
 ## Philips Sonicare
 

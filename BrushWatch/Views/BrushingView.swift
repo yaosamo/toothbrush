@@ -50,6 +50,7 @@ struct BrushingView: View {
         }
         .onAppear {
             UIApplication.shared.isIdleTimerDisabled = true
+            Sounds.shared.switchMusic(to: .brushing)
             if ble.brushOn { start() }
         }
         .onChange(of: ble.brushOn) { _, on in
@@ -61,7 +62,10 @@ struct BrushingView: View {
             }
             UIImpactFeedbackGenerator(style: on ? .medium : .soft).impactOccurred()
         }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            Sounds.shared.switchMusic(to: .home)
+        }
     }
 
     private var paused: Bool { !(clock?.isRunning ?? false) }

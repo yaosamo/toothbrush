@@ -232,6 +232,7 @@ struct GameStoreTests {
         }
         #expect(Catalog.bundled["act_rocket"]?.sound == "whoosh")
         #expect(Bundle.main.url(forResource: "music_flowerbed_fields", withExtension: "m4a") != nil)
+        #expect(Bundle.main.url(forResource: "music_jump_brushing", withExtension: "m4a") != nil)
     }
 
     @Test func runningOutRemovesFood() {

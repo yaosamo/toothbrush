@@ -5,7 +5,8 @@ import Foundation
 ///
 /// `Sounds.json` groups clips by kind; each play picks one at random. Farts and chewing come from our
 /// recording; pops, boing, whoosh and purr are generated. Farts only ever play when the pet poops.
-/// Music: "Flowerbed Fields [Loop]" by Zane Little Music, CC0 (opengameart.org/content/flowerbed-fields-loop).
+/// Music (both CC0, from OpenGameArt): home is "Flowerbed Fields [Loop]" by Zane Little Music
+/// (opengameart.org/content/flowerbed-fields-loop); brushing is "Jump" by ThePixel (opengameart.org/content/jump).
 final class Sounds {
     enum Kind: String {
         case fart, bigFart, chew, pop, boing, whoosh, purr
@@ -18,7 +19,12 @@ final class Sounds {
     private var playing: [AVAudioPlayer] = []
     private var loops: [Kind: AVAudioPlayer] = [:]
     private var lastPlayed: [Kind: Date] = [:]
-    private var music: AVAudioPlayer?
+    enum Track: String {
+        case home = "music_flowerbed_fields.m4a"
+        case brushing = "music_jump_brushing.m4a"
+    }
+    private var music: [Track: AVAudioPlayer] = [:]
+    private var track: Track = .home
 
     static let musicVolume: Float = 0.28
     private static let musicKey = "musicOn"
@@ -28,7 +34,7 @@ final class Sounds {
         get { UserDefaults.standard.object(forKey: Self.musicKey) as? Bool ?? true }
         set {
             UserDefaults.standard.set(newValue, forKey: Self.musicKey)
-            newValue ? startMusic() : music?.pause()
+            newValue ? startMusic() : music.values.forEach { $0.pause() }
         }
     }
 
@@ -81,15 +87,32 @@ final class Sounds {
         loops[kind] = nil
     }
 
-    /// Starts the background music if it's switched on.
+    private func player(for t: Track) -> AVAudioPlayer? {
+        if let p = music[t] { return p }
+        guard let url = Self.bundled(t.rawValue), let p = try? AVAudioPlayer(contentsOf: url) else { return nil }
+        p.numberOfLoops = -1
+        p.volume = 0
+        music[t] = p
+        return p
+    }
+
+    /// Starts the current track if music is switched on.
     func startMusic() {
-        guard musicOn else { return }
-        if music == nil, let url = Self.bundled("music_flowerbed_fields.m4a"),
-           let player = try? AVAudioPlayer(contentsOf: url) {
-            player.numberOfLoops = -1
-            player.volume = Self.musicVolume
-            music = player
+        guard musicOn, let p = player(for: track) else { return }
+        if !p.isPlaying { p.currentTime = 0; p.play() }
+        p.setVolume(Self.musicVolume, fadeDuration: 0.6)
+    }
+
+    /// Crossfades to another track (home <-> brushing). The new track starts from the top.
+    func switchMusic(to t: Track) {
+        guard t != track else { return }
+        let old = music[track]
+        track = t
+        old?.setVolume(0, fadeDuration: 0.6)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) { [weak self] in
+            if self?.track != t { return }
+            old?.stop()
         }
-        if music?.isPlaying == false { music?.play() }
+        startMusic()
     }
 }
