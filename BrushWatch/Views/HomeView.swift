@@ -16,6 +16,7 @@ struct HomeView: View {
     @EnvironmentObject private var ble: BLEManager
     @State private var brushing = false
     @State private var showBrushSetup = false
+    @State private var musicOn = Sounds.shared.musicOn
     @State private var rewards: [Reward]?
     @State private var drawer: DrawerKind?
     @State private var dressTab: ItemCategory = .headgear
@@ -25,6 +26,8 @@ struct HomeView: View {
     @State private var drawerFrame: CGRect = .zero
     @State private var pose = PetPose()
     @State private var cheering = false
+    @State private var purring = false
+    @State private var purrTask: Task<Void, Never>?
     @State private var motionTask: Task<Void, Never>?
     @State private var bursts: [Burst] = []
 
@@ -200,6 +203,10 @@ struct HomeView: View {
                 .offset(x: pose.x, y: pose.y)
                 .animation(.spring(duration: 0.2), value: overPet)
                 .onTapGesture { run(.squash) }
+                // Hold the pet: it purrs and is happy for as long as you hold.
+                .onLongPressGesture(minimumDuration: 0.35, maximumDistance: 30, perform: {}, onPressingChanged: { pressing in
+                    if pressing { schedulePurr() } else { stopPurring() }
+                })
                 .accessibilityElement(children: .contain)
                 .accessibilityIdentifier("pet")
                 .position(x: w / 2, y: feetY - petSize / 2)
@@ -273,6 +280,16 @@ struct HomeView: View {
         HStack {
             brushPill
             Spacer()
+            Button {
+                musicOn.toggle()
+                Sounds.shared.musicOn = musicOn
+            } label: {
+                Image(systemName: musicOn ? "music.note" : "speaker.slash.fill")
+                    .font(.system(size: 16, weight: .black)).frame(width: 22, height: 22)
+                    .padding(8).pixelPanel()
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("music.toggle")
             #if DEBUG
             debugMenu
             #endif
@@ -487,7 +504,6 @@ struct HomeView: View {
         case .refused:
             say(store.mood == .angry ? "Hmph! Clean up first!" : ["EWW! No way!", "Yuck! 🤮", "That's POOP!", "Nope nope nope"].randomElement()!)
             run(.shake)
-            Sounds.shared.play(.retch)
             flyHome()
         }
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
@@ -578,8 +594,10 @@ struct HomeView: View {
         case .performed:
             say("*\(trick.name.uppercased())*")
             run(PetMotion(rawValue: trick.motion ?? "") ?? .jump)
-            Sounds.shared.play(named: trick.sound, volume: trick.id == "act_silent_fart" ? 0.25 : 1)
-            if let fx = trick.effect, petFrame != .zero {
+            Sounds.shared.play(named: trick.sound)
+            if trick.motion == "rocket" {
+                rocketEffects()
+            } else if let fx = trick.effect, petFrame != .zero {
                 let side: CGFloat = Bool.random() ? 1 : -1
                 burst(fx, at: CGPoint(x: petFrame.midX + side * petFrame.width * 0.45, y: petFrame.midY))
             }
@@ -592,12 +610,73 @@ struct HomeView: View {
         }
     }
 
+    /// Flames on takeoff, the moon and stars while it's up in space, a puff on landing.
+    private func rocketEffects() {
+        guard petFrame != .zero else { return }
+        let base = CGPoint(x: petFrame.midX, y: petFrame.maxY)
+        Task {
+            for i in 0..<6 {
+                burst(i % 2 == 0 ? "🔥" : "💨", at: CGPoint(x: base.x + CGFloat.random(in: -20...20), y: base.y))
+                try? await Task.sleep(for: .seconds(0.12))
+            }
+            try? await Task.sleep(for: .seconds(0.4))
+            for (g, x) in [("🌙", 0.25), ("⭐", 0.6), ("✨", 0.8), ("🪐", 0.4)] {
+                burst(g, at: CGPoint(x: petFrame.minX + petFrame.width * x, y: max(60, petFrame.minY - 40)))
+                try? await Task.sleep(for: .seconds(0.15))
+            }
+            try? await Task.sleep(for: .seconds(0.9))
+            burst("💨", at: base)
+            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+        }
+    }
+
+    // MARK: Purring
+
+    private func schedulePurr() {
+        purrTask?.cancel()
+        purrTask = Task {
+            try? await Task.sleep(for: .seconds(0.35))
+            guard !Task.isCancelled else { return }
+            startPurring()
+        }
+    }
+
+    private func startPurring() {
+        guard !purring else { return }
+        purring = true
+        cheering = true
+        say("Purrrr… 💕")
+        Sounds.shared.startLoop(.purr)
+        purrTask = Task {
+            var beat = 0
+            while !Task.isCancelled {
+                if beat % 3 == 0 { run(.purr) }
+                if beat % 2 == 0, petFrame != .zero {
+                    burst(["💕", "💗", "💖"].randomElement()!, at: CGPoint(x: petFrame.midX + CGFloat.random(in: -50...50), y: petFrame.minY + 20))
+                }
+                UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.6)
+                beat += 1
+                try? await Task.sleep(for: .seconds(0.3))
+            }
+        }
+    }
+
+    private func stopPurring() {
+        purrTask?.cancel()
+        purrTask = nil
+        guard purring else { return }
+        purring = false
+        cheering = false
+        Sounds.shared.stopLoop(.purr)
+        say("Hehe, again!")
+    }
+
     /// The happy closed-eye face for one second.
     private func cheer() {
         cheering = true
         Task {
             try? await Task.sleep(for: .seconds(1))
-            cheering = false
+            if !purring { cheering = false }
         }
     }
 

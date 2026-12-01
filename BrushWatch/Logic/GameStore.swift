@@ -60,7 +60,7 @@ final class GameStore {
         self.now = now
         rng = seed.map(SplitMix64.init(seed:)) ?? SplitMix64()
         var loaded = persistence?.load() ?? GameStore.newGame(rules)
-        let upgraded = GameStore.migrate(&loaded, rules)
+        let upgraded = GameStore.migrate(&loaded, rules, catalog: catalog)
         state = loaded
         if upgraded { persistence?.save(loaded) }
         tick()
@@ -75,8 +75,14 @@ final class GameStore {
     }
 
     /// Brings an older save up to date. Returns true if anything changed.
-    static func migrate(_ s: inout GameState, _ rules: Rules) -> Bool {
+    static func migrate(_ s: inout GameState, _ rules: Rules, catalog: Catalog = .bundled) -> Bool {
         let before = s
+        // Drop things that were removed from the game (e.g. places without art, retired tricks).
+        s.unlocked = s.unlocked.filter { catalog[$0] != nil }
+        s.food = s.food.filter { catalog[$0.key] != nil }
+        for (slot, id) in s.equipped where catalog[id] == nil {
+            s.equipped[slot] = slot == ItemCategory.location.rawValue ? rules.starterEquipped[.location] : nil
+        }
         // Starter items added in later versions reach existing players too.
         s.unlocked.formUnion(rules.starterUnlocked)
         if s.version < 2 {

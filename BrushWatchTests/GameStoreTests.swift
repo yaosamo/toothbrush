@@ -23,7 +23,9 @@ struct GameStoreTests {
         let c = Catalog.bundled
         #expect(c.items(in: .food).count >= 200)
         let tricks = c.items(in: .action)
-        #expect(tricks.count >= 70)
+        #expect(tricks.map(\.id) == ["act_jump", "act_rocket"])
+        // Only places with real art.
+        for p in c.items(in: .location) { #expect(p.sprite != nil, "\(p.id) has no art") }
         for t in tricks { #expect(PetMotion(rawValue: t.motion ?? "") != nil, "\(t.id) has unknown motion") }
         for slot in ItemCategory.slots { #expect(!c.items(in: slot).isEmpty, "no \(slot)") }
         #expect(Set(c.items.map(\.id)).count == c.items.count, "duplicate IDs")
@@ -155,11 +157,11 @@ struct GameStoreTests {
         let s = makeStore()
         #expect(s.tricks.map(\.id) == ["act_jump"])
         #expect(s.perform("act_jump") == .performed)
-        #expect(s.perform("act_fart") == .locked)
+        #expect(s.perform("act_rocket") == .locked)
         #expect(s.perform("food_apple") == .locked)
         #expect(s.state.tricksPerformed == 1)
         s.debugUnlockAll(.action)
-        #expect(s.perform("act_fart") == .performed)
+        #expect(s.perform("act_rocket") == .performed)
     }
 
     @Test func angryPetRefusesTricks() {
@@ -220,11 +222,16 @@ struct GameStoreTests {
                 #expect(Bundle.main.url(forResource: String(parts[0]), withExtension: String(parts[1])) != nil, "missing \(f)")
             }
         }
-        #expect(manifest["dying"]?.isEmpty == false)
+        // Farts come only from the fart kinds.
+        for (kind, files) in manifest where kind != "fart" && kind != "bigFart" {
+            #expect(!files.contains { $0.lowercased().contains("fart") }, "\(kind) has a fart clip")
+        }
+        #expect(manifest["music"] == nil)
         for t in Catalog.bundled.items(in: .action) where t.sound != nil {
             #expect(manifest[t.sound!] != nil, "\(t.id) uses unknown sound \(t.sound!)")
         }
-        #expect(Catalog.bundled["act_play_dead"]?.sound == "dying")
+        #expect(Catalog.bundled["act_rocket"]?.sound == "whoosh")
+        #expect(Bundle.main.url(forResource: "music_flowerbed_fields", withExtension: "m4a") != nil)
     }
 
     @Test func runningOutRemovesFood() {
@@ -324,22 +331,32 @@ struct GameStoreTests {
         #expect(b.state == saved)
     }
 
+    @Test func removedThingsAreDroppedFromOldSaves() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("bw-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        try Data(#"{"version": 2, "unlocked": ["loc_bathroom", "loc_meadow", "act_jump", "act_fart"], "equipped": {"location": "loc_meadow"}}"#.utf8).write(to: url)
+        let s = makeStore(persistence: Persistence(url: url))
+        #expect(!s.state.unlocked.contains("loc_meadow"))
+        #expect(!s.state.unlocked.contains("act_fart"))
+        #expect(s.equipped(.location)?.id == "loc_bathroom")
+    }
+
     @Test func oldSavesMoveToTheBathroomOnce() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("bw-\(UUID()).json")
         defer { try? FileManager.default.removeItem(at: url) }
-        try Data(#"{"brushCount": 4, "unlocked": ["loc_meadow"], "equipped": {"location": "loc_meadow"}}"#.utf8).write(to: url)
+        try Data(#"{"brushCount": 4, "unlocked": ["loc_beach"], "equipped": {"location": "loc_beach"}}"#.utf8).write(to: url)
         let p = Persistence(url: url)
 
         let a = makeStore(persistence: p)
         #expect(a.equipped(.location)?.id == "loc_bathroom")
-        #expect(a.isUnlocked(a.catalog["loc_meadow"]!))
+        #expect(a.isUnlocked(a.catalog["loc_beach"]!))
         #expect(a.state.brushCount == 4)
         #expect(a.state.version == GameState.currentVersion)
 
         // After the upgrade, the player's own choice sticks.
-        a.equip(a.catalog["loc_meadow"]!)
+        a.equip(a.catalog["loc_beach"]!)
         let b = makeStore(persistence: p)
-        #expect(b.equipped(.location)?.id == "loc_meadow")
+        #expect(b.equipped(.location)?.id == "loc_beach")
     }
 
     @Test func oldSaveFilesWithMissingFieldsStillLoad() throws {
@@ -458,7 +475,7 @@ struct PandaSpriteTests {
 
         #expect(wearables.count == 50)
         #expect(foods.count >= 200)
-        #expect(tricks.count >= 50)
+        #expect(tricks.count == 2)  // Jump and Rocket
 
         for item in wearables + foods + tricks {
             let name = item.sprite ?? ""

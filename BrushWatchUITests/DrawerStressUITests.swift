@@ -172,3 +172,43 @@ final class LockedItemsUITests: XCTestCase {
         }
     }
 }
+
+final class PurrAndRocketUITests: XCTestCase {
+    private func shot(_ app: XCUIApplication, _ name: String) {
+        guard let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] else { return }
+        try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent(name + ".png"))
+    }
+
+    func testHoldingThePetMakesItPurr() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let pet = app.descendants(matching: .any)["pet"]
+        XCTAssertTrue(pet.waitForExistence(timeout: 5))
+        // Hold on the panda's face (not on a worn item).
+        let face = pet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
+        face.press(forDuration: 1.6)
+        let speech = app.descendants(matching: .any)["speech"]
+        XCTAssertTrue(speech.label.contains("Purr") || speech.label.contains("again"), speech.label)
+    }
+
+    func testRocketFliesToSpaceAndBack() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        any["open.tricks"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.8))
+        let rocket = any["tile.act_rocket"]
+        XCTAssertTrue(rocket.waitForExistence(timeout: 3))
+        let pet = any["pet"]
+        let restY = pet.frame.midY
+        rocket.tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(1.1))
+        shot(app, "rocket-up")
+        RunLoop.current.run(until: Date().addingTimeInterval(2.4))
+        shot(app, "rocket-landed")
+        XCTAssertEqual(pet.frame.midY, restY, accuracy: 4, "pet didn't land back")
+        XCTAssertTrue(any["speech"].label.contains("ROCKET") || any["speech"].label.isEmpty == false)
+    }
+}

@@ -14,9 +14,11 @@ A simple 2D pixel-art pet game for kids, played on iPhone: brush your teeth to e
 
 All timings and gift sizes live in `BrushWatch/Data/Rules.swift`.
 
-## Sounds
+## Sounds and music
 
-`BrushWatch/Sounds/` holds clips cut from our recording (`~/Desktop/Toothbrush/sounds.aifc`), split at the silences, loudness-matched and grouped by kind in `Sounds.json`: farts (a poop drops), big farts (several piles at once, Mega/Thunder Fart), chewing (eating food or poop), dying (Play Dead, Faint), pops (germs zapped, poop cleaned), retch (barf/burp tricks, refusing poop), sneeze (sneeze/hiccup tricks) and silly voices (other tricks). Clips were grouped by their sound shape, not by ear, so move a file between kinds in `Sounds.json` if one sounds wrong. A trick's sound is the `sound` field in `Catalog.json`.
+`BrushWatch/Sounds/Sounds.json` groups clips by kind. Farts (when the pet poops; a big fart for several piles) and chewing (eating) are cut from our recording (`~/Desktop/Toothbrush/sounds.aifc`); farts play nowhere else. Pops (germs zapped, poop cleaned), the Jump boing, the Rocket whoosh and the purr (hold the pet) are generated with ffmpeg. A trick's sound is the `sound` field in `Catalog.json`.
+
+Background music: "Flowerbed Fields [Loop]" by Zane Little Music, **CC0**, from [OpenGameArt](https://opengameart.org/content/flowerbed-fields-loop). The ♪ button in the top bar turns it off (remembered).
 
 ## Philips Sonicare
 

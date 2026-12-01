@@ -12,7 +12,7 @@ struct PetPose: Equatable {
 /// The handful of placeholder animations every trick is built from. Tricks name one in `Catalog.json`
 /// (`"motion"`). When real sprite animations exist, a trick can point at its own frames instead.
 enum PetMotion: String {
-    case jump, spin, flip, shake, wiggle, squash, float, dash, grow, shrink, tilt, bounce, flop
+    case jump, spin, flip, shake, wiggle, squash, float, dash, grow, shrink, tilt, bounce, flop, rocket, purr
 
     struct Step {
         var pose: PetPose
@@ -50,6 +50,15 @@ enum PetMotion: String {
             return [st(0.2, r: 20), st(0.6, r: 20), st(0.2)]
         case .bounce:
             return (0..<3).flatMap { _ in [st(0.12, y: -s * 0.2), st(0.12)] }
+        case .rocket:
+            // Crouch, blast off the top of the screen, hang in space, fall back and land.
+            let space = -max(s * 7, 1400)
+            return [st(0.25, y: s * 0.05, sx: 1.2, sy: 0.75), st(0.9, y: space, sx: 0.85, sy: 1.2),
+                    st(0.8, y: space), st(0.75, y: -s * 0.1, sx: 0.9, sy: 1.15),
+                    st(0.1, sx: 1.25, sy: 0.75), st(0.25)]
+        case .purr:
+            // A slow, happy sway.
+            return [st(0.35, r: 6, sx: 1.04, sy: 0.97), st(0.35, r: -6, sx: 1.04, sy: 0.97), st(0.2)]
         case .flop:
             return [st(0.3, y: s * 0.1, r: 90), st(1.0, y: s * 0.1, r: 90), st(0.3)]
         }

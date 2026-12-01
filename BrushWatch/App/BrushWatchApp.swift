@@ -12,6 +12,10 @@ struct BrushWatchApp: App {
             HomeView()
                 .environment(store)
                 .environmentObject(ble)
+                .onAppear {
+                    // Background music (not during UI tests).
+                    if !ProcessInfo.processInfo.arguments.contains("-uiTesting") { Sounds.shared.startMusic() }
+                }
                 .font(.pixel(16))
         }
     }
