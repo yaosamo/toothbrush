@@ -6,10 +6,10 @@ enum PetMood: String, CaseIterable {
 
     var line: String {
         switch self {
-        case .happy: "Yum, thank you!"
+        case .happy: "Yummy! Thank youuu!"
         case .okay: "Let's brush our teeth!"
-        case .uneasy: "Ew… can you clean that?"
-        case .angry: "Hmph! Clean up my mess!"
+        case .uneasy: "Ewww… can you clean that?"
+        case .angry: "HMPH! Clean up my mess!"
         }
     }
 }

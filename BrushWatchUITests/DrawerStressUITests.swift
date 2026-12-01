@@ -137,7 +137,7 @@ final class PoopUITests: XCTestCase {
         // Either it ate it (one more meal) or refused out loud.
         let speech = app.descendants(matching: .any)["speech"]
         let mealsEl = app.descendants(matching: .any)["meals"]
-        let refused = ["EWW", "Yuck", "That's POOP", "Nope"]
+        let refused = ["EWW", "Yuuuck", "POOP", "Nope"]
         let reacted = { mealsEl.label.hasPrefix("1 ") || refused.contains(where: { speech.label.contains($0) }) }
         let end = Date().addingTimeInterval(3)
         while Date() < end, !reacted() { RunLoop.current.run(until: Date().addingTimeInterval(0.2)) }
@@ -197,7 +197,7 @@ final class PurrAndRocketUITests: XCTestCase {
         let face = pet.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45))
         face.press(forDuration: 1.6)
         let speech = app.descendants(matching: .any)["speech"]
-        XCTAssertTrue(speech.label.contains("Purr") || speech.label.contains("again"), speech.label)
+        XCTAssertTrue(speech.label.lowercased().contains("purr") || speech.label.lowercased().contains("again"), speech.label)
     }
 
     func testRocketFliesToSpaceAndBack() {

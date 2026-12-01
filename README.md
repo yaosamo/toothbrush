@@ -16,7 +16,7 @@ All timings and gift sizes live in `BrushWatch/Data/Rules.swift`.
 
 ## Voice
 
-Everything the pet says (the subtitles) is spoken in its own voice: Kokoro-82M (Apache 2.0) through kokoro-onnx (MIT), voice `af_heart`, pitched up 4 semitones. All lines are listed in `Lines` (`Logic/Voice.swift`) and pre-recorded into `BrushWatch/Voice/line_<key>.m4a` by `tools/generate_voice.py` (see its header for setup); nothing runs on the phone but playback. `VoiceTests.everyLineHasARecording` fails if a line has no recording.
+Everything the pet says out loud is spoken in its own voice: [Chatterbox](https://github.com/resemble-ai/chatterbox) (Resemble AI, MIT), cloning `tools/voice_ref_heart.wav` with high emotion, pitched up 3 semitones. Lines live in `Lines` (`Logic/Voice.swift`), written the way they should sound ("EWWWWWW… that's POOP!"); lines in *asterisks* (tricks, purring) are actions, shown but never spoken. `tools/generate_voice.py` pre-records them into `BrushWatch/Voice/line_<key>.m4a` on the Mac (see its header); the phone only plays them. `VoiceTests.everyLineHasARecording` fails if a spoken line has no recording.
 
 ## Players
 
