@@ -224,7 +224,7 @@ struct GameStoreTests {
             }
         }
         // Farts come only from the fart kinds.
-        for (kind, files) in manifest where kind != "fart" && kind != "bigFart" {
+        for (kind, files) in manifest where !["fart", "bigFart", "germFart"].contains(kind) {
             #expect(!files.contains { $0.lowercased().contains("fart") }, "\(kind) has a fart clip")
         }
         #expect(manifest["music"] == nil)

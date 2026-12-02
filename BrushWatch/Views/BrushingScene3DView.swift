@@ -429,9 +429,10 @@ struct BrushingScene3DView: UIViewRepresentable {
             at.y += Float(seed % 2) * 0.14
             showWord(Self.zapWords[(seed * 7 + teeth.count) % Self.zapWords.count], at: at)
             UIImpactFeedbackGenerator(style: .light).impactOccurred()
-            // Each exit has its own little sound.
+            // A tiny fart when it's squashed, with its exit's little sound under it.
+            Sounds.shared.play(.germFart, volume: 0.9, minGap: 0.06)
             let sounds: [Sounds.Kind] = [.germSpin, .germSplat, .germZoom, .germBoing, .germFaint]
-            Sounds.shared.play(sounds[seed % 5], volume: 0.75, minGap: 0.05)
+            Sounds.shared.play(sounds[seed % 5], volume: 0.4, minGap: 0.05)
             // Reported after the current SwiftUI update; changing state during one is ignored.
             let report = onZap
             DispatchQueue.main.async { report() }

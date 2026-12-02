@@ -13,6 +13,8 @@ final class Sounds {
         case fart, bigFart, chew, pop, boing, whoosh
         /// Germs brushed away, one per exit: spins off, squashed flat, rockets away, boing-pops, faints.
         case germSpin, germSplat, germZoom, germBoing, germFaint
+        /// Tiny high-pitched farts (from our recordings) a germ lets out when it's squashed.
+        case germFart
     }
 
     static let shared = Sounds()
