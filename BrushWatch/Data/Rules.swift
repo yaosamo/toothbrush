@@ -7,8 +7,10 @@ struct Rules {
 
     /// How much one meal fills the tummy (0...1). Full tummy = huge panda that poops, then it's empty again.
     var fullnessPerMeal = 0.25
-    /// How long a completely full tummy takes to empty by itself (digesting) if it doesn't fill up.
-    var tummyEmptiesIn: TimeInterval = 10 * 60 * 60
+    /// Two meals a day, like brushing: morning (until 2 pm) and evening. The tummy starts empty at each
+    /// mealtime; once the pet has eaten its fill it won't eat again until the next one.
+    var mealtimeHours = [0, BrushHistory.morningEndsAtHour]
+    var fullUntilNextMealtime = true
     /// Below this the pet is hungry.
     var hungryBelow = 0.15
     /// At or above this (and no mess) the pet is happy.

@@ -304,24 +304,50 @@ struct GameStoreTests {
         #expect(!s.state.digesting.isEmpty || !s.state.poops.isEmpty, "full tummy should be on its way out")
     }
 
-    @Test func tummyEmptiesSlowlyAndMoodFollows() {
+    /// Today (in the device's time zone) at `hour`.
+    func at(hour: Int, minute: Int = 0) -> Date {
+        let cal = Calendar.current
+        return cal.date(bySettingHour: hour, minute: minute, second: 0, of: cal.startOfDay(for: Date()))!
+    }
+
+    @Test func hungryTwiceADayAndFullMeansNoMoreFoodUntilNextMealtime() {
         var rules = Rules.standard
-        rules.starterFood = ["food_apple": 10]
+        rules.starterFood = ["food_apple": 20]
+        clock.now = at(hour: 8)
+        let s = makeStore(rules: rules)
+        #expect(s.isHungry)
+        for _ in 0..<4 { #expect(s.feed("food_apple") == .ate) }
+        clock.advance(rules.digestDelay); s.tick()
+        #expect(!s.state.poops.isEmpty)
+        #expect(s.fullness == 0, "pooped: belly back to normal")
+        #expect(s.tummy(at: clock.now) == 1, "but it's had its fill")
+        #expect(s.isSatisfied && !s.isHungry)
+        #expect(s.mood != .happy || s.state.poops.isEmpty)
+        for p in s.state.poops { s.clean(p.id) }
+        #expect(s.mood == .happy)
+        // Still morning: no more food.
+        clock.now = at(hour: 13, minute: 30)
+        #expect(s.feed("food_apple") == .full)
+        // Evening mealtime: hungry again.
+        clock.now = at(hour: 14, minute: 5)
+        #expect(s.isHungry && !s.isSatisfied)
+        #expect(s.feed("food_apple") == .ate)
+    }
+
+    @Test func halfFedTummyStartsEmptyNextMealtime() {
+        var rules = Rules.standard
+        rules.starterFood = ["food_apple": 20]
+        clock.now = at(hour: 12)
         let s = makeStore(rules: rules)
         s.feed("food_apple"); s.feed("food_apple")
-        #expect(s.fullness == 0.5)
-        #expect(s.mood == .happy)
-        clock.advance(rules.tummyEmptiesIn * 0.25)
-        #expect(abs(s.fullness - 0.25) < 1e-9)
-        #expect(s.mood == .okay, "less than happyFrom")
-        clock.advance(rules.tummyEmptiesIn)
-        #expect(s.fullness == 0, "never below empty")
-        #expect(s.isHungry)
+        #expect(s.fullness == 0.5 && s.mood == .happy && !s.isHungry)
+        clock.now = at(hour: 15)
+        #expect(s.fullness == 0 && s.isHungry)
     }
 
     @Test func oldSavesStartWithAnEmptyTummy() throws {
         let st = try JSONDecoder().decode(GameState.self, from: Data(#"{"brushCount": 3}"#.utf8))
-        #expect(st.fullness == 0 && st.fullnessAt == nil)
+        #expect(st.fullness == 0 && st.fullnessAt == nil && st.satisfiedAt == nil)
     }
 
     @Test func uncleanedPoopMakesPetAngryAndRefuseFood() {
@@ -605,6 +631,7 @@ extension Rules {
     static var oneMealFills: Rules {
         var r = Rules.standard
         r.fullnessPerMeal = 1
+        r.fullUntilNextMealtime = false
         return r
     }
 }

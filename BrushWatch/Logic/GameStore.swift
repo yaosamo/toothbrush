@@ -132,22 +132,41 @@ final class GameStore {
     func mood(at t: Date) -> PetMood {
         if state.poops.contains(where: { t.timeIntervalSince($0.droppedAt) >= rules.angerDelay }) { return .angry }
         if !state.poops.isEmpty { return .uneasy }
-        if fullness(at: t) >= rules.happyFrom { return .happy }
+        if isSatisfied(at: t) || fullness(at: t) >= rules.happyFrom { return .happy }
         return .okay
     }
 
     // MARK: Tummy
 
-    /// How full the tummy is (0 empty ... 1 full). It empties slowly as the pet digests; a full tummy
-    /// waiting to poop stays full.
-    func fullness(at t: Date) -> Double {
-        if !state.digesting.isEmpty { return 1 }
-        guard let since = state.fullnessAt else { return state.fullness }
-        return max(0, state.fullness - t.timeIntervalSince(since) / rules.tummyEmptiesIn)
+    /// The start of the mealtime `t` falls in (today's morning or evening).
+    func mealtime(of t: Date) -> Date {
+        let cal = Calendar.current
+        let day = cal.startOfDay(for: t)
+        let hour = cal.component(.hour, from: t)
+        let start = rules.mealtimeHours.filter { $0 <= hour }.max() ?? 0
+        return cal.date(byAdding: .hour, value: start, to: day) ?? day
     }
 
+    /// How much is in the belly (0 empty ... 1 full): what the panda's size shows. Meals add to it; a full
+    /// belly stays full until it poops, then it's empty. Each new mealtime starts empty.
+    func fullness(at t: Date) -> Double {
+        if !state.digesting.isEmpty { return 1 }
+        guard let at = state.fullnessAt, mealtime(of: at) == mealtime(of: t) else { return 0 }
+        return state.fullness
+    }
+
+    /// Ate its fill this mealtime: won't eat again until the next one.
+    func isSatisfied(at t: Date) -> Bool {
+        guard rules.fullUntilNextMealtime, let at = state.satisfiedAt else { return false }
+        return mealtime(of: at) == mealtime(of: t)
+    }
+
+    /// The tummy meter: full while satisfied (even after it pooped), otherwise the belly.
+    func tummy(at t: Date) -> Double { isSatisfied(at: t) ? 1 : fullness(at: t) }
+
     var fullness: Double { fullness(at: now()) }
-    var isHungry: Bool { fullness < rules.hungryBelow }
+    var isSatisfied: Bool { isSatisfied(at: now()) }
+    var isHungry: Bool { !isSatisfied && fullness < rules.hungryBelow }
 
     // MARK: Brushing
 
@@ -198,7 +217,7 @@ final class GameStore {
 
     func canFeed() -> FeedResult {
         if mood == .angry { return .angry }
-        if fullness >= 1 { return .full }
+        if fullness >= 1 || isSatisfied { return .full }
         return .ate
     }
 
@@ -216,7 +235,10 @@ final class GameStore {
             let f = fullness(at: t) + rules.fullnessPerMeal
             s.fullness = f >= 0.99 ? 1 : f
             s.fullnessAt = t
-            if s.fullness >= 1 { s.digesting.append(t.addingTimeInterval(rules.digestDelay)) }
+            if s.fullness >= 1 {
+                s.digesting.append(t.addingTimeInterval(rules.digestDelay))
+                s.satisfiedAt = t
+            }
             s.lastFedAt = t
             s.mealsEaten += 1
         }
@@ -295,6 +317,8 @@ final class GameStore {
 
     func debugGiveGift() { mutate { $0.pendingGifts += 1 } }
     func debugGiveRainbow() { mutate { $0.pendingRainbowGifts += 1 } }
+    /// Next mealtime now: empty tummy, hungry again.
+    func debugMakeHungry() { mutate { $0.satisfiedAt = nil; $0.fullness = 0 } }
     func debugDropPoop() { mutate { $0.digesting.append(now()) }; tick() }
     func debugAgePoops() { mutate { s in for i in s.poops.indices { s.poops[i].droppedAt -= rules.angerDelay } } }
     func debugUnlockAll(_ category: ItemCategory) {

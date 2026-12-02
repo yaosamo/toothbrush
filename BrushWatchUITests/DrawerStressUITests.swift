@@ -338,7 +338,8 @@ final class TummyUITests: XCTestCase {
         // About to poop: then it's empty again.
         XCTAssertTrue(any["poop"].waitForExistence(timeout: 5), "a full tummy should poop")
         RunLoop.current.run(until: Date().addingTimeInterval(1.2))
-        XCTAssertTrue(tummy.label.contains("0%"), tummy.label)
+        // Pooped: back to normal size, but it's had its fill until the next mealtime.
+        XCTAssertTrue(tummy.label.contains("100%") && tummy.label.contains("satisfied"), tummy.label)
         shot("tummy-pooped")
     }
 }

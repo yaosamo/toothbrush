@@ -312,8 +312,10 @@ struct HomeView: View {
     // MARK: HUD
 
     /// How full the tummy is: fills with food, empties slowly; full = huge panda that's about to poop.
-    private func tummyMeter(_ f: Double) -> some View {
-        let color = f >= 0.85 ? Color(hex: "E84A5A") : f >= 0.5 ? Color(hex: "F2A23A") : Color(hex: "5CC870")
+    private func tummyMeter(_ f: Double, satisfied: Bool) -> some View {
+        // Green when it's had its fill for this mealtime; otherwise green → orange → red as it stuffs itself.
+        let color = satisfied && f >= 1 && store.state.digesting.isEmpty ? Color(hex: "5CC870")
+            : f >= 0.85 ? Color(hex: "E84A5A") : f >= 0.5 ? Color(hex: "F2A23A") : Color(hex: "5CC870")
         return HStack(spacing: 6) {
             Image("item_food_apple").interpolation(.none).resizable().frame(width: 16, height: 16)
             GeometryReader { g in
@@ -328,7 +330,7 @@ struct HomeView: View {
         .padding(.horizontal, 8).padding(.vertical, 9)
         .pixelPanel()
         .accessibilityElement()
-        .accessibilityLabel("Tummy \(Int((f * 100).rounded()))%")
+        .accessibilityLabel("Tummy \(Int((f * 100).rounded()))%\(satisfied ? " satisfied" : "")")
         .accessibilityIdentifier("tummy")
     }
 
@@ -360,7 +362,7 @@ struct HomeView: View {
             #if DEBUG
             debugMenu
             #endif
-            tummyMeter(store.fullness(at: date))
+            tummyMeter(store.tummy(at: date), satisfied: store.isSatisfied(at: date))
         }
     }
 
@@ -804,6 +806,7 @@ struct HomeView: View {
             Button("Add gift") { store.debugGiveGift() }
             Button("Add rainbow box") { store.debugGiveRainbow() }
             Button("Feed (poop now)") { store.debugDropPoop() }
+            Button("Next mealtime (hungry)") { store.debugMakeHungry() }
             Button("Make poops old (angry)") { store.debugAgePoops() }
             Button("Unlock all tricks") { store.debugUnlockAll(.action) }
             Button(ble.simulating ? "Simulated brush: turn OFF" : "Simulated brush: turn ON") { ble.simulate(!ble.simulating) }
