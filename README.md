@@ -11,6 +11,15 @@ A simple 2D pixel-art pet game for kids, played on iPhone: brush your teeth to e
 5. **Dress.** Open the dress drawer and drag an item onto the pet. Tap an item marked ON to take it off. Hats, shirts, pants and gear (sunglasses, katana…).
    **Places.** The places drawer switches the background: tap a place (or drag it into the scene). Bathroom is the default.
 6. **Tricks.** 76 unlockable tricks (jump, backflip, fart, barf, kung fu kick, moonwalk, Thunder Fart…). Tap one in the tricks drawer and the pet performs it. An angry pet refuses. The drawer shows what you own and a collected count per tab.
+   **Rocket to Space** really goes to space: the pet blasts off the top of the screen, the room becomes space (stars, the moon, the Earth below) and the pet floats there, along with any poop, which drifts and tumbles around it. It stays up there (even after the app closes) until you tap **BACK TO EARTH**; then it drops back into the room and lands. Rocket again while in space is a little boost.
+
+   In space, satellites drift by and stars stream past. Now and then an alien flies over in a saucer and beams down a candy (it goes in the pantry). **Tap the moon** to fly there: the pet floats down onto a cratered surface with the Earth in the distance. A gift waits there with a rare **moon rock** (8 to find, at most one every 4 hours), which goes on the **museum shelf** under the top bar. The shelf stays on screen everywhere once you have a rock. Rocket on the Moon goes back up into space.
+
+   **Kung fu**: **Palm Strike**, **High Kick** and **Flying Kick** hold real poses (paw out, leg out) while they play, with a punchy hit sound.
+
+   **Laser Eyes**: the eyes glow red and every tap on the scene fires a beam that burns a hole with flickering, burning edges. **LASER OFF** stops it and the holes close up.
+
+Now and then a blue tractor drives across the back of the room (tap it and it pops a wheelie). In the drawers, food you've had before but ran out of shows faded with its name; only things you've never had are dark "???" silhouettes.
 
 All timings and gift sizes live in `BrushWatch/Data/Rules.swift`.
 

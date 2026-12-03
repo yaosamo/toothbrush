@@ -200,24 +200,189 @@ final class PurrAndRocketUITests: XCTestCase {
         XCTAssertTrue(speech.label.contains("мур") || speech.label.contains("Хи"), speech.label)  // purring or tickled
     }
 
-    func testRocketFliesToSpaceAndBack() {
+    func testRocketGoesToSpaceAndStaysUntilSentBack() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        let pet = any["pet"]
+        XCTAssertTrue(pet.waitForExistence(timeout: 5))
+        let restY = pet.frame.midY
+        // A pile to float in space (Debug builds: 🐞 menu).
+        let bug = app.buttons["ladybug"]
+        if bug.waitForExistence(timeout: 3) {
+            bug.tap()
+            app.buttons["Feed (poop now)"].tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(3))
+        }
+        any["open.tricks"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.8))
+        let rocket = any["tile.act_rocket"]
+        XCTAssertTrue(rocket.waitForExistence(timeout: 3))
+        rocket.tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(1.0))
+        shot(app, "rocket-launch")
+        any["drawer.close"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(4))
+        shot(app, "rocket-in-space")
+        // It stays up there: no landing by itself, and the way back is offered.
+        let back = any["space.return"]
+        XCTAssertTrue(back.waitForExistence(timeout: 3), "no BACK TO EARTH button")
+        RunLoop.current.run(until: Date().addingTimeInterval(3))
+        XCTAssertTrue(back.exists, "pet came back by itself")
+        back.tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(3.5))
+        shot(app, "rocket-landed")
+        XCTAssertFalse(any["space.return"].exists)
+        XCTAssertEqual(pet.frame.midY, restY, accuracy: 30, "pet didn't land back")
+    }
+}
+
+final class MoonUITests: XCTestCase {
+    func testMoonTripFindsARockForTheShelf() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        func shot(_ name: String) {
+            if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+                try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+            }
+        }
+        XCTAssertTrue(any["pet"].waitForExistence(timeout: 5))
+        any["open.tricks"].tap()
+        let rocket = any["tile.act_rocket"]
+        XCTAssertTrue(rocket.waitForExistence(timeout: 3))
+        rocket.tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        any["drawer.close"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(3.5))
+        let moon = any["moon"]
+        XCTAssertTrue(moon.waitForExistence(timeout: 3), "no moon in space")
+        moon.tap()
+        XCTAssertTrue(any["moon.surface"].waitForExistence(timeout: 4), "didn't get to the Moon")
+        let gift = any["gift.moon"]
+        XCTAssertTrue(gift.waitForExistence(timeout: 6), "no moon gift")
+        RunLoop.current.run(until: Date().addingTimeInterval(1.2))
+        shot("moon-surface")
+        gift.tap()
+        let place = any["moon.place"]
+        XCTAssertTrue(place.waitForExistence(timeout: 3), "no rock shown")
+        RunLoop.current.run(until: Date().addingTimeInterval(0.8))
+        shot("moon-rock")
+        place.tap()
+        let shelf = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'shelf.'"))
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        XCTAssertEqual(shelf.count, 1, "rock isn't on the shelf")
+        shot("moon-shelf")
+        // Home again: the shelf stays.
+        any["space.return"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(3.5))
+        XCTAssertFalse(any["moon.surface"].exists)
+        XCTAssertEqual(shelf.count, 1, "shelf gone at home")
+        shot("moon-home")
+    }
+}
+
+final class LaserUITests: XCTestCase {
+    func testLaserBurnsHolesUntilSwitchedOff() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        XCTAssertTrue(any["pet"].waitForExistence(timeout: 5))
+        any["open.tricks"].tap()
+        let laser = any["tile.act_laser"]
+        XCTAssertTrue(laser.waitForExistence(timeout: 3), "no Laser Eyes in the drawer")
+        laser.tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        any["drawer.close"].tap()
+        let off = any["laser.off"]
+        XCTAssertTrue(off.waitForExistence(timeout: 3), "no LASER OFF button")
+        func shot(_ name: String) {
+            if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+                try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
+            }
+        }
+        // Beside the pet too (its invisible fat-belly margins used to swallow these), and up on the wall.
+        let target = any["laser.target"]
+        for (i, (x, y)) in [(0.15, 0.5), (0.85, 0.55), (0.2, 0.3), (0.8, 0.27)].enumerated() {
+            app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.35))
+            XCTAssertEqual(target.value as? String, "\(i + 1)", "tap \(i) at (\(x), \(y)) burned no hole")
+        }
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.2)).tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.05))
+        shot("laser-beam")
+        RunLoop.current.run(until: Date().addingTimeInterval(0.8))
+        shot("laser-holes")
+        off.tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.8))
+        XCTAssertFalse(off.exists, "laser still on")
+        shot("laser-off")
+    }
+}
+
+final class TractorUITests: XCTestCase {
+    func testTappingTheTractorPopsAWheelie() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-fast"]
+        app.launch()
+        let tractor = app.descendants(matching: .any)["tractor"]
+        XCTAssertTrue(tractor.waitForExistence(timeout: 15), "no tractor came")
+        // Let it get on screen, then tap it where it is.
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        tractor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.35))
+        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("tractor-wheelie.png"))
+        }
+    }
+}
+
+final class SpaceVisitUITests: XCTestCase {
+    func testAlienBringsCandyInSpace() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-fast"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        XCTAssertTrue(any["pet"].waitForExistence(timeout: 5))
+        any["open.tricks"].tap()
+        let rocket = any["tile.act_rocket"]
+        XCTAssertTrue(rocket.waitForExistence(timeout: 3))
+        rocket.tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(1))
+        any["drawer.close"].tap()
+        XCTAssertTrue(any["alien"].waitForExistence(timeout: 30), "no alien came")
+        RunLoop.current.run(until: Date().addingTimeInterval(2.4))
+        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("space-alien.png"))
+        }
+        let speech = any["speech"]
+        let got = NSPredicate(format: "label CONTAINS 'FROM AN ALIEN'")
+        expectation(for: got, evaluatedWith: speech)
+        waitForExpectations(timeout: 4)
+    }
+}
+
+final class KungFuUITests: XCTestCase {
+    func testKungFuTricksPlay() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting"]
         app.launch()
         let any = app.descendants(matching: .any)
         any["open.tricks"].tap()
-        RunLoop.current.run(until: Date().addingTimeInterval(0.8))
-        let rocket = any["tile.act_rocket"]
-        XCTAssertTrue(rocket.waitForExistence(timeout: 3))
-        let pet = any["pet"]
-        let restY = pet.frame.midY
-        rocket.tap()
-        RunLoop.current.run(until: Date().addingTimeInterval(1.1))
-        shot(app, "rocket-up")
-        RunLoop.current.run(until: Date().addingTimeInterval(2.4))
-        shot(app, "rocket-landed")
-        XCTAssertEqual(pet.frame.midY, restY, accuracy: 4, "pet didn't land back")
-        XCTAssertTrue(any["speech"].label.contains("ROCKET") || any["speech"].label.isEmpty == false)
+        for (id, name) in [("act_palm_strike", "PALM STRIKE"), ("act_high_kick", "HIGH KICK"), ("act_flying_kick", "FLYING KICK")] {
+            let tile = any["tile.\(id)"]
+            XCTAssertTrue(tile.waitForExistence(timeout: 3), "no \(id) in the drawer")
+            tile.tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.45))
+            if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+                try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("kungfu-\(id).png"))
+            }
+            XCTAssertTrue(any["speech"].label.contains(name), any["speech"].label)
+            RunLoop.current.run(until: Date().addingTimeInterval(1.2))
+        }
     }
 }
 

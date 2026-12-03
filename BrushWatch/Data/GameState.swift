@@ -35,6 +35,18 @@ struct GameState: Codable, Equatable {
     /// When the pet last ate its fill: it's satisfied until the next mealtime.
     var satisfiedAt: Date?
     var poopsEaten = 0
+    /// Blasted off with the Rocket trick: the pet floats in space until it's sent back to Earth.
+    var inSpace = false
+    /// Every item the player has ever had (food stays here after it's eaten up), so the drawers can show it
+    /// faded instead of as an unknown silhouette.
+    var discovered: Set<String> = []
+    /// Tapped the moon while in space: standing on the Moon (only while `inSpace`).
+    var onMoon = false
+    /// Moon rocks found, in the order they go on the museum shelf.
+    var moonRocks: [String] = []
+    /// A moon gift is sitting on the Moon waiting to be opened.
+    var moonGiftReady = false
+    var lastMoonGift: Date?
 
     init() {}
 
@@ -59,6 +71,14 @@ struct GameState: Codable, Equatable {
         fullnessAt = try c.decodeIfPresent(Date.self, forKey: .fullnessAt)
         satisfiedAt = try c.decodeIfPresent(Date.self, forKey: .satisfiedAt)
         poopsEaten = try c.decodeIfPresent(Int.self, forKey: .poopsEaten) ?? d.poopsEaten
+        inSpace = try c.decodeIfPresent(Bool.self, forKey: .inSpace) ?? d.inSpace
+        onMoon = try c.decodeIfPresent(Bool.self, forKey: .onMoon) ?? d.onMoon
+        moonRocks = try c.decodeIfPresent([String].self, forKey: .moonRocks) ?? d.moonRocks
+        moonGiftReady = try c.decodeIfPresent(Bool.self, forKey: .moonGiftReady) ?? d.moonGiftReady
+        lastMoonGift = try c.decodeIfPresent(Date.self, forKey: .lastMoonGift)
+        // Older saves didn't track this: start from what they have now.
+        discovered = try c.decodeIfPresent(Set<String>.self, forKey: .discovered)
+            ?? unlocked.union(food.keys)
     }
 }
 

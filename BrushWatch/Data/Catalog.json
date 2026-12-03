@@ -2167,6 +2167,42 @@
    "effect": "🚀",
    "sound": "whoosh",
    "sprite": "item_act_rocket"
+  },
+  {
+   "id": "act_palm_strike",
+   "name": "Palm Strike",
+   "category": "action",
+   "rarity": "common",
+   "motion": "palm",
+   "sound": "hit",
+   "sprite": "item_act_palm_strike"
+  },
+  {
+   "id": "act_high_kick",
+   "name": "High Kick",
+   "category": "action",
+   "rarity": "common",
+   "motion": "kick",
+   "sound": "hit",
+   "sprite": "item_act_high_kick"
+  },
+  {
+   "id": "act_flying_kick",
+   "name": "Flying Kick",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "flyingKick",
+   "sound": "hit",
+   "sprite": "item_act_flying_kick"
+  },
+  {
+   "id": "act_laser",
+   "name": "Laser Eyes",
+   "category": "action",
+   "rarity": "epic",
+   "motion": "laser",
+   "sound": "laser",
+   "sprite": "item_act_laser"
   }
  ]
 }

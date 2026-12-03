@@ -40,8 +40,12 @@ struct DrawerEntry: Identifiable {
     /// Small label in the corner, e.g. "x3", "ON" or "HERE".
     var badge: String?
     var highlighted = false
-    /// Not collected yet: shown as a silhouette, can't be used.
+    /// Not available: can't be used. Shown as a silhouette, unless it's `discovered`.
     var locked = false
+    /// Had it before (e.g. food that's all eaten): shown in color, faded, with its name, instead of a silhouette.
+    var discovered = false
+    /// Drawn as an unknown silhouette ("???").
+    var unknown: Bool { locked && !discovered }
 }
 
 /// A bottom tray of items. Scrolls sideways; pulling an item *up* lifts it out to drag it onto the pet.
@@ -166,8 +170,9 @@ struct DrawerTile: View {
     var body: some View {
         let item = entry.item
         VStack(spacing: 4) {
-            ItemIcon(item: item, size: 48, silhouette: entry.locked)
-            Text(entry.locked ? "???" : item.name).font(.pixel(11)).lineLimit(1).minimumScaleFactor(0.55)
+            ItemIcon(item: item, size: 48, silhouette: entry.unknown)
+                .opacity(entry.locked && entry.discovered ? 0.4 : 1)
+            Text(entry.unknown ? "???" : item.name).font(.pixel(11)).lineLimit(1).minimumScaleFactor(0.55)
                 .opacity(entry.locked ? 0.6 : 1)
                 .padding(.horizontal, 4)
         }
@@ -223,6 +228,7 @@ struct DrawerTile: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("tile.\(item.id)")
+        .accessibilityValue(entry.unknown ? "unknown" : entry.locked ? "faded" : "")
     }
 }
 

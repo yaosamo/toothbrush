@@ -11,6 +11,10 @@ struct PetView: View {
     var accessory: Item?
     /// In the air (jumping/flipping): tucks the legs up.
     var airborne = false
+    /// Laser Eyes is on: the eyes glow red.
+    var laserEyes = false
+    /// A kung fu pose held for a moment (palm out, or leg kicked out).
+    var move: Panda.Move?
     /// Brief closed-eye grin (after eating). Otherwise the eyes are always open.
     var cheering = false
     /// Tummy 0...1: the body gets chubby, fat, then huge.
@@ -128,7 +132,7 @@ struct PetView: View {
                 let px = g.size.height / CGFloat(Panda.height)
                 PixelLayers(width: Panda.canvasWidth, height: Panda.height, palette: palette,
                             layers: Panda.layers(head: cheering ? Panda.headHappy : Panda.head(for: mood),
-                                                 airborne: airborne, bob: bob, fat: fat))
+                                                 airborne: airborne, bob: bob, fat: fat, move: move))
                     .frame(width: px * CGFloat(Panda.canvasWidth), height: g.size.height)
                     .position(x: g.size.width / 2, y: g.size.height / 2)
             }
@@ -145,6 +149,10 @@ struct PetView: View {
         p["S"] = shirtHasOverlay ? Panda.palette["W"] : (activeShirt?.tint ?? Panda.palette["W"])
         p["Q"] = bottomsHasOverlay ? Panda.palette["W"] : (activeBottoms?.tint ?? Panda.palette["W"])
         p["q"] = bottomsHasOverlay ? Panda.palette["B"] : (activeBottoms?.tint ?? Panda.palette["B"])
+        if laserEyes {
+            p["Z"] = Color(hex: "FF2A2A")
+            p["E"] = Color(hex: "FFD0C8")
+        }
         return p
     }
 }
@@ -210,13 +218,36 @@ enum Panda {
     ]
 
     /// Body, arms and head stacked like the original: head overlaps the shoulders. In canvas coordinates.
-    static func layers(head: [String], airborne: Bool, bob: Int, fat: Int = 0) -> [PixelLayers.Layer] {
+    /// Kung fu poses. Drawn on the normal body; a full (fat) panda just does the motion.
+    enum Move { case palm, kick }
+
+    static func layers(head: [String], airborne: Bool, bob: Int, fat: Int = 0, move: Move? = nil) -> [PixelLayers.Layer] {
         let top = 1 - bob
         let arm = ["KKKK", "KBBK", "KBBK", "KKKK"]
         let f = fatBodies[max(0, min(fat, fatBodies.count - 1))]
+        let m = margin
+        if fat == 0, let move {
+            switch move {
+            case .palm:
+                // Right paw shot straight out, left paw pulled up in guard.
+                return [
+                    .init(rows: body, x: f.x + m, y: top + f.dy),
+                    .init(rows: arm, x: f.armL + m, y: top + f.armDy - 2),
+                    .init(rows: armPalm, x: f.armR + m, y: top + f.armDy),
+                    .init(rows: head, x: m, y: top),
+                ]
+            case .kick:
+                // Right leg kicked out to the side, both paws up in guard.
+                return [
+                    .init(rows: bodyKick, x: f.x + m, y: top + f.dy),
+                    .init(rows: arm, x: f.armL + m, y: top + f.armDy - 3),
+                    .init(rows: arm, x: f.armR + m, y: top + f.armDy - 3),
+                    .init(rows: head, x: m, y: top),
+                ]
+            }
+        }
         let jumping = airborne && fat == 0
         let armY = jumping ? top + 14 : top + f.armDy
-        let m = margin
         return [
             .init(rows: jumping ? bodyJump : f.rows, x: f.x + m, y: top + f.dy),
             .init(rows: arm, x: f.armL + m, y: armY),
@@ -224,6 +255,29 @@ enum Panda {
             .init(rows: head, x: m, y: top),
         ]
     }
+
+    /// The right arm straight out with an open paw (Palm Strike).
+    static let armPalm = [
+        "KKKKKKKKK.",
+        "KBBBBBBbBK",
+        "KBBBBBBBBK",
+        "KKKKKKKKK.",
+    ]
+
+    /// Standing on the left leg, the right leg kicked out sideways (High Kick, Flying Kick).
+    static let bodyKick = [
+        "...KKBBBBBBKK......",
+        "..KBBbSSSSbBBK.....",
+        ".KBBBSSSSSSBBBK....",
+        ".KKBSSSSSSSSBKK....",
+        "..KBSSSSSSSSBK.....",
+        "..KQQQQQQQQQQKKKKK.",
+        "..KQQQQQQQQQQqqBBBK",
+        "...KqqqKKKKKKKKBBBK",
+        "...KBBK.......KKKK.",
+        "...KBBK............",
+        "...KKKK............",
+    ]
 
     static let bodyChubby = [
         "....KKKBBBBBBKKK....",

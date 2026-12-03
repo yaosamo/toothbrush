@@ -62,6 +62,7 @@ final class GameStore {
         s.food = rules.starterFood
         s.unlocked = Set(rules.starterUnlocked)
         s.equipped = Dictionary(uniqueKeysWithValues: rules.starterEquipped.map { ($0.key.rawValue, $0.value) })
+        s.discovered = s.unlocked.union(s.food.keys)
         return s
     }
 
@@ -87,6 +88,11 @@ final class GameStore {
     private func mutate(_ change: (inout GameState) -> Void) {
         var s = state
         change(&s)
+        // Anything the player gets is remembered as discovered, even after it's gone.
+        if !s.food.keys.allSatisfy(s.discovered.contains) || !s.unlocked.isSubset(of: s.discovered) {
+            s.discovered.formUnion(s.food.keys)
+            s.discovered.formUnion(s.unlocked)
+        }
         guard s != state else { return }
         state = s
         persistence?.save(s)
@@ -270,6 +276,49 @@ final class GameStore {
         return .performed
     }
 
+    /// The Rocket trick takes the pet to space; it stays there (even after the app closes) until sent back.
+    func setInSpace(_ on: Bool) { mutate { $0.inSpace = on; if !on { $0.onMoon = false } } }
+
+    // MARK: Moon
+
+    /// Lands on the Moon (from space). A moon gift is waiting if one is due and there are rocks left to find.
+    func landOnMoon() {
+        let t = now()
+        mutate { s in
+            guard s.inSpace else { return }
+            s.onMoon = true
+            let due = s.lastMoonGift.map { t.timeIntervalSince($0) >= rules.moonGiftEvery } ?? true
+            if !s.moonGiftReady, due, MoonRock.all.contains(where: { !s.moonRocks.contains($0.id) }) {
+                s.moonGiftReady = true
+                s.lastMoonGift = t
+            }
+        }
+    }
+
+    /// Back up into space from the Moon.
+    func leaveMoon() { mutate { $0.onMoon = false } }
+
+    /// Opens the moon gift: a rock not found yet (rarer ones less often). It goes on the shelf.
+    func openMoonGift() -> MoonRock? {
+        guard state.moonGiftReady else { return nil }
+        let left = MoonRock.all.filter { !state.moonRocks.contains($0.id) }
+        var roll = Double.random(in: 0..<max(left.reduce(0) { $0 + $1.rarity.weight }, 0.001), using: &rng)
+        let rock = left.first { roll -= $0.rarity.weight; return roll < 0 } ?? left.last
+        mutate { s in
+            s.moonGiftReady = false
+            if let rock { s.moonRocks.append(rock.id) }
+        }
+        return rock
+    }
+
+    var moonRocks: [MoonRock] { state.moonRocks.compactMap(MoonRock.find) }
+
+    /// An alien beamed down a candy: one more of it in the pantry.
+    func receiveAlienCandy(_ id: String) {
+        guard catalog[id]?.category == .food else { return }
+        mutate { $0.food[id, default: 0] += 1 }
+    }
+
     // MARK: Cleaning
 
     func clean(_ poopID: UUID) {
@@ -287,6 +336,9 @@ final class GameStore {
     }
 
     func isUnlocked(_ item: Item) -> Bool { state.unlocked.contains(item.id) }
+
+    /// Had it at some point (even if it's used up now).
+    func isDiscovered(_ item: Item) -> Bool { state.discovered.contains(item.id) || isUnlocked(item) }
 
     /// Wears an unlocked item (replacing whatever was in that slot).
     func equip(_ item: Item) {

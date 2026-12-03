@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import SwiftUI
 import UIKit
 @testable import BrushWatch
 
@@ -23,7 +24,7 @@ struct GameStoreTests {
         let c = Catalog.bundled
         #expect(c.items(in: .food).count >= 200)
         let tricks = c.items(in: .action)
-        #expect(tricks.map(\.id) == ["act_jump", "act_rocket"])
+        #expect(tricks.map(\.id) == ["act_jump", "act_rocket", "act_palm_strike", "act_high_kick", "act_flying_kick", "act_laser"])
         // Only places with real art.
         for p in c.items(in: .location) { #expect(p.sprite != nil, "\(p.id) has no art") }
         for t in tricks { #expect(PetMotion(rawValue: t.motion ?? "") != nil, "\(t.id) has unknown motion") }
@@ -251,8 +252,9 @@ struct GameStoreTests {
         #expect(s.nextGiftIsRainbow, "the Rainbow Box opens first")
         let r = try #require(s.openGift())
         #expect(r.contains { $0.item.category == .location }, "no new place")
-        #expect(r.contains { $0.item.id == "act_rocket" }, "no new trick")
-        #expect(s.isUnlocked(s.catalog["act_rocket"]!))
+        let trick = try #require(r.first { $0.item.category == .action }, "no new trick")
+        #expect(trick.item.id != "act_jump", "the starter trick isn't new")
+        #expect(s.isUnlocked(trick.item))
         #expect(s.state.pendingRainbowGifts == 0)
         #expect(s.giftsWaiting == 4)
     }
@@ -430,6 +432,112 @@ struct GameStoreTests {
         #expect(b.state == saved)
     }
 
+    @Test func tractorWheelieRearsUpAndComesBackDown() {
+        #expect(TractorDrive.wheelie(0) == 0)
+        #expect(TractorDrive.wheelie(0.6) > 20, "front isn't up")
+        #expect(TractorDrive.wheelie(TractorDrive.wheelieLength) == 0, "stuck in a wheelie")
+        #expect(TractorDrive.wheelie(5) == 0)
+    }
+
+    @Test func alienCandyGoesToThePantry() {
+        let s = makeStore()
+        for id in s.rules.alienCandies {
+            #expect(s.catalog[id]?.category == .food, "\(id) isn't a food")
+        }
+        let before = s.state.food["food_lollipop", default: 0]
+        s.receiveAlienCandy("food_lollipop")
+        #expect(s.state.food["food_lollipop"] == before + 1)
+        s.receiveAlienCandy("act_jump")  // not a food: ignored
+        #expect(s.state.food["act_jump"] == nil)
+    }
+
+    /// Renders a normal, a faded (had it before) and an unknown tile; set SHOT_DIR to look at them.
+    @MainActor @Test func discoveredTilesRender() throws {
+        let apple = try #require(Catalog.bundled["food_apple"])
+        let row = HStack(spacing: 16) {
+            ForEach(Array([DrawerEntry(item: apple, badge: "x2"),
+                           DrawerEntry(item: apple, locked: true, discovered: true),
+                           DrawerEntry(item: apple, locked: true)].enumerated()), id: \.offset) { _, e in
+                DrawerTile(entry: e, tint: .yellow, lifted: false, onTap: {}, onDrag: { _, _ in }, onDrop: { _, _ in }, onCancel: {})
+            }
+        }.padding(20).background(Color(hex: "FFF6E0"))
+        let r = ImageRenderer(content: row)
+        r.scale = 2
+        let png = try #require(r.uiImage?.pngData())
+        #expect(!DrawerEntry(item: apple, locked: true, discovered: true).unknown)
+        #expect(DrawerEntry(item: apple, locked: true).unknown)
+        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+            try png.write(to: URL(fileURLWithPath: dir).appendingPathComponent("tiles.png"))
+        }
+    }
+
+    @Test func moonGiftsFillTheShelfWithEveryRockOnce() throws {
+        let s = makeStore()
+        s.landOnMoon()
+        #expect(!s.state.onMoon, "can't land on the Moon from Earth")
+        s.setInSpace(true)
+        s.landOnMoon()
+        #expect(s.state.onMoon && s.state.moonGiftReady)
+        var found: [String] = []
+        for _ in MoonRock.all {
+            let rock = try #require(s.openMoonGift())
+            found.append(rock.id)
+            #expect(s.openMoonGift() == nil, "one rock per gift")
+            s.leaveMoon()
+            s.landOnMoon()
+            #expect(!s.state.moonGiftReady || found.count < MoonRock.all.count)
+            clock.advance(s.rules.moonGiftEvery)
+            s.leaveMoon()
+            s.landOnMoon()
+        }
+        #expect(Set(found).count == MoonRock.all.count, "a rock came twice")
+        #expect(s.state.moonRocks == found, "shelf keeps the order they were found")
+        #expect(!s.state.moonGiftReady, "no gift once every rock is found")
+        // Going home leaves the Moon too.
+        s.setInSpace(false)
+        #expect(!s.state.onMoon)
+        // Every rock's grid is 12x12.
+        for r in MoonRock.all { #expect(r.rows.count == 12 && r.rows.allSatisfy { $0.count == 12 }, "\(r.id)") }
+    }
+
+    @Test func eatenUpFoodStaysDiscovered() throws {
+        var rules = Rules.standard
+        rules.starterFood = ["food_apple": 1]
+        let s = makeStore(rules: rules)
+        let apple = try #require(s.catalog["food_apple"])
+        let pizza = try #require(s.catalog.items(in: .food).first { s.state.food[$0.id] == nil })
+        #expect(s.isDiscovered(apple))
+        #expect(!s.isDiscovered(pizza), "never had it")
+        // Eat the only apple: gone from the pantry, but still known.
+        #expect(s.feed("food_apple") == .ate)
+        #expect(s.state.food["food_apple"] == nil)
+        #expect(s.isDiscovered(apple))
+        // Anything that arrives later is remembered too.
+        s.receiveAlienCandy("food_lollipop")
+        #expect(s.state.discovered.contains("food_lollipop"))
+        // Older saves start from what they have now.
+        let old = try JSONDecoder().decode(GameState.self, from: Data(#"{"food": {"food_carrot": 1}, "unlocked": ["act_jump"]}"#.utf8))
+        #expect(old.discovered == ["food_carrot", "act_jump"])
+    }
+
+    @Test func petStaysInSpaceUntilSentBack() throws {
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent("bw-\(UUID()).json")
+        defer { try? FileManager.default.removeItem(at: url) }
+        let p = Persistence(url: url)
+
+        let a = makeStore(persistence: p)
+        #expect(!a.state.inSpace)
+        a.setInSpace(true)
+        // Still up there after the app restarts.
+        let b = makeStore(persistence: p)
+        #expect(b.state.inSpace)
+        b.setInSpace(false)
+        #expect(!makeStore(persistence: p).state.inSpace)
+        // Saves from before space travel load on Earth.
+        let old = try JSONDecoder().decode(GameState.self, from: Data(#"{"brushCount": 3}"#.utf8))
+        #expect(!old.inSpace)
+    }
+
     @Test func removedThingsAreDroppedFromOldSaves() throws {
         let url = FileManager.default.temporaryDirectory.appendingPathComponent("bw-\(UUID()).json")
         defer { try? FileManager.default.removeItem(at: url) }
@@ -544,6 +652,23 @@ struct BrushingPlanTests {
 }
 
 struct PandaSpriteTests {
+    @Test func kungFuPosesFitTheCanvas() {
+        for move in [Panda.Move.palm, .kick] {
+            for grid in [Panda.armPalm, Panda.bodyKick] {
+                #expect(Set(grid.map(\.count)).count == 1, "ragged kung fu grid")
+            }
+            let layers = Panda.layers(head: Panda.headSparkly, airborne: false, bob: 0, fat: 0, move: move)
+            for layer in layers {
+                #expect(layer.y >= 0 && layer.y + layer.rows.count <= Panda.height, "\(move) too tall")
+                #expect(layer.x >= 0 && layer.x + (layer.rows.map(\.count).max() ?? 0) <= Panda.canvasWidth, "\(move) too wide")
+            }
+        }
+        // Every kung fu trick holds a pose.
+        for t in Catalog.bundled.items(in: .action) where ["palm", "kick", "flyingKick"].contains(t.motion ?? "") {
+            #expect(PetMotion(rawValue: t.motion!)?.kungFu != nil, "\(t.id) has no pose")
+        }
+    }
+
     @Test func gridsAreRectangularAndFit() {
         let heads = [Panda.headSparkly, Panda.headHappy, Panda.headWorried, Panda.headAngry]
         for h in heads {
@@ -587,7 +712,7 @@ struct PandaSpriteTests {
 
         #expect(wearables.count == 50)
         #expect(foods.count >= 200)
-        #expect(tricks.count == 2)  // Jump and Rocket
+        #expect(tricks.count == 6)  // Jump, Rocket, three kung fu moves and Laser Eyes
 
         for item in wearables + foods + tricks {
             let name = item.sprite ?? ""

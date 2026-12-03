@@ -13,11 +13,24 @@ struct PetPose: Equatable {
 /// (`"motion"`). When real sprite animations exist, a trick can point at its own frames instead.
 enum PetMotion: String {
     case jump, spin, flip, shake, wiggle, squash, float, dash, grow, shrink, tilt, bounce, flop, rocket, purr
+    /// Kung fu: the pet also holds a pose (`kungFu`) while these play.
+    case palm, kick, flyingKick
+    /// Laser Eyes: a little power-up shudder (HomeView turns laser mode on).
+    case laser
 
     struct Step {
         var pose: PetPose
         /// 0 snaps without animating (used to reset rotation after a full turn).
         var duration: Double
+    }
+
+    /// The kung fu pose to hold while this motion plays, if any.
+    var kungFu: Panda.Move? {
+        switch self {
+        case .palm: .palm
+        case .kick, .flyingKick: .kick
+        default: nil
+        }
     }
 
     func steps(size s: CGFloat) -> [Step] {
@@ -51,11 +64,23 @@ enum PetMotion: String {
         case .bounce:
             return (0..<3).flatMap { _ in [st(0.12, y: -s * 0.2), st(0.12)] }
         case .rocket:
-            // Crouch, blast off the top of the screen, hang in space, fall back and land.
+            // A quick round trip. The Rocket trick itself goes to space and stays (HomeView.blastOff).
             let space = -max(s * 7, 1400)
             return [st(0.25, y: s * 0.05, sx: 1.2, sy: 0.75), st(0.9, y: space, sx: 0.85, sy: 1.2),
                     st(0.8, y: space), st(0.75, y: -s * 0.1, sx: 0.9, sy: 1.15),
                     st(0.1, sx: 1.25, sy: 0.75), st(0.25)]
+        case .palm:
+            // Wind up, lunge into the strike, hold, step back.
+            return [st(0.15, x: -s * 0.05, sx: 0.95, sy: 1.03), st(0.1, x: s * 0.12), st(0.55, x: s * 0.12), st(0.2)]
+        case .kick:
+            // Lean away from the kicking leg and hold it.
+            return [st(0.12, r: -4), st(0.1, x: -s * 0.04, r: -10), st(0.6, x: -s * 0.04, r: -10), st(0.2)]
+        case .flyingKick:
+            // Crouch, leap up and across with the leg out, come back down and land.
+            return [st(0.12, sx: 1.15, sy: 0.85), st(0.35, x: s * 0.3, y: -s * 0.5, r: -12),
+                    st(0.3, x: s * 0.4, y: -s * 0.35, r: -12), st(0.3), st(0.08, sx: 1.15, sy: 0.85), rest]
+        case .laser:
+            return [st(0.12, sx: 1.06, sy: 0.94), st(0.06, x: -3), st(0.06, x: 3), st(0.06, x: -2), st(0.06, x: 2), st(0.15)]
         case .purr:
             // A slow, happy sway.
             return [st(0.35, r: 6, sx: 1.04, sy: 0.97), st(0.35, r: -6, sx: 1.04, sy: 0.97), st(0.2)]

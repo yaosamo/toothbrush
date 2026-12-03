@@ -25,6 +25,18 @@ struct Rules {
     /// A poop left this long makes the pet angry.
     var angerDelay: TimeInterval = 30 * 60
 
+    /// While the home screen is open, a blue tractor drives across the back of the room every so often (seconds).
+    var tractorFirst: ClosedRange<TimeInterval> = 20...60
+    var tractorEvery: ClosedRange<TimeInterval> = 60...180
+
+    /// While the pet is in space, an alien flies by in a saucer every so often and beams down a candy (seconds).
+    var alienFirst: ClosedRange<TimeInterval> = 15...40
+    var alienEvery: ClosedRange<TimeInterval> = 45...120
+    var alienCandies = ["food_candy", "food_lollipop", "food_gummy_bears", "food_chocolate_bar", "food_cotton_candy", "food_star_candy"]
+
+    /// Landing on the Moon finds a gift with a moon rock, at most this often (and only while rocks are left to find).
+    var moonGiftEvery: TimeInterval = 4 * 3600
+
     /// Every Nth brushing earns a Rainbow Box (a new place and a new trick) instead of a normal gift.
     var rainbowEvery = 5
 
@@ -47,6 +59,11 @@ struct Rules {
         r.brushDuration = 12
         r.digestDelay = 1
         r.angerDelay = 20
+        r.tractorFirst = 3...5
+        r.tractorEvery = 12...20
+        r.alienFirst = 4...6
+        r.alienEvery = 15...20
+        r.moonGiftEvery = 10
         return r
     }()
 

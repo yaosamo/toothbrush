@@ -34,6 +34,32 @@ struct HomeView: View {
     @State private var purrTask: Task<Void, Never>?
     @State private var motionTask: Task<Void, Never>?
     @State private var bursts: [Burst] = []
+    /// Mid-flight to or from space: taps and tricks wait until it has arrived.
+    @State private var traveling = false
+    /// While in space, an alien drops by now and then with a candy.
+    @State private var alien: AlienTrip?
+    @State private var nextAlien = Date.now + .random(in: Rules.current.alienFirst)
+    /// Laser Eyes is on: taps on the background fire the laser and burn holes in it.
+    @State private var laserOn = false
+    @State private var holes: [BurnHole] = []
+    @State private var beam: LaserShot?
+    /// The moon rock just found, shown big until it's put on the shelf; then it bounces onto the shelf.
+    @State private var moonReveal: MoonRock?
+    @State private var newRock: String?
+    /// The kung fu pose held during a kung fu trick.
+    @State private var kungFu: Panda.Move?
+    /// The blue tractor's current trip across the room (nil when it's not around), and when it comes next.
+    @State private var tractor: TractorTrip?
+    @State private var nextTractor = Date.now + .random(in: Rules.current.tractorFirst)
+
+    struct LaserShot: Identifiable { let id = UUID(); let from: [CGPoint]; let to: CGPoint }
+
+struct AlienTrip: Identifiable { let id = UUID(); let candy: Item }
+
+struct TractorTrip: Identifiable {
+        let id = UUID()
+        let leftToRight = Bool.random()
+    }
 
     struct Burst: Identifiable {
         let id = UUID()
@@ -73,12 +99,62 @@ struct HomeView: View {
                 let mood = store.mood(at: ctx.date)
                 ZStack {
                     background
+                    ForEach(holes) { BurnHoleView(hole: $0) }
+                    if laserOn, drawer == nil, rewards == nil {
+                        // Taps on the scene (not on the pet or things) fire the laser.
+                        Color.clear.contentShape(Rectangle())
+                            .onTapGesture(coordinateSpace: .named(Self.space)) { fireLaser(at: $0) }
+                            .accessibilityIdentifier("laser.target")
+                            .accessibilityValue("\(holes.count)")
+                    }
+                    // Behind the pet, rolling along the back of the floor.
+                    if let trip = tractor {
+                        TractorDrive(leftToRight: trip.leftToRight, width: geo.size.width,
+                                     groundY: Self.floorLine * fullHeight - insets.top + 14) { tractor = nil }
+                            .id(trip.id)
+                    }
                     pet(mood: mood, fullness: store.fullness(at: ctx.date), width: geo.size.width, feetY: feetY)
+                    if let beam {
+                        LaserBeam(from: beam.from, to: beam.to).id(beam.id)
+                    }
+                    if let trip = alien, store.state.inSpace {
+                        AlienVisit(target: CGPoint(x: petFrame.midX, y: petFrame.minY + 10), width: geo.size.width,
+                                   candy: trip.candy, onGift: { alienGift(trip.candy) }, onDone: { alien = nil })
+                            .id(trip.id)
+                    }
                     objects(mood: mood, bounds: CGRect(origin: .zero, size: geo.size))
 
                     VStack(spacing: 0) {
                         topBar(mood: mood, date: ctx.date).padding(.horizontal, 16)
+                        // The museum shelf of moon rocks: always there once you've found one.
+                        if !store.moonRocks.isEmpty {
+                            MuseumShelf(rocks: store.moonRocks, newest: newRock) { rock in
+                                say("*\(rock.name.uppercased())*")
+                            }
+                            .padding(.top, 8)
+                            .animation(.spring(response: 0.4, dampingFraction: 0.55), value: store.moonRocks.count)
+                        }
                         Spacer()
+                        HStack(spacing: 12) {
+                            if store.state.inSpace, drawer == nil, !traveling {
+                                Button { returnToEarth() } label: {
+                                    Text("BACK TO EARTH").font(.pixel(16)).padding(.horizontal, 8)
+                                }
+                                .buttonStyle(PixelButtonStyle(fill: Color(hex: "3C7FD8"), compact: true))
+                                .padding(.bottom, 12)
+                                .transition(.scale(scale: 0.6).combined(with: .opacity))
+                                .accessibilityIdentifier("space.return")
+                            }
+                            if laserOn, drawer == nil {
+                                Button { laserOff() } label: {
+                                    Text("LASER OFF").font(.pixel(16)).padding(.horizontal, 8)
+                                }
+                                .buttonStyle(PixelButtonStyle(fill: Color(hex: "E83A2A"), compact: true))
+                                .padding(.bottom, 12)
+                                .transition(.scale(scale: 0.6).combined(with: .opacity))
+                                .accessibilityIdentifier("laser.off")
+                            }
+                        }
                         if drawer == nil {
                             actions
                                 .padding(.horizontal, 16).padding(.bottom, 8)
@@ -103,6 +179,13 @@ struct HomeView: View {
                         .accessibilityLabel("\(store.state.mealsEaten + store.state.poopsEaten) meals")
                         .accessibilityIdentifier("meals")
 
+                    if let rock = moonReveal {
+                        MoonRockReveal(rock: rock) {
+                            withAnimation { moonReveal = nil; newRock = rock.id }
+                            Sounds.shared.play(.pop)
+                        }
+                        .transition(.opacity)
+                    }
                     if let rewards {
                         GiftOverlay(rewards: rewards, rainbow: openedRainbow) { withAnimation { self.rewards = nil } }
                             .transition(.opacity)
@@ -127,6 +210,8 @@ struct HomeView: View {
             if speech == nil { speak(greeting) }
             while !Task.isCancelled {
                 store.tick()
+                maybeSendTractor()
+                maybeSendAlien()
                 try? await Task.sleep(for: .seconds(1))
             }
         }
@@ -174,7 +259,13 @@ struct HomeView: View {
     @ViewBuilder
     private var background: some View {
         let loc = store.equipped(.location)
-        if let name = loc?.sprite, UIImage(named: name) != nil {
+        if store.state.inSpace, store.state.onMoon {
+            MoonSurfaceBackground(horizon: Self.floorLine)
+                .transition(.opacity.animation(.easeInOut(duration: 0.6)))
+        } else if store.state.inSpace {
+            SpaceBackground(onMoonTap: flyToMoon)
+                .transition(.opacity.animation(.easeInOut(duration: 0.6)))
+        } else if let name = loc?.sprite, UIImage(named: name) != nil {
             // Fills the screen height; the sides crop a little on narrow phones.
             GeometryReader { g in
                 Image(name).interpolation(.none).resizable().scaledToFill()
@@ -218,20 +309,26 @@ struct HomeView: View {
                     shirt: store.equipped(.shirt),
                     bottoms: store.equipped(.bottoms),
                     accessory: store.equipped(.accessory),
-                    airborne: pose.y < -8,
+                    airborne: pose.y < -8 || floatingInSpace,
+                    laserEyes: laserOn,
+                    move: kungFu,
                     cheering: cheering,
                     fullness: fullness,
                     lifted: lifted,
                     onGrab: grab,
                     onRelease: release)
                 .frame(width: petSize, height: petSize)
+                // Only the pet's own square is tappable, not the extra room drawn for a fat belly on either side.
+                .contentShape(Rectangle())
                 // Read the resting frame before any motion so things placed around the pet stay put.
                 .readFrame(in: Self.space) { petFrame = $0 }
                 .scaleEffect(x: pose.scaleX * (overPet ? 1.1 : 1), y: pose.scaleY * (overPet ? 1.1 : 1), anchor: .bottom)
                 .rotationEffect(.degrees(pose.rotation))
                 .offset(x: pose.x, y: pose.y)
+                // Weightless in space: a slow bob and sway (on top of any trick it's doing).
+                .spaceFloat(floatingInSpace && !traveling, seed: 3, amplitude: 10)
                 .animation(.spring(duration: 0.2), value: overPet)
-                .onTapGesture { run(.squash); if !Voice.shared.isSpeaking { speak(.giggle) } }
+                .onTapGesture { guard !traveling else { return }; run(.squash); if !Voice.shared.isSpeaking { speak(.giggle) } }
                 // Hold the pet: it purrs and is happy for as long as you hold.
                 .onLongPressGesture(minimumDuration: 0.35, maximumDistance: 30, perform: {}, onPressingChanged: { pressing in
                     if pressing { schedulePurr() } else { stopPurring() }
@@ -258,11 +355,15 @@ struct HomeView: View {
     private func objects(mood: PetMood, bounds: CGRect) -> some View {
         if petFrame != .zero {
             // Back to front, so piles nearer the viewer overlap the ones behind.
+            let floating = floatingInSpace
             ForEach(store.state.poops.sorted { $0.dy > $1.dy }) { p in
-                let x = min(max(petFrame.midX + p.dx * petFrame.width, bounds.minX + 30), bounds.maxX - 30)
-                let y = min(petFrame.maxY - p.dy * petFrame.height - 22, bounds.maxY - 20)
+                let spot = poopSpot(p, floating: floating, bounds: bounds)
+                let x = spot.x, y = spot.y
+                let seed = Int(p.id.uuid.0) << 8 | Int(p.id.uuid.1)
                 PoopView(angry: mood == .angry)
                     .frame(width: 56 * (1 - p.dy * 0.4))
+                    // In space it drifts and slowly tumbles, each pile its own way.
+                    .spaceFloat(floating, seed: seed, amplitude: 14, spin: seed % 2 == 0 ? 18 : -14)
                     // Hidden (not removed) while it's being carried, so its drag keeps going.
                     .opacity(held?.source == .poop(p.id) ? 0 : 1)
                     .padding(12)
@@ -276,7 +377,15 @@ struct HomeView: View {
                     )
                     .accessibilityIdentifier("poop")
                     .position(x: x, y: y)
+                    // Lifts off the floor (or settles back) as the pet goes to space and returns.
+                    .animation(.easeInOut(duration: 1.4), value: floating)
                     .transition(.scale(scale: 0.2, anchor: .bottom).combined(with: .opacity))
+            }
+
+            if store.state.moonGiftReady, store.state.onMoon, store.state.inSpace, !traveling, moonReveal == nil {
+                DroppingGift(fallFrom: petFrame.maxY + 160, count: 1, onTap: openMoonGift)
+                    .position(x: min(petFrame.maxX + 20, bounds.width - 50), y: petFrame.maxY - 18)
+                    .accessibilityIdentifier("gift.moon")
             }
 
             if store.giftsWaiting > 0, rewards == nil {
@@ -292,6 +401,21 @@ struct HomeView: View {
                 EffectBurst(icon: b.icon).position(b.at)
             }
         }
+    }
+
+    /// Where a pile sits: on the floor around the pet, or in space floating around it at its own height,
+    /// kept clear of the pet's body.
+    private func poopSpot(_ p: Poop, floating: Bool, bounds: CGRect) -> CGPoint {
+        let clampX = { (x: CGFloat) in min(max(x, bounds.minX + 30), bounds.maxX - 30) }
+        guard floating else {
+            return CGPoint(x: clampX(petFrame.midX + p.dx * petFrame.width),
+                           y: min(petFrame.maxY - p.dy * petFrame.height - 22, bounds.maxY - 20))
+        }
+        let side: Double = p.dx < 0 ? -1 : 1
+        let dx = abs(p.dx) < 0.62 ? side * (0.62 + abs(p.dx) * 0.4) : p.dx
+        let height = Double(p.id.uuid.2) / 255   // 0 = level with the feet, 1 = above the head
+        return CGPoint(x: clampX(petFrame.midX + dx * petFrame.width),
+                       y: max(petFrame.maxY - petFrame.height * (0.1 + 1.0 * height), bounds.minY + 120))
     }
 
     @ViewBuilder
@@ -459,12 +583,13 @@ struct HomeView: View {
         let close = { drawer = nil }
         switch kind {
         case .feed:
-            // Foods we have first, then every other food as a silhouette.
+            // Foods we have first, then ones we've had (faded), then the rest as silhouettes.
             let have = Set(store.pantry.map(\.item.id))
             let missing = store.catalog.items(in: .food).filter { !have.contains($0.id) }
+                .sorted { store.isDiscovered($0) && !store.isDiscovered($1) }
             return ItemDrawer(kind: kind, tab: .constant(.food),
                               entries: store.pantry.map { DrawerEntry(item: $0.item, badge: "x\($0.count)") }
-                                + missing.map { DrawerEntry(item: $0, locked: true) },
+                                + missing.map { DrawerEntry(item: $0, locked: true, discovered: store.isDiscovered($0)) },
                               emptyText: "No food yet.\nBrush your teeth to earn gifts!",
                               counter: "\(store.pantry.reduce(0) { $0 + $1.count }) snacks",
                               liftedID: liftedID,
@@ -694,15 +819,35 @@ struct HomeView: View {
     // MARK: Tricks
 
     private func perform(_ trick: Item) {
+        guard !traveling else { return }
         switch store.perform(trick.id) {
         case .performed:
             say(Lines.trick(trick))
-            run(PetMotion(rawValue: trick.motion ?? "") ?? .jump)
             Sounds.shared.play(named: trick.sound)
-            if trick.motion == "rocket" {
-                rocketEffects()
-            } else if petFrame != .zero {
-                burst(.sparkle, at: CGPoint(x: petFrame.midX, y: petFrame.minY))
+            if trick.motion == "laser" {
+                run(.laser)
+                withAnimation(.spring(duration: 0.3)) { laserOn = true }
+            } else if trick.motion == "rocket" {
+                if store.state.inSpace, store.state.onMoon {
+                    // Off the Moon and back up into space.
+                    run(.spin)
+                    flames()
+                    withAnimation(.easeInOut(duration: 0.8)) { store.leaveMoon() }
+                } else if store.state.inSpace {
+                    // Already up there: a little boost.
+                    run(.spin)
+                    flames()
+                } else {
+                    blastOff()
+                }
+            } else {
+                run(PetMotion(rawValue: trick.motion ?? "") ?? .jump)
+                if petFrame != .zero {
+                    // Kung fu: the hit lands out by the paw or foot; everything else sparkles overhead.
+                    let kungFuHit = PetMotion(rawValue: trick.motion ?? "")?.kungFu != nil
+                    burst(.sparkle, at: kungFuHit ? CGPoint(x: petFrame.maxX + 6, y: petFrame.midY + petFrame.height * 0.2)
+                                                  : CGPoint(x: petFrame.midX, y: petFrame.minY))
+                }
             }
             UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
         case .angry:
@@ -713,8 +858,8 @@ struct HomeView: View {
         }
     }
 
-    /// Flames on takeoff, the moon and stars while it's up in space, a puff on landing.
-    private func rocketEffects() {
+    /// Flames and smoke under the pet.
+    private func flames() {
         guard petFrame != .zero else { return }
         let base = CGPoint(x: petFrame.midX, y: petFrame.maxY)
         Task {
@@ -722,15 +867,155 @@ struct HomeView: View {
                 burst(i % 2 == 0 ? .flame : .puff, at: CGPoint(x: base.x + CGFloat.random(in: -20...20), y: base.y))
                 try? await Task.sleep(for: .seconds(0.12))
             }
-            try? await Task.sleep(for: .seconds(0.4))
-            for (g, x) in [(PixelIcon.moon, 0.25), (.star, 0.6), (.sparkle, 0.8), (.planet, 0.4)] {
-                burst(g, at: CGPoint(x: petFrame.minX + petFrame.width * x, y: max(60, petFrame.minY - 40)))
-                try? await Task.sleep(for: .seconds(0.15))
-            }
-            try? await Task.sleep(for: .seconds(0.9))
-            burst(.puff, at: base)
-            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
         }
+    }
+
+    /// Rocket: blasts off the top of the screen, the room turns into space, and the pet drifts down into
+    /// view to float there. It stays (saved) until BACK TO EARTH.
+    private func blastOff() {
+        guard petFrame != .zero else { return }
+        stopPurring(silently: true)
+        traveling = true
+        flames()
+        let s = max(petFrame.width, 100), far = -max(s * 7, 1400)
+        motionTask?.cancel()
+        motionTask = Task {
+            await play([.init(pose: PetPose(y: s * 0.05, scaleX: 1.2, scaleY: 0.75), duration: 0.25),
+                        .init(pose: PetPose(y: far, scaleX: 0.85, scaleY: 1.2), duration: 0.9)])
+            withAnimation(.easeInOut(duration: 0.7)) { store.setInSpace(true) }
+            try? await Task.sleep(for: .seconds(0.5))
+            withAnimation(.easeOut(duration: 1.6)) { pose = PetPose() }
+            try? await Task.sleep(for: .seconds(1.6))
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            withAnimation { traveling = false }
+        }
+    }
+
+    /// Back down: dives out the bottom, the room comes back, and the pet drops in from the top and lands.
+    private func returnToEarth() {
+        guard !traveling else { return }
+        stopPurring(silently: true)
+        traveling = true
+        Sounds.shared.play(named: "whoosh")
+        let s = max(petFrame.width, 100), far = max(s * 7, 1400)
+        motionTask?.cancel()
+        motionTask = Task {
+            await play([.init(pose: PetPose(y: -s * 0.15, scaleX: 0.9, scaleY: 1.1), duration: 0.25),
+                        .init(pose: PetPose(y: far, scaleX: 0.85, scaleY: 1.2), duration: 0.8)])
+            withAnimation(.easeInOut(duration: 0.6)) { store.setInSpace(false) }
+            pose = PetPose(y: -far)
+            try? await Task.sleep(for: .seconds(0.4))
+            await play([.init(pose: PetPose(y: -s * 0.1, scaleX: 0.9, scaleY: 1.15), duration: 0.75),
+                        .init(pose: PetPose(scaleX: 1.25, scaleY: 0.75), duration: 0.1)])
+            if petFrame != .zero { burst(.puff, at: CGPoint(x: petFrame.midX, y: petFrame.maxY)) }
+            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            await play([.init(pose: PetPose(), duration: 0.25)])
+            traveling = false
+        }
+    }
+
+    // MARK: Tractor
+
+    /// Every so often the tractor drives by (not in space, and not over an open gift).
+    private func maybeSendTractor(now: Date = .now) {
+        guard now >= nextTractor else { return }
+        nextTractor = now + .random(in: store.rules.tractorEvery)
+        guard tractor == nil, !store.state.inSpace, rewards == nil else { return }
+        tractor = TractorTrip()
+    }
+
+    // MARK: Moon
+
+    /// Floating weightless in space (not standing on the Moon).
+    private var floatingInSpace: Bool { store.state.inSpace && !store.state.onMoon }
+
+    /// Tapped the moon: zoom off toward it, then drift down gently onto the surface (low gravity).
+    private func flyToMoon() {
+        guard !traveling, store.state.inSpace, !store.state.onMoon, petFrame != .zero else { return }
+        stopPurring(silently: true)
+        traveling = true
+        laserOffIfOn()
+        Sounds.shared.play(.whoosh)
+        let s = max(petFrame.width, 100), far = max(s * 7, 1400)
+        motionTask?.cancel()
+        motionTask = Task {
+            // Up and away to the top right, where the moon is, shrinking into the distance.
+            await play([.init(pose: PetPose(y: s * 0.05, scaleX: 1.15, scaleY: 0.85), duration: 0.2),
+                        .init(pose: PetPose(x: s * 1.2, y: -s * 2.6, scaleX: 0.15, scaleY: 0.15), duration: 0.8)])
+            withAnimation(.easeInOut(duration: 0.7)) { store.landOnMoon() }
+            pose = PetPose(y: -far)
+            try? await Task.sleep(for: .seconds(0.5))
+            // Low gravity: a slow float down, a soft landing in a puff of moon dust, and a floaty little hop.
+            await play([.init(pose: PetPose(y: -s * 0.05), duration: 1.6),
+                        .init(pose: PetPose(scaleX: 1.15, scaleY: 0.88), duration: 0.12)])
+            if petFrame != .zero { burst(.puff, at: CGPoint(x: petFrame.midX, y: petFrame.maxY)) }
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            await play([.init(pose: PetPose(y: -s * 0.35), duration: 0.6), .init(pose: PetPose(), duration: 0.7)])
+            withAnimation { traveling = false }
+        }
+    }
+
+    private func openMoonGift() {
+        guard let rock = store.openMoonGift() else { return }
+        Sounds.shared.play(.pop)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        withAnimation { moonReveal = rock }
+    }
+
+    private func laserOffIfOn() { if laserOn { laserOff() } }
+
+    // MARK: Laser
+
+    /// Zaps from both eyes to `point` and burns a hole there.
+    private func fireLaser(at point: CGPoint) {
+        guard laserOn, petFrame != .zero else { return }
+        // The eyes, from the panda's pixel grid (fitted by height, 22 wide, eyes on rows ~8-9).
+        let px = petFrame.height / CGFloat(Panda.height)
+        let ox = petFrame.minX + (petFrame.width - px * CGFloat(Panda.width)) / 2
+        let eyeY = petFrame.minY + 9.5 * px
+        let shot = LaserShot(from: [CGPoint(x: ox + 6.5 * px, y: eyeY), CGPoint(x: ox + 15.5 * px, y: eyeY)], to: point)
+        beam = shot
+        holes.append(BurnHole(at: point, radius: .random(in: 22...34), seed: .random(in: 1...UInt64.max)))
+        if holes.count > Self.maxHoles { holes.removeFirst(holes.count - Self.maxHoles) }
+        Sounds.shared.play(.laser)
+        UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+        Task {
+            try? await Task.sleep(for: .seconds(0.22))
+            if beam?.id == shot.id { beam = nil }
+        }
+    }
+
+    private static let maxHoles = 14
+
+    /// Laser off: the eyes go back to normal and the holes close up.
+    private func laserOff() {
+        withAnimation(.easeOut(duration: 0.4)) {
+            laserOn = false
+            holes = []
+        }
+        beam = nil
+    }
+
+    // MARK: Alien
+
+    /// In space, every so often an alien flies over in its saucer and beams down a candy.
+    private func maybeSendAlien(now: Date = .now) {
+        guard now >= nextAlien else { return }
+        nextAlien = now + .random(in: store.rules.alienEvery)
+        guard alien == nil, store.state.inSpace, !traveling, rewards == nil, petFrame != .zero,
+              let candy = store.rules.alienCandies.compactMap({ store.catalog[$0] }).randomElement() else { return }
+        alien = AlienTrip(candy: candy)
+        Sounds.shared.play(.whoosh)
+    }
+
+    /// The candy reached the pet: it goes into the pantry.
+    private func alienGift(_ candy: Item) {
+        guard store.state.inSpace else { return }
+        store.receiveAlienCandy(candy.id)
+        Sounds.shared.play(.pop)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        say("*\(candy.name.uppercased()) FROM AN ALIEN!*")
+        burst(.heart, at: CGPoint(x: petFrame.midX, y: petFrame.minY))
     }
 
     // MARK: Purring
@@ -787,15 +1072,22 @@ struct HomeView: View {
 
     /// Plays a motion on the pet, cancelling any motion already running.
     private func run(_ motion: PetMotion) {
+        guard !traveling else { return }
         motionTask?.cancel()
+        kungFu = motion.kungFu
         motionTask = Task {
-            for step in motion.steps(size: max(petFrame.width, 100)) {
-                if Task.isCancelled { return }
-                if step.duration == 0 { pose = step.pose; continue }
-                withAnimation(.easeInOut(duration: step.duration)) { pose = step.pose }
-                try? await Task.sleep(for: .seconds(step.duration))
-            }
-            pose = PetPose()
+            await play(motion.steps(size: max(petFrame.width, 100)))
+            if !Task.isCancelled { pose = PetPose(); kungFu = nil }
+        }
+    }
+
+    /// Animates the pet through steps, one after another.
+    private func play(_ steps: [PetMotion.Step]) async {
+        for step in steps {
+            if Task.isCancelled { return }
+            if step.duration == 0 { pose = step.pose; continue }
+            withAnimation(.easeInOut(duration: step.duration)) { pose = step.pose }
+            try? await Task.sleep(for: .seconds(step.duration))
         }
     }
 
@@ -809,6 +1101,8 @@ struct HomeView: View {
             Button("Next mealtime (hungry)") { store.debugMakeHungry() }
             Button("Make poops old (angry)") { store.debugAgePoops() }
             Button("Unlock all tricks") { store.debugUnlockAll(.action) }
+            Button("Tractor now") { nextTractor = .distantPast; maybeSendTractor() }
+            Button("Alien now (in space)") { nextAlien = .distantPast; maybeSendAlien() }
             Button(ble.simulating ? "Simulated brush: turn OFF" : "Simulated brush: turn ON") { ble.simulate(!ble.simulating) }
             Button("Reset game", role: .destructive) { store.reset() }
         } label: {

@@ -33,6 +33,14 @@
   "boing": [
     "boing_01.m4a"
   ],
+  "hit": [
+    "synth_hit_01.m4a",
+    "synth_hit_02.m4a",
+    "synth_hit_03.m4a"
+  ],
+  "laser": [
+    "synth_laser_01.m4a"
+  ],
   "whoosh": [
     "whoosh_01.m4a"
   ],

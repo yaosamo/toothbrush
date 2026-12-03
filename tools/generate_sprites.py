@@ -963,7 +963,7 @@ def main():
     (ASSETS_SPRITES / "Contents.json").write_text(json.dumps({"info": {"author": "xcode", "version": 1}}, indent=2) + "\n")
 
     # Icons drawn by hand afterwards; never overwritten here.
-    HAND_DRAWN_ICONS = {"item_acc_sunglasses", "item_act_rocket"}
+    HAND_DRAWN_ICONS = {"item_acc_sunglasses", "item_act_rocket", "item_act_palm_strike", "item_act_high_kick", "item_act_flying_kick", "item_act_laser"}
 
     wearable_cats = {"headgear", "shirt", "bottoms", "accessory"}
     wearable_tiles = []
