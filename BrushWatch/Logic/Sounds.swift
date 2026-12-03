@@ -8,6 +8,7 @@ import Foundation
 /// (The pet's voice, giggles and purrs are in `Voice`.)
 /// Music (both CC0, from OpenGameArt): home is "Flowerbed Fields [Loop]" by Zane Little Music
 /// (opengameart.org/content/flowerbed-fields-loop); brushing is "Jump" by ThePixel (opengameart.org/content/jump).
+/// Space is our own: synthesized pads and twinkling bells (`tools/space_music.py`).
 final class Sounds {
     enum Kind: String {
         case fart, bigFart, chew, pop, boing, whoosh
@@ -31,6 +32,16 @@ final class Sounds {
     enum Track: String {
         case home = "music_flowerbed_fields.m4a"
         case brushing = "music_jump_brushing.m4a"
+        /// Original ambient loop (generated for the game): plays while the pet is in space.
+        case space = "music_space.m4a"
+    }
+    /// What plays on the home screen: home music, or space music while the pet is in space.
+    private(set) var homeTrack: Track = .home
+
+    /// The home screen's music changed (into space or back). Switches now unless brushing music is on.
+    func setHomeTrack(_ t: Track) {
+        homeTrack = t
+        if track != .brushing { switchMusic(to: t) }
     }
     private var music: [Track: AVAudioPlayer] = [:]
     private var track: Track = .home

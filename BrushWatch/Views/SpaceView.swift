@@ -406,6 +406,8 @@ struct MoonSurfaceBackground: View {
 /// The museum shelf of moon rocks, always on screen once there's one: a slot per rock, empty ones dotted.
 struct MuseumShelf: View {
     let rocks: [MoonRock]
+    /// Spots on the shelf (how many rocks there are to find).
+    var slots = 1
     /// The rock just placed: it bounces in.
     var newest: String?
     let onTap: (MoonRock) -> Void
@@ -413,7 +415,7 @@ struct MuseumShelf: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 4) {
-                ForEach(0..<MoonRock.all.count, id: \.self) { i in
+                ForEach(0..<max(slots, rocks.count), id: \.self) { i in
                     ZStack {
                         if i < rocks.count {
                             let rock = rocks[i]
@@ -452,33 +454,47 @@ struct MuseumShelf: View {
     }
 }
 
-/// The moon gift opened: the rock, big and sparkling, with its name and a button to put it on the shelf.
+/// A moon rock shown big: when the moon gift opens ("Put on shelf"), or up close from the shelf (it slowly turns
+/// in the light; tap it to spin it, tap outside or Back to put it back).
 struct MoonRockReveal: View {
     let rock: MoonRock
+    var closeUp = false
     let onPlace: () -> Void
     @State private var shown = false
+    @State private var spins = 0.0
 
     var body: some View {
         ZStack {
             Color.black.opacity(shown ? 0.5 : 0).ignoresSafeArea()
+                .onTapGesture { if closeUp { onPlace() } }
             VStack(spacing: 14) {
-                Text("MOON ROCK!").font(.pixel(26))
+                Text(closeUp ? "FROM THE MOON" : "MOON ROCK!").font(.pixel(closeUp ? 20 : 26))
+                let big: CGFloat = closeUp ? 190 : 120
                 TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
                     let t = ctx.date.timeIntervalSinceReferenceDate
-                    MoonRockView(rock: rock, size: 120)
+                    MoonRockView(rock: rock, size: big)
                         .offset(y: CGFloat(sin(t * 2)) * 5)
+                        // Up close it turns slowly, catching the light.
+                        .rotation3DEffect(.degrees(closeUp ? sin(t * 0.8) * 28 + spins : 0), axis: (x: 0, y: 1, z: 0))
                         .background(
-                            Circle().fill(rock.rarity.color.opacity(0.35)).frame(width: 170, height: 170)
+                            Circle().fill(rock.rarity.color.opacity(0.35)).frame(width: big * 1.4, height: big * 1.4)
                                 .scaleEffect(1 + 0.06 * sin(t * 3))
                         )
                 }
-                .frame(width: 180, height: 170)
+                .frame(width: big * 1.5, height: big * 1.4)
+                .contentShape(Rectangle())
+                .onTapGesture {
+                    guard closeUp else { return }
+                    withAnimation(.easeOut(duration: 0.9)) { spins += 360 }
+                    Sounds.shared.play(.pop)
+                }
+                .accessibilityIdentifier(closeUp ? "rock.closeup" : "rock.reveal")
                 Text(rock.name).font(.pixel(20))
                 Text(rock.rarity.rawValue.uppercased()).font(.pixel(12)).foregroundStyle(.white)
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .background(Rectangle().fill(rock.rarity.color))
-                Button("Put on shelf", action: onPlace).buttonStyle(PixelButtonStyle())
-                    .accessibilityIdentifier("moon.place")
+                Button(closeUp ? "Back" : "Put on shelf", action: onPlace).buttonStyle(PixelButtonStyle())
+                    .accessibilityIdentifier(closeUp ? "rock.close" : "moon.place")
             }
             .padding(20)
             .pixelPanel(Color(hex: "E6E4F4"))

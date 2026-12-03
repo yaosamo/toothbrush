@@ -275,6 +275,16 @@ final class MoonUITests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(1))
         XCTAssertEqual(shelf.count, 1, "rock isn't on the shelf")
         shot("moon-shelf")
+        // Tap it on the shelf for a close-up, spin it, put it back.
+        shelf.firstMatch.tap()
+        let closeUp = any["rock.closeup"]
+        XCTAssertTrue(closeUp.waitForExistence(timeout: 2), "no close-up")
+        closeUp.tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        shot("moon-closeup")
+        any["rock.close"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        XCTAssertFalse(closeUp.exists, "close-up didn't close")
         // Home again: the shelf stays.
         any["space.return"].tap()
         RunLoop.current.run(until: Date().addingTimeInterval(3.5))

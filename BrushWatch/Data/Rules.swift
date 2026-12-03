@@ -34,8 +34,9 @@ struct Rules {
     var alienEvery: ClosedRange<TimeInterval> = 45...120
     var alienCandies = ["food_candy", "food_lollipop", "food_gummy_bears", "food_chocolate_bar", "food_cotton_candy", "food_star_candy"]
 
-    /// Landing on the Moon finds a gift with a moon rock, at most this often (and only while rocks are left to find).
-    var moonGiftEvery: TimeInterval = 4 * 3600
+    /// How many moon rocks there are to find. The first landing finds a gift with one (a random design);
+    /// once they're all found, the Moon has no more gifts. The museum shelf has this many spots.
+    var moonRockCount = 1
 
     /// Every Nth brushing earns a Rainbow Box (a new place and a new trick) instead of a normal gift.
     var rainbowEvery = 5
@@ -63,7 +64,6 @@ struct Rules {
         r.tractorEvery = 12...20
         r.alienFirst = 4...6
         r.alienEvery = 15...20
-        r.moonGiftEvery = 10
         return r
     }()
 

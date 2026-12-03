@@ -67,7 +67,7 @@ struct BrushingView: View {
         .sheet(isPresented: $showBrushSetup) { BrushSetupView().environmentObject(ble) }
         .onDisappear {
             UIApplication.shared.isIdleTimerDisabled = false
-            Sounds.shared.switchMusic(to: .home)
+            Sounds.shared.switchMusic(to: Sounds.shared.homeTrack)
         }
     }
 

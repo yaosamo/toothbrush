@@ -281,24 +281,19 @@ final class GameStore {
 
     // MARK: Moon
 
-    /// Lands on the Moon (from space). A moon gift is waiting if one is due and there are rocks left to find.
+    /// Lands on the Moon (from space). A moon gift is waiting while there are rocks left to find.
     func landOnMoon() {
-        let t = now()
         mutate { s in
             guard s.inSpace else { return }
             s.onMoon = true
-            let due = s.lastMoonGift.map { t.timeIntervalSince($0) >= rules.moonGiftEvery } ?? true
-            if !s.moonGiftReady, due, MoonRock.all.contains(where: { !s.moonRocks.contains($0.id) }) {
-                s.moonGiftReady = true
-                s.lastMoonGift = t
-            }
+            if s.moonRocks.count < min(rules.moonRockCount, MoonRock.all.count) { s.moonGiftReady = true }
         }
     }
 
     /// Back up into space from the Moon.
     func leaveMoon() { mutate { $0.onMoon = false } }
 
-    /// Opens the moon gift: a rock not found yet (rarer ones less often). It goes on the shelf.
+    /// Opens the moon gift: a rock design not found yet (rarer ones less often). It goes on the shelf.
     func openMoonGift() -> MoonRock? {
         guard state.moonGiftReady else { return nil }
         let left = MoonRock.all.filter { !state.moonRocks.contains($0.id) }

@@ -46,7 +46,6 @@ struct GameState: Codable, Equatable {
     var moonRocks: [String] = []
     /// A moon gift is sitting on the Moon waiting to be opened.
     var moonGiftReady = false
-    var lastMoonGift: Date?
 
     init() {}
 
@@ -75,7 +74,6 @@ struct GameState: Codable, Equatable {
         onMoon = try c.decodeIfPresent(Bool.self, forKey: .onMoon) ?? d.onMoon
         moonRocks = try c.decodeIfPresent([String].self, forKey: .moonRocks) ?? d.moonRocks
         moonGiftReady = try c.decodeIfPresent(Bool.self, forKey: .moonGiftReady) ?? d.moonGiftReady
-        lastMoonGift = try c.decodeIfPresent(Date.self, forKey: .lastMoonGift)
         // Older saves didn't track this: start from what they have now.
         discovered = try c.decodeIfPresent(Set<String>.self, forKey: .discovered)
             ?? unlocked.union(food.keys)

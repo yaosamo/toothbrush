@@ -471,32 +471,26 @@ struct GameStoreTests {
         }
     }
 
-    @Test func moonGiftsFillTheShelfWithEveryRockOnce() throws {
+    @Test func theMoonHasOneRockToFind() throws {
         let s = makeStore()
         s.landOnMoon()
         #expect(!s.state.onMoon, "can't land on the Moon from Earth")
         s.setInSpace(true)
         s.landOnMoon()
         #expect(s.state.onMoon && s.state.moonGiftReady)
-        var found: [String] = []
-        for _ in MoonRock.all {
-            let rock = try #require(s.openMoonGift())
-            found.append(rock.id)
-            #expect(s.openMoonGift() == nil, "one rock per gift")
-            s.leaveMoon()
-            s.landOnMoon()
-            #expect(!s.state.moonGiftReady || found.count < MoonRock.all.count)
-            clock.advance(s.rules.moonGiftEvery)
-            s.leaveMoon()
-            s.landOnMoon()
-        }
-        #expect(Set(found).count == MoonRock.all.count, "a rock came twice")
-        #expect(s.state.moonRocks == found, "shelf keeps the order they were found")
-        #expect(!s.state.moonGiftReady, "no gift once every rock is found")
+        let rock = try #require(s.openMoonGift())
+        #expect(s.openMoonGift() == nil, "one rock per gift")
+        #expect(s.state.moonRocks == [rock.id])
+        // Back again (even much later): no more gifts, the one rock was all there was.
+        s.leaveMoon()
+        clock.advance(7 * 24 * 3600)
+        s.landOnMoon()
+        #expect(!s.state.moonGiftReady)
+        #expect(s.moonRocks.count == s.rules.moonRockCount)
         // Going home leaves the Moon too.
         s.setInSpace(false)
         #expect(!s.state.onMoon)
-        // Every rock's grid is 12x12.
+        // Every rock design is a 12x12 grid.
         for r in MoonRock.all { #expect(r.rows.count == 12 && r.rows.allSatisfy { $0.count == 12 }, "\(r.id)") }
     }
 

@@ -46,6 +46,8 @@ struct HomeView: View {
     /// The moon rock just found, shown big until it's put on the shelf; then it bounces onto the shelf.
     @State private var moonReveal: MoonRock?
     @State private var newRock: String?
+    /// A rock from the shelf, shown up close.
+    @State private var rockCloseUp: MoonRock?
     /// The kung fu pose held during a kung fu trick.
     @State private var kungFu: Panda.Move?
     /// The blue tractor's current trip across the room (nil when it's not around), and when it comes next.
@@ -128,8 +130,9 @@ struct TractorTrip: Identifiable {
                         topBar(mood: mood, date: ctx.date).padding(.horizontal, 16)
                         // The museum shelf of moon rocks: always there once you've found one.
                         if !store.moonRocks.isEmpty {
-                            MuseumShelf(rocks: store.moonRocks, newest: newRock) { rock in
-                                say("*\(rock.name.uppercased())*")
+                            MuseumShelf(rocks: store.moonRocks, slots: store.rules.moonRockCount, newest: newRock) { rock in
+                                Sounds.shared.play(.pop)
+                                withAnimation { rockCloseUp = rock }
                             }
                             .padding(.top, 8)
                             .animation(.spring(response: 0.4, dampingFraction: 0.55), value: store.moonRocks.count)
@@ -179,6 +182,10 @@ struct TractorTrip: Identifiable {
                         .accessibilityLabel("\(store.state.mealsEaten + store.state.poopsEaten) meals")
                         .accessibilityIdentifier("meals")
 
+                    if let rock = rockCloseUp {
+                        MoonRockReveal(rock: rock, closeUp: true) { withAnimation { rockCloseUp = nil } }
+                            .transition(.opacity)
+                    }
                     if let rock = moonReveal {
                         MoonRockReveal(rock: rock) {
                             withAnimation { moonReveal = nil; newRock = rock.id }
@@ -204,6 +211,10 @@ struct TractorTrip: Identifiable {
             }
         }
         .foregroundStyle(Color.ink)
+        // Space music while the pet is up there (the Moon included).
+        .onChange(of: store.state.inSpace, initial: true) { _, inSpace in
+            Sounds.shared.setHomeTrack(inSpace ? .space : .home)
+        }
         .task {
             // A hello with how the pet feels, then the bubble goes away.
             try? await Task.sleep(for: .seconds(0.6))
