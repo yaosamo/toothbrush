@@ -24,7 +24,7 @@ struct GameStoreTests {
         let c = Catalog.bundled
         #expect(c.items(in: .food).count >= 200)
         let tricks = c.items(in: .action)
-        #expect(tricks.map(\.id) == ["act_jump", "act_rocket", "act_palm_strike", "act_high_kick", "act_flying_kick", "act_laser", "act_piano"])
+        #expect(tricks.map(\.id) == ["act_jump", "act_rocket", "act_palm_strike", "act_high_kick", "act_flying_kick", "act_laser", "act_piano", "act_detector"])
         // Only places with real art.
         for p in c.items(in: .location) { #expect(p.sprite != nil, "\(p.id) has no art") }
         for t in tricks { #expect(PetMotion(rawValue: t.motion ?? "") != nil, "\(t.id) has unknown motion") }
@@ -443,6 +443,24 @@ struct GameStoreTests {
         }
     }
 
+    @Test func aTreasureIsBuriedAfterEveryBrushing() throws {
+        let s = makeStore()
+        #expect(s.treasureBuried, "the first one is waiting from the start")
+        let first = try #require(s.digUpTreasure())
+        #expect(s.shelf.map(\.id).contains(first.id))
+        #expect(!s.treasureBuried)
+        #expect(s.digUpTreasure() == nil, "only one until the next brushing")
+        s.completeBrushing()
+        let second = try #require(s.digUpTreasure())
+        #expect(second.id != first.id, "never the same treasure twice")
+        // Once everything's found, nothing more is buried.
+        for _ in 0..<MoonRock.treasures.count { s.completeBrushing(); _ = s.digUpTreasure() }
+        #expect(Set(s.state.treasures).count == MoonRock.treasures.count)
+        s.completeBrushing()
+        #expect(!s.treasureBuried)
+        for t in MoonRock.treasures { #expect(t.rows.count == 12 && t.rows.allSatisfy { $0.count == 12 }, "\(t.id)") }
+    }
+
     @Test func debugTricksUnlockAndLockAgain() {
         let s = makeStore()
         s.debugUnlockAll(.action)
@@ -723,7 +741,7 @@ struct PandaSpriteTests {
 
         #expect(wearables.count == 50)
         #expect(foods.count >= 200)
-        #expect(tricks.count == 7)  // Jump, Rocket, three kung fu moves, Laser Eyes and Piano
+        #expect(tricks.count == 8)  // Jump, Rocket, three kung fu moves, Laser Eyes, Piano and Treasure Detector
 
         for item in wearables + foods + tricks {
             let name = item.sprite ?? ""

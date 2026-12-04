@@ -18,6 +18,8 @@ final class Sounds {
         case laser
         /// A spaceship blown up by the laser.
         case boom
+        /// The Treasure Detector's beep (generated).
+        case beep
         /// Germs brushed away, one per exit: spins off, squashed flat, rockets away, boing-pops, faints.
         case germSpin, germSplat, germZoom, germBoing, germFaint
         /// Tiny high-pitched farts (from our recordings) a germ lets out when it's squashed.

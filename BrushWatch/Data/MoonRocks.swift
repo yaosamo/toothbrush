@@ -8,7 +8,7 @@ struct MoonRock: Identifiable {
     let palette: [Character: Color]
     let rows: [String]
 
-    static func find(_ id: String) -> MoonRock? { all.first { $0.id == id } }
+    static func find(_ id: String) -> MoonRock? { all.first { $0.id == id } ?? treasures.first { $0.id == id } }
 
     static let all: [MoonRock] = [
         MoonRock(id: "moon_pebble", name: "Moon Pebble", rarity: .rare,

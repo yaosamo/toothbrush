@@ -54,6 +54,10 @@ struct HomeView: View {
     /// Debug builds: the 🐞 menu is hidden until the pet is tapped in the secret rhythm (see `secretTap`).
     @AppStorage("debugMenuShown") private var debugShown = false
     @State private var petTaps: [Date] = []
+    /// Treasure Detector mode, where the treasure is buried (nil: none right now), and where the detector is.
+    @State private var detecting = false
+    @State private var treasureSpot: CGPoint?
+    @State private var detectorAt: CGPoint?
     /// The Piano trick's keyboard is out.
     @State private var piano = false
     /// Kung fu tricks bring out a wooden training dummy next to the pet to strike (hidden again after a while).
@@ -113,6 +117,9 @@ struct TractorTrip: Identifiable {
                     background
                     BurnHolesLayer(laser: laser, active: laserOn && drawer == nil && rewards == nil && !traveling,
                                    space: Self.space, onZap: fireLaser)
+                    DetectorLayer(spot: treasureSpot,
+                                  active: detecting && drawer == nil && rewards == nil && moonReveal == nil && !traveling,
+                                  space: Self.space, at: $detectorAt, onFound: digUp)
                     // Behind the pet, rolling along the back of the floor.
                     if let trip = tractor {
                         TractorDrive(leftToRight: trip.leftToRight, width: geo.size.width,
@@ -149,13 +156,15 @@ struct TractorTrip: Identifiable {
                     VStack(spacing: 0) {
                         topBar(mood: mood, date: ctx.date).padding(.horizontal, 16)
                         // The museum shelf of moon rocks: always there once you've found one.
-                        if !store.moonRocks.isEmpty {
-                            MuseumShelf(rocks: store.moonRocks, slots: store.rules.moonRockCount, newest: newRock) { rock in
+                        if !store.shelf.isEmpty {
+                            MuseumShelf(rocks: store.shelf,
+                                        slots: store.shelf.count + (store.moonRocks.count < store.rules.moonRockCount ? 1 : 0),
+                                        newest: newRock) { rock in
                                 Sounds.shared.play(.pop)
                                 withAnimation { rockCloseUp = rock }
                             }
                             .padding(.top, 8)
-                            .animation(.spring(response: 0.4, dampingFraction: 0.55), value: store.moonRocks.count)
+                            .animation(.spring(response: 0.4, dampingFraction: 0.55), value: store.shelf.count)
                         }
                         Spacer()
                         HStack(spacing: 12) {
@@ -167,6 +176,15 @@ struct TractorTrip: Identifiable {
                                 .padding(.bottom, 12)
                                 .transition(.scale(scale: 0.6).combined(with: .opacity))
                                 .accessibilityIdentifier("space.return")
+                            }
+                            if detecting, drawer == nil, !piano {
+                                Button { stopDetecting() } label: {
+                                    Text("DETECTOR OFF").font(.pixel(16)).padding(.horizontal, 8)
+                                }
+                                .buttonStyle(PixelButtonStyle(fill: Color(hex: "3C7FD8"), compact: true))
+                                .padding(.bottom, 12)
+                                .transition(.scale(scale: 0.6).combined(with: .opacity))
+                                .accessibilityIdentifier("detector.off")
                             }
                             if laserOn, drawer == nil, !piano {
                                 Button { laserOff() } label: {
@@ -192,6 +210,22 @@ struct TractorTrip: Identifiable {
                                 .readFrame(in: Self.space) { drawerFrame = $0 }
                         }
                         .transition(.offset(y: 460))
+                    }
+
+                    // The detector, held over the finger (above the pet).
+                    if detecting, let at = detectorAt {
+                        let c = DetectorLayer.closeness(at, treasureSpot)
+                        VStack(spacing: 2) {
+                            Text(treasureSpot == nil ? "NOTHING" : c > 0.75 ? "HOT!" : c > 0.4 ? "WARM" : "COLD")
+                                .font(.pixel(13)).foregroundStyle(.white)
+                                .padding(.horizontal, 5).padding(.vertical, 2)
+                                .background(c > 0.75 ? Color(hex: "E83A2A") : c > 0.4 ? Color(hex: "FF9A3D") : Color(hex: "3C7FD8"))
+                                .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
+                            MetalDetector(closeness: c).frame(height: 96)
+                        }
+                        // The coil sits a little above the finger, so the finger doesn't hide it.
+                        .position(x: at.x + 8, y: at.y - 78)
+                        .allowsHitTesting(false)
                     }
 
                     if piano {
@@ -865,10 +899,14 @@ struct TractorTrip: Identifiable {
         case .performed:
             say(Lines.trick(trick))
             Sounds.shared.play(named: trick.sound)
-            if trick.motion == "piano" {
+            if trick.motion == "detector" {
+                run(.detector)
+                startDetecting()
+            } else if trick.motion == "piano" {
                 openPiano()
             } else if trick.motion == "laser" {
                 run(.laser)
+                if detecting { stopDetecting() }
                 withAnimation(.spring(duration: 0.3)) { laserOn = true }
                 // Ships come to be blasted right away.
                 if ships == nil { nextShips = .now + 0.8 }
@@ -1014,10 +1052,53 @@ struct TractorTrip: Identifiable {
 
     private func laserOffIfOn() { if laserOn { laserOff() } }
 
+    // MARK: Treasure detector
+
+    private func startDetecting() {
+        laserOffIfOn()
+        if piano { closePiano() }
+        treasureSpot = store.treasureBuried ? buriedSpot(in: lastSize) : nil
+        withAnimation(.spring(duration: 0.3)) { drawer = nil; detecting = true }
+        Task {
+            try? await Task.sleep(for: .seconds(1.6))
+            guard detecting else { return }
+            say(treasureSpot == nil ? "No treasure now. Brush to bury more!" : "Drag around to find treasure!")
+        }
+    }
+
+    private func stopDetecting() {
+        withAnimation(.spring(duration: 0.3)) { detecting = false; detectorAt = nil; treasureSpot = nil }
+    }
+
+    /// Somewhere in the room clear of the pet, the top bar and the buttons.
+    private func buriedSpot(in size: CGSize) -> CGPoint {
+        let w = max(size.width, 300), h = max(size.height, 500)
+        var p = CGPoint(x: w * 0.2, y: h * 0.62)
+        for _ in 0..<30 {
+            p = CGPoint(x: .random(in: w * 0.12...w * 0.88), y: .random(in: h * 0.3...h * 0.68))
+            if !petFrame.insetBy(dx: -40, dy: -40).contains(p) { break }
+        }
+        return p
+    }
+
+    private func digUp(at spot: CGPoint) {
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        Sounds.shared.play(.pop)
+        burst(.puff, at: spot)
+        burst(.sparkle, at: CGPoint(x: spot.x + 18, y: spot.y - 14))
+        stopDetecting()
+        guard let found = store.digUpTreasure() else { return }
+        Task {
+            try? await Task.sleep(for: .seconds(0.5))
+            withAnimation { moonReveal = found }
+        }
+    }
+
     // MARK: Piano
 
     private func openPiano() {
         laserOffIfOn()
+        if detecting { stopDetecting() }
         Sounds.shared.hush(true)
         withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { drawer = nil; piano = true }
     }

@@ -2211,6 +2211,14 @@
    "rarity": "rare",
    "motion": "piano",
    "sprite": "item_act_piano"
+  },
+  {
+   "id": "act_detector",
+   "name": "Treasure Detector",
+   "category": "action",
+   "rarity": "epic",
+   "motion": "detector",
+   "sprite": "item_act_detector"
   }
  ]
 }

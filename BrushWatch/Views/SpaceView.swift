@@ -414,12 +414,13 @@ struct MuseumShelf: View {
 
     var body: some View {
         VStack(spacing: 0) {
+            let cell: CGFloat = max(slots, rocks.count) > 8 ? 26 : 34
             HStack(spacing: 4) {
                 ForEach(0..<max(slots, rocks.count), id: \.self) { i in
                     ZStack {
                         if i < rocks.count {
                             let rock = rocks[i]
-                            MoonRockView(rock: rock, size: 28)
+                            MoonRockView(rock: rock, size: cell - 6)
                                 .transition(.scale(scale: 0.1).combined(with: .opacity))
                                 .id(rock.id + (rock.id == newest ? "-new" : ""))
                                 .onTapGesture { onTap(rock) }
@@ -430,7 +431,7 @@ struct MuseumShelf: View {
                                 .frame(width: 26, height: 22)
                         }
                     }
-                    .frame(width: 34, height: 32, alignment: .bottom)
+                    .frame(width: cell, height: cell - 2, alignment: .bottom)
                 }
             }
             .padding(.horizontal, 8)
@@ -468,7 +469,7 @@ struct MoonRockReveal: View {
             Color.black.opacity(shown ? 0.5 : 0).ignoresSafeArea()
                 .onTapGesture { if closeUp { onPlace() } }
             VStack(spacing: 14) {
-                Text(closeUp ? "FROM THE MOON" : "MOON ROCK!").font(.pixel(closeUp ? 20 : 26))
+                Text(rock.isTreasure ? (closeUp ? "DUG UP" : "TREASURE!") : (closeUp ? "FROM THE MOON" : "MOON ROCK!")).font(.pixel(closeUp ? 20 : 26))
                 let big: CGFloat = closeUp ? 190 : 120
                 TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
                     let t = ctx.date.timeIntervalSinceReferenceDate

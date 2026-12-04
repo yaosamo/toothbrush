@@ -15,9 +15,11 @@ A simple 2D pixel-art pet game for kids, played on iPhone: brush your teeth to e
 
    In space, satellites drift by and stars stream past. Now and then an alien flies over in a saucer and beams down a candy (it goes in the pantry). **Tap the moon** to fly there: the pet floats down onto a cratered surface with the Earth in the distance. The first time, a gift waits there with the Moon's one rare **moon rock** (a random one of 8 designs; `moonRockCount` in Rules). It goes on the **museum shelf** under the top bar, which stays on screen everywhere once you have it; tap the rock for a close-up. Space has its own music (an original synthesized loop, `tools/space_music.py`). Rocket on the Moon goes back up into space.
 
-   **Kung fu**: **Palm Strike**, **High Kick** and **Flying Kick** hold real poses (paw out, leg out) while they play, with a punchy hit sound.
+   **Kung fu**: **Palm Strike**, **High Kick** and **Flying Kick** hold real poses (paw out, leg out) while they play, with a punchy hit sound, striking a wooden training dummy that pops up beside the pet and wobbles.
 
-   **Laser Eyes**: the eyes glow red and every tap on the scene fires a beam that burns a pixel hole with flickering, burning edges. Holes are never removed while it's on; **LASER OFF** clears them. While it's on, waves of 8 alien ships (our own arcade-style designs) keep swooping in, anywhere: they hold formation, take turns diving at the pet, and leave after ~30 s, with the next wave 2 s later. A zap that crosses or hits a ship blows it up; blast them all for a cheer.
+   **Laser Eyes**: the eyes glow red and every tap on the scene fires a beam that burns a pixel hole with flickering, burning edges that fade over 8 s, leaving just the hole. Holes are never removed while it's on; **LASER OFF** clears them. While it's on, waves of 8 alien ships (our own arcade-style designs) keep swooping in, anywhere: they hold formation, take turns diving at the pet, and leave after ~30 s, with the next wave 2 s later. A zap that crosses or hits a ship blows it up; blast them all for a cheer.
+   **Piano**: a rainbow toy keyboard slides up (and a little piano appears by the pet). Pick a Christmas carol (Jingle Bells, We Wish You a Merry Christmas, Deck the Halls, Silent Night, Joy to the World) and the next key glows with an arrow while the words scroll along in the keys' colors; or free play. Finish a song for a BRAVO.
+   **Treasure Detector**: drag around the room to sweep it; it beeps faster and goes COLD → WARM → HOT as you near the buried coin or gem. Dig it up and it goes on the museum shelf with the moon rocks. A new treasure is buried after every brushing (9 to find).
 
 Now and then a blue tractor drives across the back of the room (tap it and it pops a wheelie). In the drawers, food you've had before but ran out of shows faded with its name; only things you've never had are dark "???" silhouettes.
 
@@ -83,7 +85,7 @@ open BrushWatch.xcodeproj     # pick your iPhone, ⌘R
 ```
 
 - Launch argument `-fast` sets brushing to 12 s, digestion to 1 s and anger to 20 s.
-- Debug builds have a 🐞 menu to finish brushing, add a gift, drop or age a poop, or reset the game.
+- Debug builds have a 🐞 menu to finish brushing, add a gift, drop or age a poop, unlock (or re-lock) all tricks, or reset the game. It's hidden: tap the pet 5 times fast, then once, then once more (ta-ta-ta-ta-ta … ta … ta) to show or hide it.
 - Tests: `xcodebuild test -scheme BrushWatch -destination 'platform=iOS Simulator,name=iPhone 16'` runs the unit tests and the drawer UI tests (`BrushWatchUITests`), which drive real drags in the simulator. The app runs them with `-uiTesting`: an in-memory game with everything unlocked.
 - Drawer screenshots: add `TEST_RUNNER_SHOT_DIR=/some/dir` to that command and `testScreenshots` saves one PNG per drawer.
 

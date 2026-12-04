@@ -73,5 +73,8 @@
     "germ_fart_09.m4a",
     "germ_fart_11.m4a",
     "germ_fart_14.m4a"
+  ],
+  "beep": [
+    "synth_beep_01.wav"
   ]
 }

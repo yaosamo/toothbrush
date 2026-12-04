@@ -286,6 +286,41 @@ final class PianoUITests: XCTestCase {
     }
 }
 
+final class TreasureUITests: XCTestCase {
+    func testDetectorDigsUpTreasureForTheShelf() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        func shot(_ n: String) {
+            if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+                try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("treasure-\(n).png"))
+            }
+        }
+        XCTAssertTrue(any["pet"].waitForExistence(timeout: 5))
+        any["open.tricks"].tap()
+        any["tile.act_detector"].tap()
+        XCTAssertTrue(any["detector.off"].waitForExistence(timeout: 3))
+        let spot = any["detector.spot"]
+        XCTAssertTrue(spot.waitForExistence(timeout: 3), "nothing buried")
+        // Sweep in from far away, holding near it, then onto it.
+        let s = spot.frame, w = app.frame.width
+        let origin = app.coordinate(withNormalizedOffset: .zero)
+        let far = origin.withOffset(CGVector(dx: s.midX < w / 2 ? w - 30 : 30, dy: s.midY))
+        let near = origin.withOffset(CGVector(dx: s.midX + (s.midX < w / 2 ? 70 : -70), dy: s.midY))
+        far.press(forDuration: 0.6, thenDragTo: near, withVelocity: 120, thenHoldForDuration: 0.6)
+        shot("0-near")
+        near.press(forDuration: 0.3, thenDragTo: origin.withOffset(CGVector(dx: s.midX, dy: s.midY)), withVelocity: 120, thenHoldForDuration: 0.2)
+        XCTAssertTrue(any["moon.place"].waitForExistence(timeout: 4), "no treasure dug up")
+        shot("1-found")
+        any["moon.place"].tap()
+        let shelf = any["shelf"]
+        XCTAssertTrue(shelf.waitForExistence(timeout: 3))
+        shot("2-shelf")
+        XCTAssertFalse(any["detector.off"].exists, "detector stays on after digging")
+    }
+}
+
 final class ShipsUITests: XCTestCase {
     func testLaserBringsShipsToBlast() {
         let app = XCUIApplication()

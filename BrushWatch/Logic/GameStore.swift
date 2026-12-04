@@ -182,6 +182,7 @@ final class GameStore {
             s.brushCount += 1
             s.brushLog.append(now())
             if s.brushCount % rules.rainbowEvery == 0 { s.pendingRainbowGifts += 1 } else { s.pendingGifts += 1 }
+            if s.treasures.count < MoonRock.treasures.count { s.treasureBuried = true }
         }
     }
 
@@ -307,6 +308,28 @@ final class GameStore {
     }
 
     var moonRocks: [MoonRock] { state.moonRocks.compactMap(MoonRock.find) }
+
+    // MARK: Treasure
+
+    /// Whether the detector has something to find right now.
+    var treasureBuried: Bool { state.treasureBuried && state.treasures.count < MoonRock.treasures.count }
+
+    /// Digs up the buried treasure: one not found yet (rarer ones less often). It goes on the shelf, and the
+    /// next one is buried at the next brushing.
+    func digUpTreasure() -> MoonRock? {
+        guard treasureBuried else { return nil }
+        let left = MoonRock.treasures.filter { !state.treasures.contains($0.id) }
+        var roll = Double.random(in: 0..<max(left.reduce(0) { $0 + $1.rarity.weight }, 0.001), using: &rng)
+        let found = left.first { roll -= $0.rarity.weight; return roll < 0 } ?? left.last
+        mutate { s in
+            s.treasureBuried = false
+            if let found { s.treasures.append(found.id) }
+        }
+        return found
+    }
+
+    /// Everything on the museum shelf: moon rocks, then treasures.
+    var shelf: [MoonRock] { moonRocks + state.treasures.compactMap(MoonRock.find) }
 
     /// An alien beamed down a candy: one more of it in the pantry.
     func receiveAlienCandy(_ id: String) {
