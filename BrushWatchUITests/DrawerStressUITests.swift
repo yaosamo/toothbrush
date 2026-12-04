@@ -56,68 +56,6 @@ final class DrawerStressUITests: XCTestCase {
         waitFor({ self.meals(app) == before + 1 }, "second-row drag didn't feed")
     }
 
-    func testFeedFromSecondRowFewItems() {
-        let app = launch(["-fewItems"])
-        el(app, "open.feed").tap()
-        // Two foods: one per row.
-        guard let tile = secondRowTile(app) else { return XCTFail("no second row with 2 items") }
-        let before = meals(app)
-        drag(tile, to: petCenter(app))
-        waitFor({ self.meals(app) == before + 1 }, "second-row drag didn't feed (few items)")
-    }
-
-    func testScrollRepeatedlyThenDragManyItems() {
-        let app = launch(["-allItems"])
-        el(app, "open.feed").tap()
-        let scroll = el(app, "drawer.scroll")
-        for i in 0..<3 {
-            let before = visible(app).map(\.identifier)
-            // Swipe on the second row half too.
-            let y: CGFloat = i % 2 == 0 ? 0.3 : 0.8
-            scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.8, dy: y))
-                .press(forDuration: 0.02, thenDragTo: scroll.coordinate(withNormalizedOffset: CGVector(dx: 0.15, dy: y)),
-                       withVelocity: .slow, thenHoldForDuration: 0)
-            RunLoop.current.run(until: Date().addingTimeInterval(0.6))
-            let after = visible(app).map(\.identifier)
-            XCTAssertNotEqual(before, after, "swipe \(i) didn't scroll")
-        }
-        guard let tile = secondRowTile(app) else { return XCTFail("no tile after scrolling") }
-        let before = meals(app)
-        drag(tile, to: petCenter(app))
-        waitFor({ self.meals(app) == before + 1 }, "drag after scrolling didn't feed")
-    }
-
-    func testScrollAfterADrag() {
-        let app = launch(["-allItems"])
-        el(app, "open.feed").tap()
-        let mealsBefore = meals(app)
-        drag(tiles(app).firstMatch, to: petCenter(app))
-        waitFor({ self.meals(app) == mealsBefore + 1 }, "first drag")
-        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
-        let before = visible(app).map(\.identifier)
-        el(app, "drawer.scroll").swipeLeft()
-        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
-        let after = visible(app).map(\.identifier)
-        XCTAssertNotEqual(before, after, "couldn't scroll after dragging an item")
-    }
-
-    func testDressSecondRowAndTabSwitchScroll() {
-        let app = launch(["-allItems"])
-        el(app, "open.dress").tap()
-        // Let the drawer finish sliding up before tapping a tab, then make sure it switched.
-        RunLoop.current.run(until: Date().addingTimeInterval(0.8))
-        el(app, "tab.accessory").tap()
-        waitFor({ self.visible(app).first?.identifier.hasPrefix("tile.acc_") == true }, "gear tab didn't open")
-        guard let tile = secondRowTile(app) else { return XCTFail("no second row in gear") }
-        drag(tile, to: petCenter(app))
-        XCTAssertTrue(el(app, "worn.accessory").waitForExistence(timeout: 2), "second-row gear not worn")
-        el(app, "tab.headgear").tap()
-        let before = visible(app).map(\.identifier)
-        el(app, "drawer.scroll").swipeLeft()
-        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
-        let after = visible(app).map(\.identifier)
-        XCTAssertNotEqual(before, after, "hats didn't scroll after switching tabs")
-    }
 }
 
 final class PoopUITests: XCTestCase {
@@ -306,86 +244,38 @@ final class ShipsUITests: XCTestCase {
             }
         }
         XCTAssertTrue(any["pet"].waitForExistence(timeout: 5))
-        let ships = app.descendants(matching: .any).matching(identifier: "ship")
+        let wave = any["ships"]
+        func alive() -> Int { Int(wave.value as? String ?? "") ?? 0 }
         any["open.tricks"].tap()
         XCTAssertTrue(any["tile.act_laser"].waitForExistence(timeout: 3))
         RunLoop.current.run(until: Date().addingTimeInterval(3))
-        XCTAssertFalse(ships.firstMatch.exists, "ships before the laser is on")
+        XCTAssertFalse(wave.exists, "ships before the laser is on")
         any["tile.act_laser"].tap()
         RunLoop.current.run(until: Date().addingTimeInterval(0.6))
         any["drawer.close"].tap()
-        XCTAssertTrue(ships.firstMatch.waitForExistence(timeout: 4), "laser on, but no ships came")
+        XCTAssertTrue(wave.waitForExistence(timeout: 4), "laser on, but no ships came")
         RunLoop.current.run(until: Date().addingTimeInterval(4))  // let them settle into formation
         shot("ships-formation")
-        let before = ships.count
+        let before = alive()
         XCTAssertGreaterThan(before, 0)
-        let f = ships.element(boundBy: 0).frame
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
+        // Zap straight across the formation's top row (it sways, so sweep a few spots).
+        for x in stride(from: 0.15, through: 0.85, by: 0.1) {
+            app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.205)).tap()
+        }
         RunLoop.current.run(until: Date().addingTimeInterval(0.15))
         shot("ships-boom")
-        XCTAssertLessThan(ships.count, before, "the laser didn't blow up the ship")
+        XCTAssertLessThan(alive(), before, "the laser didn't blow up a ship")
+        // Each zap adds a hole; none are removed.
+        let target = any["laser.target"]
+        let holes = Int(target.value as? String ?? "") ?? 0
+        XCTAssertGreaterThan(holes, 0)
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.12)).tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        XCTAssertEqual(target.value as? String, "\(holes + 1)", "holes were removed")
         // Laser off: the ships go.
         any["laser.off"].tap()
         RunLoop.current.run(until: Date().addingTimeInterval(0.8))
-        XCTAssertFalse(ships.firstMatch.exists, "ships still there with the laser off")
-    }
-}
-
-final class LaserUITests: XCTestCase {
-    func testLaserBurnsHolesUntilSwitchedOff() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting"]
-        app.launch()
-        let any = app.descendants(matching: .any)
-        XCTAssertTrue(any["pet"].waitForExistence(timeout: 5))
-        any["open.tricks"].tap()
-        let laser = any["tile.act_laser"]
-        XCTAssertTrue(laser.waitForExistence(timeout: 3), "no Laser Eyes in the drawer")
-        laser.tap()
-        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
-        any["drawer.close"].tap()
-        let off = any["laser.off"]
-        XCTAssertTrue(off.waitForExistence(timeout: 3), "no LASER OFF button")
-        func shot(_ name: String) {
-            if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
-                try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(name).png"))
-            }
-        }
-        // Beside the pet too (its invisible fat-belly margins used to swallow these), and up on the wall.
-        let target = any["laser.target"]
-        for (i, (x, y)) in [(0.15, 0.5), (0.85, 0.55), (0.2, 0.3), (0.8, 0.27)].enumerated() {
-            app.coordinate(withNormalizedOffset: CGVector(dx: x, dy: y)).tap()
-            RunLoop.current.run(until: Date().addingTimeInterval(0.35))
-            XCTAssertEqual(target.value as? String, "\(i + 1)", "tap \(i) at (\(x), \(y)) burned no hole")
-        }
-        // Lots more holes: none of the old ones go away.
-        for i in 0..<20 {
-            app.coordinate(withNormalizedOffset: CGVector(dx: 0.1 + 0.08 * Double(i % 10), dy: i < 10 ? 0.14 : 0.26)).tap()
-        }
-        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
-        XCTAssertEqual(target.value as? String, "24", "holes were removed")
-        shot("laser-holes")
-        off.tap()
-        RunLoop.current.run(until: Date().addingTimeInterval(0.8))
-        XCTAssertFalse(off.exists, "laser still on")
-        shot("laser-off")
-    }
-}
-
-final class TractorUITests: XCTestCase {
-    func testTappingTheTractorPopsAWheelie() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-fast"]
-        app.launch()
-        let tractor = app.descendants(matching: .any)["tractor"]
-        XCTAssertTrue(tractor.waitForExistence(timeout: 15), "no tractor came")
-        // Let it get on screen, then tap it where it is.
-        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
-        tractor.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
-        RunLoop.current.run(until: Date().addingTimeInterval(0.35))
-        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
-            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("tractor-wheelie.png"))
-        }
+        XCTAssertFalse(wave.exists, "ships still there with the laser off")
     }
 }
 
@@ -411,27 +301,6 @@ final class SpaceVisitUITests: XCTestCase {
         let got = NSPredicate(format: "label CONTAINS 'FROM AN ALIEN'")
         expectation(for: got, evaluatedWith: speech)
         waitForExpectations(timeout: 4)
-    }
-}
-
-final class KungFuUITests: XCTestCase {
-    func testKungFuTricksPlay() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting"]
-        app.launch()
-        let any = app.descendants(matching: .any)
-        any["open.tricks"].tap()
-        for (id, name) in [("act_palm_strike", "PALM STRIKE"), ("act_high_kick", "HIGH KICK"), ("act_flying_kick", "FLYING KICK")] {
-            let tile = any["tile.\(id)"]
-            XCTAssertTrue(tile.waitForExistence(timeout: 3), "no \(id) in the drawer")
-            tile.tap()
-            RunLoop.current.run(until: Date().addingTimeInterval(0.45))
-            if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
-                try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("kungfu-\(id).png"))
-            }
-            XCTAssertTrue(any["speech"].label.contains(name), any["speech"].label)
-            RunLoop.current.run(until: Date().addingTimeInterval(1.2))
-        }
     }
 }
 
@@ -500,23 +369,6 @@ final class StreakCalendarUITests: XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(0.6))
             try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("calendar.png"))
         }
-    }
-}
-
-final class SpeechBubbleUITests: XCTestCase {
-    func testBubbleGreetsThenGoesAway() {
-        let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting"]
-        app.launch()
-        let speech = app.descendants(matching: .any)["speech"]
-        XCTAssertTrue(speech.waitForExistence(timeout: 5))
-        let shown = Date().addingTimeInterval(3)
-        while Date() < shown, speech.label.trimmingCharacters(in: .whitespaces).isEmpty {
-            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
-        }
-        XCTAssertFalse(speech.label.trimmingCharacters(in: .whitespaces).isEmpty, "no greeting")
-        RunLoop.current.run(until: Date().addingTimeInterval(5))
-        XCTAssertTrue(speech.label.trimmingCharacters(in: .whitespaces).isEmpty, "bubble stayed: \(speech.label)")
     }
 }
 

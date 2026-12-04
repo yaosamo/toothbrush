@@ -17,6 +17,8 @@ final class ShipWave {
     /// How long the wave stays before the survivors fly off, and how long that takes.
     static let stay: Double = 28, exit: Double = 2.5
     static let shipSize: CGFloat = 46
+    /// The lowest a ship goes (fraction of the screen height): above the pet's head.
+    static let lowest: CGFloat = 0.34
 
     init(size: CGSize) {
         self.size = size
@@ -45,8 +47,8 @@ final class ShipWave {
             let u = (t - enterAt) / enterFor
             let fromLeft = i % 2 == 0
             let a = CGPoint(x: fromLeft ? -40 : w + 40, y: h * 0.04)
-            let c1 = CGPoint(x: fromLeft ? w * 0.85 : w * 0.15, y: h * 0.5)
-            let c2 = CGPoint(x: w * 0.5, y: h * 0.55)
+            let c1 = CGPoint(x: fromLeft ? w * 0.85 : w * 0.15, y: h * 0.38)
+            let c2 = CGPoint(x: w * 0.5, y: h * 0.4)
             return Self.bezier(a, c1, c2, home, u)
         }
         // Leaving: everyone climbs off the top.
@@ -54,7 +56,7 @@ final class ShipWave {
             let u = (t - Self.stay) / Self.exit
             return u > 1 ? nil : CGPoint(x: home.x, y: home.y - CGFloat(u * u) * h * 0.5)
         }
-        // Dives: each ship in turn swoops down toward the pet and loops back up to its place.
+        // Dives: each ship in turn swoops in a loop across the sky and back to its place (staying up above the pet).
         let diveEvery = 3.2, diveFor = 3.0
         let since = t - (enterAt + enterFor + 2 + Double(i) * diveEvery)
         let cycle = diveEvery * Double(ships.count)
@@ -63,13 +65,13 @@ final class ShipWave {
             if k < diveFor {
                 let u = k / diveFor
                 let side: CGFloat = i % 2 == 0 ? 1 : -1
-                let low = CGPoint(x: w * 0.5 + side * w * 0.25, y: h * 0.62)
+                let low = CGPoint(x: w * 0.5 + side * w * 0.3, y: Self.lowest * h)
                 if u < 0.5 {
-                    return Self.bezier(home, CGPoint(x: home.x - side * w * 0.3, y: home.y + h * 0.1),
-                                       CGPoint(x: low.x + side * w * 0.2, y: low.y - h * 0.1), low, u * 2)
+                    return Self.bezier(home, CGPoint(x: home.x - side * w * 0.3, y: home.y + h * 0.06),
+                                       CGPoint(x: low.x + side * w * 0.15, y: low.y - h * 0.04), low, u * 2)
                 }
-                return Self.bezier(low, CGPoint(x: low.x - side * w * 0.3, y: low.y + h * 0.12),
-                                   CGPoint(x: home.x + side * w * 0.3, y: home.y + h * 0.2), home, (u - 0.5) * 2)
+                return Self.bezier(low, CGPoint(x: low.x - side * w * 0.3, y: low.y + h * 0.02),
+                                   CGPoint(x: home.x + side * w * 0.3, y: home.y + h * 0.06), home, (u - 0.5) * 2)
             }
         }
         return home
@@ -105,7 +107,8 @@ final class ShipWave {
     }
 }
 
-/// Draws a ship wave: flapping ships, and an explosion (flash, ring and flying debris) where one was hit.
+/// Draws a ship wave in one canvas (cheap: the ships' pixels are built into shapes once, see ShipArt.shapes):
+/// flapping ships, and an explosion (flash, ring and flying debris) where one was hit.
 struct ShipsView: View {
     let wave: ShipWave
 
@@ -113,53 +116,48 @@ struct ShipsView: View {
         TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
             let now = ctx.date.timeIntervalSinceReferenceDate
             let flap = Int(now * 4) % 2
-            ZStack {
-                ForEach(wave.ships.indices, id: \.self) { i in
-                    let ship = wave.ships[i]
+            Canvas { c, _ in
+                let w = ShipWave.shipSize, px = w / 13, h = px * 10
+                for (i, ship) in wave.ships.enumerated() {
                     if let boom = ship.blownAt {
                         if now - boom < 0.9, let p = wave.position(i, at: boom) {
-                            Explosion(age: now - boom, seed: i).position(p)
+                            Explosion.draw(in: &c, at: p, age: now - boom, seed: i)
                         }
                     } else if let p = wave.position(i, at: now) {
-                        PixelSprite(rows: ShipArt.frames[ship.kind][flap], palette: ShipArt.palette)
-                            .frame(width: ShipWave.shipSize, height: ShipWave.shipSize * 10 / 13)
-                            .position(p)
-                            .accessibilityElement()
-                            .accessibilityIdentifier("ship")
+                        var s = c
+                        s.translateBy(x: p.x - w / 2, y: p.y - h / 2)
+                        s.scaleBy(x: px, y: px)
+                        for (color, shape) in ShipArt.shapes[ship.kind][flap] { s.fill(shape, with: .color(color)) }
                     }
                 }
             }
         }
         .allowsHitTesting(false)
+        .accessibilityElement()
+        .accessibilityIdentifier("ships")
+        .accessibilityValue("\(wave.ships.filter { $0.blownAt == nil }.count)")
     }
 }
 
 /// A pixel explosion: white flash, an orange ring growing out, and chunks flying apart.
-struct Explosion: View {
-    let age: Double
-    let seed: Int
-
-    var body: some View {
-        Canvas { c, size in
-            let mid = CGPoint(x: size.width / 2, y: size.height / 2)
-            let u = CGFloat(min(1, age / 0.9))
-            if age < 0.12 {
-                c.fill(Path(ellipseIn: CGRect(x: mid.x - 30, y: mid.y - 30, width: 60, height: 60)), with: .color(.white))
-            }
-            let r = 10 + u * 46
-            c.stroke(Path(ellipseIn: CGRect(x: mid.x - r, y: mid.y - r, width: r * 2, height: r * 2)),
-                     with: .color(Color(hex: "FF8A3D").opacity(Double(1 - u))), lineWidth: 6 * (1 - u) + 1)
-            for k in 0..<14 {
-                let a = Double(k) / 14 * .pi * 2 + Double(seed)
-                let v = 40 + CGFloat((k * 37 + seed * 11) % 50)
-                let d = v * u
-                let s: CGFloat = k % 3 == 0 ? 7 : 5
-                let color = ["FFF3B0", "FFE25A", "FF8A3D", "E84A5A"][k % 4]
-                c.fill(Path(CGRect(x: mid.x + CGFloat(cos(a)) * d - s / 2, y: mid.y + CGFloat(sin(a)) * d - s / 2, width: s, height: s)),
-                       with: .color(Color(hex: color).opacity(Double(1 - u))))
-            }
+enum Explosion {
+    static func draw(in c: inout GraphicsContext, at mid: CGPoint, age: Double, seed: Int) {
+        let u = CGFloat(min(1, age / 0.9))
+        if age < 0.12 {
+            c.fill(Path(ellipseIn: CGRect(x: mid.x - 30, y: mid.y - 30, width: 60, height: 60)), with: .color(.white))
         }
-        .frame(width: 140, height: 140)
+        let r = 10 + u * 46
+        c.stroke(Path(ellipseIn: CGRect(x: mid.x - r, y: mid.y - r, width: r * 2, height: r * 2)),
+                 with: .color(Color(hex: "FF8A3D").opacity(Double(1 - u))), lineWidth: 6 * (1 - u) + 1)
+        for k in 0..<14 {
+            let a = Double(k) / 14 * .pi * 2 + Double(seed)
+            let v = 40 + CGFloat((k * 37 + seed * 11) % 50)
+            let d = v * u
+            let s: CGFloat = k % 3 == 0 ? 7 : 5
+            let color = ["FFF3B0", "FFE25A", "FF8A3D", "E84A5A"][k % 4]
+            c.fill(Path(CGRect(x: mid.x + CGFloat(cos(a)) * d - s / 2, y: mid.y + CGFloat(sin(a)) * d - s / 2, width: s, height: s)),
+                   with: .color(Color(hex: color).opacity(Double(1 - u))))
+        }
     }
 }
 
@@ -168,6 +166,19 @@ enum ShipArt {
         "K": Color(hex: "1F1A26"), "P": Color(hex: "9B5CF0"), "p": Color(hex: "C8A0FF"), "Y": Color(hex: "FFE25A"),
         "R": Color(hex: "E84A5A"), "B": Color(hex: "3C7FD8"), "b": Color(hex: "8CC8FF"), "W": .white, "O": Color(hex: "FF8A3D"),
     ]
+    /// Each frame's pixels grouped into one shape per color (in sprite pixels), built once.
+    static let shapes: [[[(Color, Path)]]] = frames.map { kind in
+        kind.map { rows in
+            var paths: [Character: Path] = [:]
+            for (y, row) in rows.enumerated() {
+                for (x, ch) in row.enumerated() where palette[ch] != nil {
+                    paths[ch, default: Path()].addRect(CGRect(x: x, y: y, width: 1, height: 1).insetBy(dx: -0.02, dy: -0.02))
+                }
+            }
+            return paths.map { (palette[$0.key]!, $0.value) }
+        }
+    }
+
     static let frames: [[[String]]] = [[
         ["...K.....K...", "....K...K....", "...KKKKKKK...", "..KPPpPpPPK..", "KKKPWKPKWPKKK",
          "KYKPPPPPPPKYK", "KYYKPPPPPKYYK", "KYKKKRRRKKKYK", "KK..KKRKK..KK", ".....KKK....."],

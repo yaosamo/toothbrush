@@ -41,8 +41,7 @@ struct HomeView: View {
     @State private var nextAlien = Date.now + .random(in: Rules.current.alienFirst)
     /// Laser Eyes is on: taps on the background fire the laser and burn holes in it (never removed while it's on).
     @State private var laserOn = false
-    @State private var holes: [BurnHole] = []
-    @State private var beam: LaserShot?
+    @State private var laser = LaserState()
     /// A wave of alien ships swooping around in space (blast them with the laser).
     @State private var ships: ShipWave?
     @State private var nextShips = Date.now
@@ -58,9 +57,7 @@ struct HomeView: View {
     @State private var tractor: TractorTrip?
     @State private var nextTractor = Date.now + .random(in: Rules.current.tractorFirst)
 
-    struct LaserShot: Identifiable { let id = UUID(); let from: [CGPoint]; let to: CGPoint }
-
-struct AlienTrip: Identifiable { let id = UUID(); let candy: Item }
+    struct AlienTrip: Identifiable { let id = UUID(); let candy: Item }
 
 struct TractorTrip: Identifiable {
         let id = UUID()
@@ -105,17 +102,8 @@ struct TractorTrip: Identifiable {
                 let mood = store.mood(at: ctx.date)
                 ZStack {
                     background
-                    ForEach(holes) { BurnHoleView(hole: $0) }
-                    if laserOn, drawer == nil, rewards == nil, !traveling {
-                        // Taps on the scene (not on the pet or things) fire the laser.
-                        Color.clear.contentShape(Rectangle())
-                            .onTapGesture(coordinateSpace: .named(Self.space)) { fireLaser(at: $0) }
-                            .accessibilityIdentifier("laser.target")
-                            .accessibilityValue("\(holes.count)")
-                    }
-                    if let ships {
-                        ShipsView(wave: ships)
-                    }
+                    BurnHolesLayer(laser: laser, active: laserOn && drawer == nil && rewards == nil && !traveling,
+                                   space: Self.space, onZap: fireLaser)
                     // Behind the pet, rolling along the back of the floor.
                     if let trip = tractor {
                         TractorDrive(leftToRight: trip.leftToRight, width: geo.size.width,
@@ -123,9 +111,11 @@ struct TractorTrip: Identifiable {
                             .id(trip.id)
                     }
                     pet(mood: mood, fullness: store.fullness(at: ctx.date), width: geo.size.width, feetY: feetY)
-                    if let beam {
-                        LaserBeam(from: beam.from, to: beam.to).id(beam.id)
+                    // In front of the pet, under the beam.
+                    if let ships {
+                        ShipsView(wave: ships)
                     }
+                    LaserBeamLayer(laser: laser)
                     if let trip = alien, store.state.inSpace {
                         AlienVisit(target: CGPoint(x: petFrame.midX, y: petFrame.minY + 10), width: geo.size.width,
                                    candy: trip.candy, onGift: { alienGift(trip.candy) }, onDone: { alien = nil })
@@ -999,26 +989,20 @@ struct TractorTrip: Identifiable {
     /// Zaps from both eyes to `point`: burns a hole there and blows up any ship the beam crosses.
     private func fireLaser(at point: CGPoint) {
         guard laserOn, petFrame != .zero else { return }
-        let shot = LaserShot(from: eyes, to: point)
-        beam = shot
-        holes.append(BurnHole(at: point, radius: .random(in: 22...34), seed: .random(in: 1...UInt64.max)))
+        let from = eyes
+        laser.zap(from: from, to: point)
         Sounds.shared.play(.laser)
         UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
-        if let wave = ships { blast(wave, wave.hit(beamFrom: shot.from, to: point, at: Date.timeIntervalSinceReferenceDate)) }
-        Task {
-            try? await Task.sleep(for: .seconds(0.22))
-            if beam?.id == shot.id { beam = nil }
-        }
+        if let wave = ships { blast(wave, wave.hit(beamFrom: from, to: point, at: Date.timeIntervalSinceReferenceDate)) }
     }
 
     /// Laser off: the eyes go back to normal and the holes close up.
     private func laserOff() {
         withAnimation(.easeOut(duration: 0.4)) {
             laserOn = false
-            holes = []
             ships = nil
         }
-        beam = nil
+        laser.clear()
     }
 
     // MARK: Ships

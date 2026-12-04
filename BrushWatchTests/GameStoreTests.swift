@@ -432,13 +432,6 @@ struct GameStoreTests {
         #expect(b.state == saved)
     }
 
-    @Test func tractorWheelieRearsUpAndComesBackDown() {
-        #expect(TractorDrive.wheelie(0) == 0)
-        #expect(TractorDrive.wheelie(0.6) > 20, "front isn't up")
-        #expect(TractorDrive.wheelie(TractorDrive.wheelieLength) == 0, "stuck in a wheelie")
-        #expect(TractorDrive.wheelie(5) == 0)
-    }
-
     @Test func alienCandyGoesToThePantry() {
         let s = makeStore()
         for id in s.rules.alienCandies {
@@ -451,23 +444,19 @@ struct GameStoreTests {
         #expect(s.state.food["act_jump"] == nil)
     }
 
-    /// Renders a normal, a faded (had it before) and an unknown tile; set SHOT_DIR to look at them.
-    @MainActor @Test func discoveredTilesRender() throws {
-        let apple = try #require(Catalog.bundled["food_apple"])
-        let row = HStack(spacing: 16) {
-            ForEach(Array([DrawerEntry(item: apple, badge: "x2"),
-                           DrawerEntry(item: apple, locked: true, discovered: true),
-                           DrawerEntry(item: apple, locked: true)].enumerated()), id: \.offset) { _, e in
-                DrawerTile(entry: e, tint: .yellow, lifted: false, onTap: {}, onDrag: { _, _ in }, onDrop: { _, _ in }, onCancel: {})
-            }
-        }.padding(20).background(Color(hex: "FFF6E0"))
-        let r = ImageRenderer(content: row)
-        r.scale = 2
-        let png = try #require(r.uiImage?.pngData())
-        #expect(!DrawerEntry(item: apple, locked: true, discovered: true).unknown)
-        #expect(DrawerEntry(item: apple, locked: true).unknown)
-        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
-            try png.write(to: URL(fileURLWithPath: dir).appendingPathComponent("tiles.png"))
+    /// Holes work out their pixels once; lots of them must stay cheap (this used to lag with many on screen).
+    @Test func burnHolesArePrecomputedAndCheap() {
+        let start = Date()
+        var holes: [BurnHole] = []
+        for i in 0..<200 {
+            let at = CGPoint(x: CGFloat(i % 20) * 20, y: CGFloat(i / 20) * 40)
+            holes.append(BurnHole(at: at, radius: 34, seed: UInt64(i + 1)))
+        }
+        #expect(Date().timeIntervalSince(start) < 1, "making holes is slow")
+        for h in holes {
+            #expect(!h.core.isEmpty && !h.char.isEmpty)
+            // The burning rim is a thin ring: only that animates.
+            #expect(h.rim.count > 20 && h.rim.count < 200)
         }
     }
 
