@@ -54,6 +54,10 @@ struct HomeView: View {
     /// Debug builds: the 🐞 menu is hidden until the pet is tapped in the secret rhythm (see `secretTap`).
     @AppStorage("debugMenuShown") private var debugShown = false
     @State private var petTaps: [Date] = []
+    /// Kung fu tricks bring out a wooden training dummy next to the pet to strike (hidden again after a while).
+    @State private var dummyShown = false
+    @State private var dummyHit: Date?
+    @State private var dummyTask: Task<Void, Never>?
     /// The kung fu pose held during a kung fu trick.
     @State private var kungFu: Panda.Move?
     /// The blue tractor's current trip across the room (nil when it's not around), and when it comes next.
@@ -112,6 +116,13 @@ struct TractorTrip: Identifiable {
                         TractorDrive(leftToRight: trip.leftToRight, width: geo.size.width,
                                      groundY: Self.floorLine * fullHeight - insets.top + 14) { tractor = nil }
                             .id(trip.id)
+                    }
+                    if dummyShown, petFrame != .zero {
+                        let h = petFrame.height * 0.85
+                        TrainingDummy(hitAt: dummyHit)
+                            .frame(height: h)
+                            .position(x: min(petFrame.maxX + 26, geo.size.width - h * 0.3), y: petFrame.maxY - h / 2 - 4)
+                            .transition(.scale(scale: 0.05, anchor: .bottom).combined(with: .opacity))
                     }
                     pet(mood: mood, fullness: store.fullness(at: ctx.date), width: geo.size.width, feetY: feetY)
                     // In front of the pet, under the beam.
@@ -856,8 +867,11 @@ struct TractorTrip: Identifiable {
                     blastOff()
                 }
             } else {
-                run(PetMotion(rawValue: trick.motion ?? "") ?? .jump)
-                if petFrame != .zero {
+                let motion = PetMotion(rawValue: trick.motion ?? "") ?? .jump
+                run(motion)
+                if motion.kungFu != nil, !floatingInSpace, petFrame != .zero {
+                    strikeDummy(motion)
+                } else if petFrame != .zero {
                     // Kung fu: the hit lands out by the paw or foot; everything else sparkles overhead.
                     let kungFuHit = PetMotion(rawValue: trick.motion ?? "")?.kungFu != nil
                     burst(.sparkle, at: kungFuHit ? CGPoint(x: petFrame.maxX + 6, y: petFrame.midY + petFrame.height * 0.2)
@@ -978,6 +992,28 @@ struct TractorTrip: Identifiable {
     }
 
     private func laserOffIfOn() { if laserOn { laserOff() } }
+
+    // MARK: Kung fu dummy
+
+    /// Brings out the training dummy (if it isn't out) and lands the strike on it as the paw or foot connects.
+    private func strikeDummy(_ motion: PetMotion) {
+        dummyTask?.cancel()
+        withAnimation(.spring(response: 0.3, dampingFraction: 0.6)) { dummyShown = true }
+        let impact: Double = motion == .flyingKick ? 0.5 : motion == .palm ? 0.25 : 0.22
+        let high = motion == .palm
+        dummyTask = Task {
+            try? await Task.sleep(for: .seconds(impact))
+            guard !Task.isCancelled, petFrame != .zero else { return }
+            dummyHit = .now
+            burst(.sparkle, at: CGPoint(x: petFrame.maxX + 8,
+                                        y: high ? petFrame.midY + petFrame.height * 0.12 : petFrame.maxY - petFrame.height * 0.28))
+            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            // Put away a while after the last strike.
+            try? await Task.sleep(for: .seconds(4))
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeIn(duration: 0.3)) { dummyShown = false }
+        }
+    }
 
     // MARK: Secret debug knock
 

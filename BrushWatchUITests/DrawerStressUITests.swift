@@ -232,6 +232,28 @@ final class MoonUITests: XCTestCase {
     }
 }
 
+final class KungFuDummyUITests: XCTestCase {
+    func testKungFuBringsOutTheDummy() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        XCTAssertTrue(any["pet"].waitForExistence(timeout: 5))
+        XCTAssertFalse(any["dummy"].exists)
+        any["open.tricks"].tap()
+        for id in ["act_palm_strike", "act_high_kick", "act_flying_kick"] {
+            XCTAssertTrue(any["tile.\(id)"].waitForExistence(timeout: 3))
+            any["tile.\(id)"].tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(id == "act_flying_kick" ? 0.55 : 0.3))
+            if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+                try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("dummy-\(id).png"))
+            }
+            XCTAssertTrue(any["dummy"].exists, "no training dummy for \(id)")
+            RunLoop.current.run(until: Date().addingTimeInterval(1.3))
+        }
+    }
+}
+
 final class ShipsUITests: XCTestCase {
     func testLaserBringsShipsToBlast() {
         let app = XCUIApplication()
