@@ -39,10 +39,14 @@ struct HomeView: View {
     /// While in space, an alien drops by now and then with a candy.
     @State private var alien: AlienTrip?
     @State private var nextAlien = Date.now + .random(in: Rules.current.alienFirst)
-    /// Laser Eyes is on: taps on the background fire the laser and burn holes in it.
+    /// Laser Eyes is on: pressing on the scene fires the laser and burns through the wall (see LaserCutter).
     @State private var laserOn = false
-    @State private var holes: [BurnHole] = []
-    @State private var beam: LaserShot?
+    /// Where the beam is burning right now.
+    @State private var laserTouch: CGPoint?
+    /// A wave of alien ships swooping around in space (blast them with the laser).
+    @State private var ships: ShipWave?
+    @State private var nextShips = Date.now + .random(in: Rules.current.shipsFirst)
+    @State private var shipsShot = 0
     /// The moon rock just found, shown big until it's put on the shelf; then it bounces onto the shelf.
     @State private var moonReveal: MoonRock?
     @State private var newRock: String?
@@ -54,9 +58,7 @@ struct HomeView: View {
     @State private var tractor: TractorTrip?
     @State private var nextTractor = Date.now + .random(in: Rules.current.tractorFirst)
 
-    struct LaserShot: Identifiable { let id = UUID(); let from: [CGPoint]; let to: CGPoint }
-
-struct AlienTrip: Identifiable { let id = UUID(); let candy: Item }
+    struct AlienTrip: Identifiable { let id = UUID(); let candy: Item }
 
 struct TractorTrip: Identifiable {
         let id = UUID()
@@ -101,13 +103,12 @@ struct TractorTrip: Identifiable {
                 let mood = store.mood(at: ctx.date)
                 ZStack {
                     background
-                    ForEach(holes) { BurnHoleView(hole: $0) }
-                    if laserOn, drawer == nil, rewards == nil {
-                        // Taps on the scene (not on the pet or things) fire the laser.
-                        Color.clear.contentShape(Rectangle())
-                            .onTapGesture(coordinateSpace: .named(Self.space)) { fireLaser(at: $0) }
-                            .accessibilityIdentifier("laser.target")
-                            .accessibilityValue("\(holes.count)")
+                    if laserOn {
+                        LaserCutter(active: drawer == nil && rewards == nil && !traveling, touch: $laserTouch, space: Self.space)
+                            .transition(.opacity)
+                    }
+                    if let ships, floatingInSpace {
+                        ShipsView(wave: ships)
                     }
                     // Behind the pet, rolling along the back of the floor.
                     if let trip = tractor {
@@ -116,8 +117,8 @@ struct TractorTrip: Identifiable {
                             .id(trip.id)
                     }
                     pet(mood: mood, fullness: store.fullness(at: ctx.date), width: geo.size.width, feetY: feetY)
-                    if let beam {
-                        LaserBeam(from: beam.from, to: beam.to).id(beam.id)
+                    if laserOn, let laserTouch, petFrame != .zero {
+                        LaserBeam(from: eyes, to: laserTouch)
                     }
                     if let trip = alien, store.state.inSpace {
                         AlienVisit(target: CGPoint(x: petFrame.midX, y: petFrame.minY + 10), width: geo.size.width,
@@ -199,6 +200,7 @@ struct TractorTrip: Identifiable {
                     }
                 }
                 .coordinateSpace(name: Self.space)
+                .onChange(of: geo.size, initial: true) { _, s in lastSize = s }
                 .animation(drawerAnimation, value: drawer)
                 // The pet says how it feels when its mood changes (unless it's mid-sentence).
                 .onChange(of: mood) { _, new in
@@ -214,7 +216,10 @@ struct TractorTrip: Identifiable {
         // Space music while the pet is up there (the Moon included).
         .onChange(of: store.state.inSpace, initial: true) { _, inSpace in
             Sounds.shared.setHomeTrack(inSpace ? .space : .home)
+            // The first wave of ships comes a little while after arriving in space.
+            if inSpace { nextShips = .now + .random(in: store.rules.shipsFirst) }
         }
+        .task { await shootShips() }
         .task {
             // A hello with how the pet feels, then the bubble goes away.
             try? await Task.sleep(for: .seconds(0.6))
@@ -223,6 +228,7 @@ struct TractorTrip: Identifiable {
                 store.tick()
                 maybeSendTractor()
                 maybeSendAlien()
+                maybeSendShips(size: lastSize)
                 try? await Task.sleep(for: .seconds(1))
             }
         }
@@ -977,34 +983,54 @@ struct TractorTrip: Identifiable {
 
     // MARK: Laser
 
-    /// Zaps from both eyes to `point` and burns a hole there.
-    private func fireLaser(at point: CGPoint) {
-        guard laserOn, petFrame != .zero else { return }
-        // The eyes, from the panda's pixel grid (fitted by height, 22 wide, eyes on rows ~8-9).
+    /// The pet's eyes, from its pixel grid (fitted by height, 22 wide, eyes on rows ~8-9), following its motion.
+    private var eyes: [CGPoint] {
         let px = petFrame.height / CGFloat(Panda.height)
-        let ox = petFrame.minX + (petFrame.width - px * CGFloat(Panda.width)) / 2
-        let eyeY = petFrame.minY + 9.5 * px
-        let shot = LaserShot(from: [CGPoint(x: ox + 6.5 * px, y: eyeY), CGPoint(x: ox + 15.5 * px, y: eyeY)], to: point)
-        beam = shot
-        holes.append(BurnHole(at: point, radius: .random(in: 22...34), seed: .random(in: 1...UInt64.max)))
-        if holes.count > Self.maxHoles { holes.removeFirst(holes.count - Self.maxHoles) }
-        Sounds.shared.play(.laser)
-        UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
-        Task {
-            try? await Task.sleep(for: .seconds(0.22))
-            if beam?.id == shot.id { beam = nil }
-        }
+        let ox = petFrame.minX + (petFrame.width - px * CGFloat(Panda.width)) / 2 + pose.x
+        let eyeY = petFrame.minY + 9.5 * px + pose.y
+        return [CGPoint(x: ox + 6.5 * px, y: eyeY), CGPoint(x: ox + 15.5 * px, y: eyeY)]
     }
 
-    private static let maxHoles = 14
-
-    /// Laser off: the eyes go back to normal and the holes close up.
+    /// Laser off: the eyes go back to normal and the burns fade away.
     private func laserOff() {
-        withAnimation(.easeOut(duration: 0.4)) {
-            laserOn = false
-            holes = []
+        withAnimation(.easeOut(duration: 0.4)) { laserOn = false }
+        laserTouch = nil
+    }
+
+    // MARK: Ships
+
+    @State private var lastSize: CGSize = .zero
+
+    /// In space, now and then a wave of alien ships swoops in.
+    private func maybeSendShips(size: CGSize, now: Date = .now) {
+        if let wave = ships, wave.finished(at: now.timeIntervalSinceReferenceDate) || !floatingInSpace { ships = nil }
+        guard now >= nextShips, ships == nil else { return }
+        // Not a good moment (still flying up, a gift open...): try again shortly.
+        guard floatingInSpace, !traveling, rewards == nil, size != .zero else {
+            nextShips = now + 3
+            return
         }
-        beam = nil
+        nextShips = now + .random(in: store.rules.shipsEvery)
+        ships = ShipWave(size: size)
+        shipsShot = 0
+        Sounds.shared.play(.whoosh)
+    }
+
+    /// While the laser is firing at a ship wave, checks for hits many times a second.
+    private func shootShips() async {
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(33))
+            guard let wave = ships, laserOn, let target = laserTouch, petFrame != .zero else { continue }
+            let booms = wave.hit(beamFrom: eyes, to: target, at: Date.timeIntervalSinceReferenceDate)
+            guard !booms.isEmpty else { continue }
+            shipsShot += booms.count
+            Sounds.shared.play(.boom)
+            UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            if wave.cleared {
+                say("*ALL \(wave.ships.count) SHIPS BLASTED!*")
+                if petFrame != .zero { burst(.star, at: CGPoint(x: petFrame.midX, y: petFrame.minY)) }
+            }
+        }
     }
 
     // MARK: Alien
@@ -1114,6 +1140,7 @@ struct TractorTrip: Identifiable {
             Button("Unlock all tricks") { store.debugUnlockAll(.action) }
             Button("Tractor now") { nextTractor = .distantPast; maybeSendTractor() }
             Button("Alien now (in space)") { nextAlien = .distantPast; maybeSendAlien() }
+            Button("Ships now (in space)") { nextShips = .distantPast; maybeSendShips(size: lastSize) }
             Button(ble.simulating ? "Simulated brush: turn OFF" : "Simulated brush: turn ON") { ble.simulate(!ble.simulating) }
             Button("Reset game", role: .destructive) { store.reset() }
         } label: {

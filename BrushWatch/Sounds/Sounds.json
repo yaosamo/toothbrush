@@ -38,8 +38,15 @@
     "synth_hit_02.m4a",
     "synth_hit_03.m4a"
   ],
+  "boom": [
+    "synth_boom_01.m4a",
+    "synth_boom_02.m4a"
+  ],
   "laser": [
     "synth_laser_01.m4a"
+  ],
+  "laserHum": [
+    "synth_laser_hum_01.wav"
   ],
   "whoosh": [
     "whoosh_01.m4a"

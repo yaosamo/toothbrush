@@ -16,6 +16,10 @@ final class Sounds {
         case hit
         /// Laser Eyes zap (generated).
         case laser
+        /// The beam's hum while it's burning (loops).
+        case laserHum
+        /// A spaceship blown up by the laser.
+        case boom
         /// Germs brushed away, one per exit: spins off, squashed flat, rockets away, boing-pops, faints.
         case germSpin, germSplat, germZoom, germBoing, germFaint
         /// Tiny high-pitched farts (from our recordings) a germ lets out when it's squashed.
@@ -23,6 +27,11 @@ final class Sounds {
     }
 
     static let shared = Sounds()
+
+    /// Silent under tests (UI tests launch with `-uiTesting`; unit tests run inside the app). Sounds still "play"
+    /// at volume 0, so their lengths and timings stay the same.
+    static let muted = ProcessInfo.processInfo.arguments.contains("-uiTesting")
+        || ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
 
     private var clips: [String: [URL]] = [:]
     /// One-shot players in flight (kept alive until they finish; sounds may overlap).
@@ -82,7 +91,7 @@ final class Sounds {
         guard let url = clips[kind.rawValue]?.randomElement(),
               let player = try? AVAudioPlayer(contentsOf: url) else { return 0 }
         lastPlayed[kind] = Date()
-        player.volume = volume
+        player.volume = Self.muted ? 0 : volume
         playing.removeAll { !$0.isPlaying }
         playing.append(player)
         player.play()
@@ -100,7 +109,7 @@ final class Sounds {
         guard loops[kind] == nil, let url = clips[kind.rawValue]?.first,
               let player = try? AVAudioPlayer(contentsOf: url) else { return }
         player.numberOfLoops = -1
-        player.volume = volume
+        player.volume = Self.muted ? 0 : volume
         loops[kind] = player
         player.play()
     }
@@ -133,7 +142,7 @@ final class Sounds {
 
     /// Starts the current track if music is switched on.
     func startMusic() {
-        guard musicOn, let p = player(for: track) else { return }
+        guard musicOn, !Self.muted, let p = player(for: track) else { return }
         if !p.isPlaying { p.currentTime = 0; p.play() }
         p.setVolume(Self.musicVolume, fadeDuration: 0.6)
     }

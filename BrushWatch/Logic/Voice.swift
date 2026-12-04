@@ -50,7 +50,7 @@ final class Voice {
               let p = try? AVAudioPlayer(contentsOf: url) else { return nil }
         player?.stop()
         player = p
-        p.volume = 1
+        p.volume = Sounds.muted ? 0 : 1
         p.play()
         Sounds.shared.duck(for: p.duration + 0.2)
         return (clip.text, p.duration)
