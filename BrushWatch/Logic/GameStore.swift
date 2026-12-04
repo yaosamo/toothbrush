@@ -371,6 +371,11 @@ final class GameStore {
     func debugUnlockAll(_ category: ItemCategory) {
         mutate { s in for i in catalog.items(in: category) { s.unlocked.insert(i.id) } }
     }
+    /// Undoes "Unlock all tricks": back to just the starter trick(s).
+    func debugLockTricks() {
+        let starter = Set(rules.starterUnlocked)
+        mutate { s in for i in catalog.items(in: .action) where !starter.contains(i.id) { s.unlocked.remove(i.id) } }
+    }
     /// In-memory game with plenty of everything, for UI tests (`-uiTesting`). Nothing is saved.
     static func forUITests() -> GameStore {
         let store = GameStore(rules: .current, persistence: nil, seed: 1)

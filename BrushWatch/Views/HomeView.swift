@@ -51,6 +51,9 @@ struct HomeView: View {
     @State private var newRock: String?
     /// A rock from the shelf, shown up close.
     @State private var rockCloseUp: MoonRock?
+    /// Debug builds: the 🐞 menu is hidden until the pet is tapped in the secret rhythm (see `secretTap`).
+    @AppStorage("debugMenuShown") private var debugShown = false
+    @State private var petTaps: [Date] = []
     /// The kung fu pose held during a kung fu trick.
     @State private var kungFu: Panda.Move?
     /// The blue tractor's current trip across the room (nil when it's not around), and when it comes next.
@@ -338,7 +341,7 @@ struct TractorTrip: Identifiable {
                 // Weightless in space: a slow bob and sway (on top of any trick it's doing).
                 .spaceFloat(floatingInSpace && !traveling, seed: 3, amplitude: 10)
                 .animation(.spring(duration: 0.2), value: overPet)
-                .onTapGesture { guard !traveling else { return }; run(.squash); if !Voice.shared.isSpeaking { speak(.giggle) } }
+                .onTapGesture { secretTap(); guard !traveling else { return }; run(.squash); if !Voice.shared.isSpeaking { speak(.giggle) } }
                 // Hold the pet: it purrs and is happy for as long as you hold.
                 .onLongPressGesture(minimumDuration: 0.35, maximumDistance: 30, perform: {}, onPressingChanged: { pressing in
                     if pressing { schedulePurr() } else { stopPurring() }
@@ -494,7 +497,7 @@ struct TractorTrip: Identifiable {
             .buttonStyle(.plain)
             .accessibilityIdentifier("music.toggle")
             #if DEBUG
-            debugMenu
+            if debugShown || ProcessInfo.processInfo.arguments.contains("-uiTesting") { debugMenu }
             #endif
             tummyMeter(store.tummy(at: date), satisfied: store.isSatisfied(at: date))
         }
@@ -976,6 +979,29 @@ struct TractorTrip: Identifiable {
 
     private func laserOffIfOn() { if laserOn { laserOff() } }
 
+    // MARK: Secret debug knock
+
+    /// Debug builds: tapping the pet in a rhythm, 5 fast taps, a pause, a tap, a pause, a tap
+    /// (ta-ta-ta-ta-ta ... ta ... ta), shows or hides the debug menu.
+    private func secretTap(at now: Date = .now) {
+        #if DEBUG
+        petTaps.append(now)
+        petTaps = Array(petTaps.suffix(7))
+        guard Self.isSecretKnock(petTaps) else { return }
+        petTaps = []
+        withAnimation { debugShown.toggle() }
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        say(debugShown ? "*DEBUG ON*" : "*DEBUG OFF*")
+        #endif
+    }
+
+    /// The last 7 taps: 5 fast (under 0.45 s apart), then a 0.6-1.8 s pause before each of the last two.
+    static func isSecretKnock(_ taps: [Date]) -> Bool {
+        guard taps.count == 7 else { return false }
+        let gaps = zip(taps.dropFirst(), taps).map { $0.timeIntervalSince($1) }
+        return gaps.prefix(4).allSatisfy { $0 < 0.45 } && gaps.suffix(2).allSatisfy { (0.6...1.8).contains($0) }
+    }
+
     // MARK: Laser
 
     /// The pet's eyes, from its pixel grid (fitted by height, 22 wide, eyes on rows ~8-9), following its motion.
@@ -1139,6 +1165,8 @@ struct TractorTrip: Identifiable {
             Button("Next mealtime (hungry)") { store.debugMakeHungry() }
             Button("Make poops old (angry)") { store.debugAgePoops() }
             Button("Unlock all tricks") { store.debugUnlockAll(.action) }
+            Button("Lock tricks again") { store.debugLockTricks() }
+            Button("Hide this menu (tap the pet: 5 fast, ta, ta)") { debugShown = false }
             Button("Tractor now") { nextTractor = .distantPast; maybeSendTractor() }
             Button("Alien now (in space)") { nextAlien = .distantPast; maybeSendAlien() }
             Button(ble.simulating ? "Simulated brush: turn OFF" : "Simulated brush: turn ON") { ble.simulate(!ble.simulating) }
@@ -1146,6 +1174,8 @@ struct TractorTrip: Identifiable {
         } label: {
             Image(systemName: "ladybug").font(.pixel(16)).padding(8).pixelPanel()
         }
+        .accessibilityIdentifier("ladybug")
+        .accessibilityLabel("ladybug")
     }
     #endif
 

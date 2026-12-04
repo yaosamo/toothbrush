@@ -196,32 +196,7 @@ struct DrawerTile: View {
         .animation(.spring(duration: 0.2), value: touching)
         .contentShape(Rectangle())
         .onTapGesture(perform: onTap)
-        .simultaneousGesture(
-            DragGesture(minimumDistance: 6, coordinateSpace: .named(HomeView.space))
-                .updating($touching) { _, state, _ in state = true }
-                .onChanged { v in
-                    switch intent {
-                    case .undecided:
-                        let dx = v.translation.width, dy = v.translation.height
-                        // Mostly upward = lift the item out; anything else = let the tray scroll.
-                        if dy < -6, abs(dy) > abs(dx) * 0.8 {
-                            intent = .drag
-                            onDrag(v.location, v.startLocation)
-                        } else if abs(dx) > 6 || dy > 6 {
-                            intent = .scroll
-                        }
-                    case .drag:
-                        onDrag(v.location, v.startLocation)
-                    case .scroll:
-                        break
-                    }
-                }
-                .onEnded { v in
-                    if intent == .drag { onDrop(v.location, v.startLocation) }
-                    intent = .undecided
-                }
-            , including: entry.locked ? .none : .all
-        )
+        .modifier(liftOut)
         // If the system cancels the touch mid-drag, onEnded never fires: send the item home.
         .onChange(of: touching) { _, now in
             if !now, intent == .drag { intent = .undecided; onCancel() }
@@ -229,6 +204,43 @@ struct DrawerTile: View {
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("tile.\(item.id)")
         .accessibilityValue(entry.unknown ? "unknown" : entry.locked ? "faded" : "")
+    }
+
+    /// Pulling a tile *up* lifts the item out; sideways swipes scroll the tray. On iOS 18+ a SwiftUI drag inside a
+    /// ScrollView grabs every touch (the tray couldn't scroll), so there a UIKit pan that only starts on an upward
+    /// pull does it; iOS 17 keeps the SwiftUI drag, which works there.
+    private var liftOut: LiftOutModifier {
+        LiftOutModifier(enabled: !entry.locked, onDrag: onDrag, onDrop: onDrop, onCancel: onCancel,
+                        legacy: legacyDrag)
+    }
+
+    private var legacyDrag: AnyGesture<Void> {
+        AnyGesture(
+                DragGesture(minimumDistance: 6, coordinateSpace: .named(HomeView.space))
+                    .updating($touching) { _, state, _ in state = true }
+                    .onChanged { v in
+                        switch intent {
+                        case .undecided:
+                            let dx = v.translation.width, dy = v.translation.height
+                            // Mostly upward = lift the item out; anything else = let the tray scroll.
+                            if dy < -6, abs(dy) > abs(dx) * 0.8 {
+                                intent = .drag
+                                onDrag(v.location, v.startLocation)
+                            } else if abs(dx) > 6 || dy > 6 {
+                                intent = .scroll
+                            }
+                        case .drag:
+                            onDrag(v.location, v.startLocation)
+                        case .scroll:
+                            break
+                        }
+                    }
+                    .onEnded { v in
+                        if intent == .drag { onDrop(v.location, v.startLocation) }
+                        intent = .undecided
+                    }
+            .map { _ in () }
+        )
     }
 }
 
@@ -239,5 +251,69 @@ extension View {
             let f = g.frame(in: .named(space))
             Color.clear.onAppear { set(f) }.onChange(of: f) { _, new in set(new) }
         })
+    }
+}
+
+/// Lifts an item out of the drawer by pulling it up (see `DrawerTile.liftOut`).
+struct LiftOutModifier: ViewModifier {
+    let enabled: Bool
+    let onDrag: (_ at: CGPoint, _ from: CGPoint) -> Void
+    let onDrop: (_ at: CGPoint, _ from: CGPoint) -> Void
+    let onCancel: () -> Void
+    let legacy: AnyGesture<Void>
+
+    func body(content: Content) -> some View {
+        if !enabled {
+            content
+        } else if #available(iOS 18, *) {
+            content.gesture(UpwardPan(onDrag: onDrag, onDrop: onDrop, onCancel: onCancel))
+        } else {
+            content.simultaneousGesture(legacy)
+        }
+    }
+}
+
+/// A pan that only begins when the finger starts moving mostly upward; otherwise it fails at once and the
+/// drawer's scroll view takes the touch.
+@available(iOS 18, *)
+struct UpwardPan: UIGestureRecognizerRepresentable {
+    let onDrag: (_ at: CGPoint, _ from: CGPoint) -> Void
+    let onDrop: (_ at: CGPoint, _ from: CGPoint) -> Void
+    let onCancel: () -> Void
+
+    final class Coordinator: NSObject, UIGestureRecognizerDelegate {
+        var start: CGPoint = .zero
+        func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+            guard let pan = g as? UIPanGestureRecognizer else { return false }
+            let v = pan.velocity(in: pan.view), t = pan.translation(in: pan.view)
+            let dx = abs(t.x) + abs(v.x) * 0.02, dy = t.y + v.y * 0.02
+            return dy < 0 && -dy > dx * 0.8
+        }
+        func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool {
+            false
+        }
+    }
+
+    func makeCoordinator(converter: CoordinateSpaceConverter) -> Coordinator { Coordinator() }
+
+    func makeUIGestureRecognizer(context: Context) -> UIPanGestureRecognizer {
+        let pan = UIPanGestureRecognizer()
+        pan.delegate = context.coordinator
+        return pan
+    }
+
+    func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
+        let at = context.converter.location(in: .named(HomeView.space))
+        switch pan.state {
+        case .began:
+            // Where the finger first went down: back off by how far it moved before the pan began.
+            let t = pan.translation(in: pan.view)
+            context.coordinator.start = CGPoint(x: at.x - t.x, y: at.y - t.y)
+            onDrag(at, context.coordinator.start)
+        case .changed: onDrag(at, context.coordinator.start)
+        case .ended: onDrop(at, context.coordinator.start)
+        case .cancelled, .failed: onCancel()
+        default: break
+        }
     }
 }

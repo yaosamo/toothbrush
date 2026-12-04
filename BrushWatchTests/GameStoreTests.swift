@@ -432,6 +432,23 @@ struct GameStoreTests {
         #expect(b.state == saved)
     }
 
+    @Test func debugTricksUnlockAndLockAgain() {
+        let s = makeStore()
+        s.debugUnlockAll(.action)
+        #expect(s.tricks.count == s.catalog.items(in: .action).count)
+        s.debugLockTricks()
+        #expect(s.tricks.map(\.id) == ["act_jump"])
+    }
+
+    @Test func secretKnockOpensTheDebugMenu() {
+        let t0 = Date()
+        func taps(_ gaps: [Double]) -> [Date] { gaps.reduce(into: [t0]) { $0.append($0.last!.addingTimeInterval($1)) } }
+        #expect(HomeView.isSecretKnock(taps([0.2, 0.2, 0.2, 0.2, 1.0, 1.0])))
+        #expect(!HomeView.isSecretKnock(taps([0.2, 0.2, 0.2, 0.2, 0.2, 0.2])), "just fast tapping")
+        #expect(!HomeView.isSecretKnock(taps([0.6, 0.2, 0.2, 0.2, 1.0, 1.0])), "first five not fast")
+        #expect(!HomeView.isSecretKnock(taps([0.2, 0.2, 0.2, 0.2, 1.0, 3.0])), "last pause too long")
+    }
+
     @Test func alienCandyGoesToThePantry() {
         let s = makeStore()
         for id in s.rules.alienCandies {
