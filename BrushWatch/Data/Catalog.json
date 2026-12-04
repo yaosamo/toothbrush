@@ -2203,6 +2203,14 @@
    "motion": "laser",
    "sound": "laser",
    "sprite": "item_act_laser"
+  },
+  {
+   "id": "act_piano",
+   "name": "Piano",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "piano",
+   "sprite": "item_act_piano"
   }
  ]
 }

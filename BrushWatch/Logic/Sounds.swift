@@ -102,6 +102,40 @@ final class Sounds {
         play(kind, volume: volume)
     }
 
+    /// Piano notes (`piano_C4.wav` ... `piano_G5.wav`, from `tools/piano_notes.py`), loaded ahead so a key
+    /// sounds the instant it's touched. Two players per note so a quick repeat doesn't cut itself off.
+    private var notes: [String: [AVAudioPlayer]] = [:]
+    private var noteTurn: [String: Int] = [:]
+
+    func preloadPiano() {
+        for n in Song.keys where notes[n] == nil {
+            guard let url = Bundle.main.url(forResource: "piano_\(n)", withExtension: "wav") else { continue }
+            notes[n] = (0..<2).compactMap { _ in
+                let p = try? AVAudioPlayer(contentsOf: url)
+                p?.prepareToPlay()
+                return p
+            }
+        }
+    }
+
+    func playNote(_ note: String) {
+        if notes[note] == nil { preloadPiano() }
+        guard let players = notes[note], !players.isEmpty else { return }
+        let i = (noteTurn[note] ?? 0) % players.count
+        noteTurn[note] = i + 1
+        let p = players[i]
+        p.volume = Self.muted ? 0 : 0.9
+        p.currentTime = 0
+        p.play()
+    }
+
+    /// Music fades right down while the piano is out, so you can hear yourself play.
+    func hush(_ on: Bool) {
+        hushed = on
+        guard musicOn, !Self.muted else { return }
+        music[track]?.setVolume(on ? 0 : Self.musicVolume, fadeDuration: 0.5)
+    }
+
     /// Loops a sound until `stopLoop` (e.g. purring while held).
     func startLoop(_ kind: Kind, volume: Float = 1) {
         guard loops[kind] == nil, let url = clips[kind.rawValue]?.first,
@@ -128,15 +162,16 @@ final class Sounds {
 
     /// Turns the music down while the pet talks, then back up.
     func duck(for seconds: TimeInterval) {
-        guard musicOn, let p = music[track] else { return }
+        guard musicOn, !hushed, let p = music[track] else { return }
         duckUntil = Date().addingTimeInterval(seconds)
         p.setVolume(Self.musicVolume * 0.35, fadeDuration: 0.15)
         DispatchQueue.main.asyncAfter(deadline: .now() + seconds) { [weak self] in
-            guard let self, Date() >= self.duckUntil, self.musicOn else { return }
+            guard let self, Date() >= self.duckUntil, self.musicOn, !self.hushed else { return }
             self.music[self.track]?.setVolume(Self.musicVolume, fadeDuration: 0.5)
         }
     }
     private var duckUntil = Date.distantPast
+    private var hushed = false
 
     /// Starts the current track if music is switched on.
     func startMusic() {

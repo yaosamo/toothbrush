@@ -17,6 +17,8 @@ enum PetMotion: String {
     case palm, kick, flyingKick
     /// Laser Eyes: a little power-up shudder (HomeView turns laser mode on).
     case laser
+    /// Piano: a little bop on every note played (HomeView brings out the keyboard).
+    case piano
 
     struct Step {
         var pose: PetPose
@@ -81,6 +83,8 @@ enum PetMotion: String {
                     st(0.3, x: s * 0.4, y: -s * 0.35, r: -12), st(0.3), st(0.08, sx: 1.15, sy: 0.85), rest]
         case .laser:
             return [st(0.12, sx: 1.06, sy: 0.94), st(0.06, x: -3), st(0.06, x: 3), st(0.06, x: -2), st(0.06, x: 2), st(0.15)]
+        case .piano:
+            return [st(0.07, y: s * 0.03, sx: 1.05, sy: 0.95), st(0.12)]
         case .purr:
             // A slow, happy sway.
             return [st(0.35, r: 6, sx: 1.04, sy: 0.97), st(0.35, r: -6, sx: 1.04, sy: 0.97), st(0.2)]

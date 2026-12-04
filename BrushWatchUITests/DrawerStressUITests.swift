@@ -254,6 +254,38 @@ final class KungFuDummyUITests: XCTestCase {
     }
 }
 
+final class PianoUITests: XCTestCase {
+    func testPianoGuidesThroughASong() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        XCTAssertTrue(any["pet"].waitForExistence(timeout: 5))
+        any["open.tricks"].tap()
+        any["tile.act_piano"].tap()
+        let piano = any["piano"]
+        XCTAssertTrue(piano.waitForExistence(timeout: 3))
+        XCTAssertTrue(any["toy.piano"].exists)
+        any["piano.song.joy_to_the_world"].tap()
+        XCTAssertEqual(piano.value as? String, "joy_to_the_world:0")
+        // A wrong key just plays; the right one moves the guide on.
+        any["piano.key.C4"].tap()
+        XCTAssertEqual(piano.value as? String, "joy_to_the_world:0")
+        XCTAssertEqual(any["piano.key.C5"].value as? String, "next")
+        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("piano-0.png"))
+        }
+        for note in ["C5", "B4", "A4", "G4", "F4", "E4", "D4", "C4"] { any["piano.key.\(note)"].tap() }
+        XCTAssertEqual(piano.value as? String, "joy_to_the_world:8")
+        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("piano-8.png"))
+        }
+        any["piano.close"].tap()
+        XCTAssertTrue(any["open.tricks"].waitForExistence(timeout: 3))
+        XCTAssertFalse(piano.exists)
+    }
+}
+
 final class ShipsUITests: XCTestCase {
     func testLaserBringsShipsToBlast() {
         let app = XCUIApplication()

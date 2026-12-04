@@ -54,6 +54,8 @@ struct HomeView: View {
     /// Debug builds: the 🐞 menu is hidden until the pet is tapped in the secret rhythm (see `secretTap`).
     @AppStorage("debugMenuShown") private var debugShown = false
     @State private var petTaps: [Date] = []
+    /// The Piano trick's keyboard is out.
+    @State private var piano = false
     /// Kung fu tricks bring out a wooden training dummy next to the pet to strike (hidden again after a while).
     @State private var dummyShown = false
     @State private var dummyHit: Date?
@@ -103,7 +105,7 @@ struct TractorTrip: Identifiable {
         GeometryReader { geo in
             let insets = geo.safeAreaInsets
             let fullHeight = geo.size.height + insets.top + insets.bottom
-            let feetY = (drawer == nil ? Self.feetLine : Self.feetLineWithDrawer) * fullHeight - insets.top
+            let feetY = (drawer == nil && !piano ? Self.feetLine : Self.feetLineWithDrawer) * fullHeight - insets.top
             // Redraw every second so mood follows the clock (poops turning into anger).
             TimelineView(.periodic(from: .now, by: 1)) { ctx in
                 let mood = store.mood(at: ctx.date)
@@ -116,6 +118,13 @@ struct TractorTrip: Identifiable {
                         TractorDrive(leftToRight: trip.leftToRight, width: geo.size.width,
                                      groundY: Self.floorLine * fullHeight - insets.top + 14) { tractor = nil }
                             .id(trip.id)
+                    }
+                    if piano, petFrame != .zero {
+                        let h = petFrame.height * 0.62
+                        ToyPiano()
+                            .frame(height: h)
+                            .position(x: max(petFrame.minX - 10, h * 0.55), y: petFrame.maxY - h / 2 - 4)
+                            .transition(.scale(scale: 0.05, anchor: .bottom).combined(with: .opacity))
                     }
                     if dummyShown, petFrame != .zero {
                         let h = petFrame.height * 0.85
@@ -150,7 +159,7 @@ struct TractorTrip: Identifiable {
                         }
                         Spacer()
                         HStack(spacing: 12) {
-                            if store.state.inSpace, drawer == nil, !traveling {
+                            if store.state.inSpace, drawer == nil, !piano, !traveling {
                                 Button { returnToEarth() } label: {
                                     Text("BACK TO EARTH").font(.pixel(16)).padding(.horizontal, 8)
                                 }
@@ -159,7 +168,7 @@ struct TractorTrip: Identifiable {
                                 .transition(.scale(scale: 0.6).combined(with: .opacity))
                                 .accessibilityIdentifier("space.return")
                             }
-                            if laserOn, drawer == nil {
+                            if laserOn, drawer == nil, !piano {
                                 Button { laserOff() } label: {
                                     Text("LASER OFF").font(.pixel(16)).padding(.horizontal, 8)
                                 }
@@ -169,7 +178,7 @@ struct TractorTrip: Identifiable {
                                 .accessibilityIdentifier("laser.off")
                             }
                         }
-                        if drawer == nil {
+                        if drawer == nil, !piano {
                             actions
                                 .padding(.horizontal, 16).padding(.bottom, 8)
                                 .transition(.move(edge: .bottom).combined(with: .opacity))
@@ -181,6 +190,14 @@ struct TractorTrip: Identifiable {
                             Spacer()
                             drawerView(drawer)
                                 .readFrame(in: Self.space) { drawerFrame = $0 }
+                        }
+                        .transition(.offset(y: 460))
+                    }
+
+                    if piano {
+                        VStack(spacing: 0) {
+                            Spacer()
+                            PianoPanel(onNote: pianoNote, onSong: pianoSong, onClose: closePiano)
                         }
                         .transition(.offset(y: 460))
                     }
@@ -848,7 +865,9 @@ struct TractorTrip: Identifiable {
         case .performed:
             say(Lines.trick(trick))
             Sounds.shared.play(named: trick.sound)
-            if trick.motion == "laser" {
+            if trick.motion == "piano" {
+                openPiano()
+            } else if trick.motion == "laser" {
                 run(.laser)
                 withAnimation(.spring(duration: 0.3)) { laserOn = true }
                 // Ships come to be blasted right away.
@@ -902,6 +921,7 @@ struct TractorTrip: Identifiable {
     /// Rocket: blasts off the top of the screen, the room turns into space, and the pet drifts down into
     /// view to float there. It stays (saved) until BACK TO EARTH.
     private func blastOff() {
+        if piano { closePiano() }
         guard petFrame != .zero else { return }
         stopPurring(silently: true)
         traveling = true
@@ -960,6 +980,7 @@ struct TractorTrip: Identifiable {
 
     /// Tapped the moon: zoom off toward it, then drift down gently onto the surface (low gravity).
     private func flyToMoon() {
+        if piano { closePiano() }
         guard !traveling, store.state.inSpace, !store.state.onMoon, petFrame != .zero else { return }
         stopPurring(silently: true)
         traveling = true
@@ -992,6 +1013,40 @@ struct TractorTrip: Identifiable {
     }
 
     private func laserOffIfOn() { if laserOn { laserOff() } }
+
+    // MARK: Piano
+
+    private func openPiano() {
+        laserOffIfOn()
+        Sounds.shared.hush(true)
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { drawer = nil; piano = true }
+    }
+
+    private func closePiano() {
+        Sounds.shared.hush(false)
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.85)) { piano = false }
+    }
+
+    /// The pet bops along and a note floats up for every key.
+    private func pianoNote(_ note: String) {
+        guard petFrame != .zero else { return }
+        burst(.note, at: CGPoint(x: petFrame.midX + .random(in: -petFrame.width * 0.35...petFrame.width * 0.35),
+                                 y: petFrame.minY + .random(in: 0...petFrame.height * 0.2)))
+        run(.piano)
+    }
+
+    private func pianoSong(_ song: Song) {
+        say("*BRAVO!*")
+        Sounds.shared.play(.boing)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        run(.jump)
+        guard petFrame != .zero else { return }
+        for i in 0..<6 {
+            let a = Double(i) / 6 * 2 * .pi
+            burst(i.isMultiple(of: 2) ? .star : .note,
+                  at: CGPoint(x: petFrame.midX + cos(a) * petFrame.width * 0.6, y: petFrame.midY + sin(a) * petFrame.height * 0.5))
+        }
+    }
 
     // MARK: Kung fu dummy
 

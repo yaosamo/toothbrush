@@ -24,7 +24,7 @@ struct GameStoreTests {
         let c = Catalog.bundled
         #expect(c.items(in: .food).count >= 200)
         let tricks = c.items(in: .action)
-        #expect(tricks.map(\.id) == ["act_jump", "act_rocket", "act_palm_strike", "act_high_kick", "act_flying_kick", "act_laser"])
+        #expect(tricks.map(\.id) == ["act_jump", "act_rocket", "act_palm_strike", "act_high_kick", "act_flying_kick", "act_laser", "act_piano"])
         // Only places with real art.
         for p in c.items(in: .location) { #expect(p.sprite != nil, "\(p.id) has no art") }
         for t in tricks { #expect(PetMotion(rawValue: t.motion ?? "") != nil, "\(t.id) has unknown motion") }
@@ -432,6 +432,17 @@ struct GameStoreTests {
         #expect(b.state == saved)
     }
 
+    @Test func carolsFitThePianosKeys() {
+        #expect(Song.all.count >= 5)
+        for song in Song.all {
+            #expect(song.steps.count >= 8, "\(song.id) is too short")
+            for s in song.steps {
+                #expect(Song.keys.contains(s.note), "\(song.id): no key for \(s.note)")
+                #expect(Bundle.main.url(forResource: "piano_\(s.note)", withExtension: "wav") != nil, "no sound for \(s.note)")
+            }
+        }
+    }
+
     @Test func debugTricksUnlockAndLockAgain() {
         let s = makeStore()
         s.debugUnlockAll(.action)
@@ -712,7 +723,7 @@ struct PandaSpriteTests {
 
         #expect(wearables.count == 50)
         #expect(foods.count >= 200)
-        #expect(tricks.count == 6)  // Jump, Rocket, three kung fu moves and Laser Eyes
+        #expect(tricks.count == 7)  // Jump, Rocket, three kung fu moves, Laser Eyes and Piano
 
         for item in wearables + foods + tricks {
             let name = item.sprite ?? ""
