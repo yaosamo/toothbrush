@@ -17,9 +17,7 @@ A simple 2D pixel-art pet game for kids, played on iPhone: brush your teeth to e
 
    **Kung fu**: **Palm Strike**, **High Kick** and **Flying Kick** hold real poses (paw out, leg out) while they play, with a punchy hit sound.
 
-   **Laser Eyes**: the eyes glow red. Press anywhere on the scene and a beam fires from the eyes: drag to cut a line through the wall, hold still to burn deeper. Cuts glow white-hot and cool through yellow, orange and red into black, charred, sooty scars with smouldering embers; sparks fly and smoke rises where the beam touches. Burns are never removed while it's on; **LASER OFF** clears them.
-
-   **Alien ships**: while floating in space, a wave of 8 ships (our own arcade-style designs) swoops in one by one, sways in formation, takes turns diving down in loops, and flies off after ~30 s. With Laser Eyes on, the beam blows up any ship it touches; blast them all for a cheer.
+   **Laser Eyes**: the eyes glow red and every tap on the scene fires a beam that burns a pixel hole with flickering, burning edges. Holes are never removed while it's on; **LASER OFF** clears them. While it's on, waves of 8 alien ships (our own arcade-style designs) keep swooping in, anywhere: they hold formation, take turns diving at the pet, and leave after ~30 s, with the next wave 2 s later. A zap that crosses or hits a ship blows it up; blast them all for a cheer.
 
 Now and then a blue tractor drives across the back of the room (tap it and it pops a wheelie). In the drawers, food you've had before but ran out of shows faded with its name; only things you've never had are dark "???" silhouettes.
 

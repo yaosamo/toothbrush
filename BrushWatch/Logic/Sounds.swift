@@ -16,8 +16,6 @@ final class Sounds {
         case hit
         /// Laser Eyes zap (generated).
         case laser
-        /// The beam's hum while it's burning (loops).
-        case laserHum
         /// A spaceship blown up by the laser.
         case boom
         /// Germs brushed away, one per exit: spins off, squashed flat, rockets away, boing-pops, faints.

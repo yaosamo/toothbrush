@@ -34,9 +34,8 @@ struct Rules {
     var alienEvery: ClosedRange<TimeInterval> = 45...120
     var alienCandies = ["food_candy", "food_lollipop", "food_gummy_bears", "food_chocolate_bar", "food_cotton_candy", "food_star_candy"]
 
-    /// While floating in space, a wave of alien ships swoops in every so often (blast them with Laser Eyes).
-    var shipsFirst: ClosedRange<TimeInterval> = 10...20
-    var shipsEvery: ClosedRange<TimeInterval> = 45...90
+    /// With Laser Eyes on, waves of alien ships keep swooping in to be blasted: a new one this long after the last.
+    var shipsGap: TimeInterval = 2
 
     /// How many moon rocks there are to find. The first landing finds a gift with one (a random design);
     /// once they're all found, the Moon has no more gifts. The museum shelf has this many spots.
@@ -68,8 +67,6 @@ struct Rules {
         r.tractorEvery = 12...20
         r.alienFirst = 4...6
         r.alienEvery = 15...20
-        r.shipsFirst = 3...4
-        r.shipsEvery = 40...50
         return r
     }()
 

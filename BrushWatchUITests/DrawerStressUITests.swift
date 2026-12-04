@@ -295,9 +295,9 @@ final class MoonUITests: XCTestCase {
 }
 
 final class ShipsUITests: XCTestCase {
-    func testLaserBlowsUpShipsInSpace() {
+    func testLaserBringsShipsToBlast() {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-fast"]
+        app.launchArguments = ["-uiTesting"]
         app.launch()
         let any = app.descendants(matching: .any)
         func shot(_ name: String) {
@@ -306,25 +306,28 @@ final class ShipsUITests: XCTestCase {
             }
         }
         XCTAssertTrue(any["pet"].waitForExistence(timeout: 5))
+        let ships = app.descendants(matching: .any).matching(identifier: "ship")
         any["open.tricks"].tap()
-        XCTAssertTrue(any["tile.act_rocket"].waitForExistence(timeout: 3))
-        any["tile.act_rocket"].tap()
-        // Tricks wait until the pet has arrived in space.
-        RunLoop.current.run(until: Date().addingTimeInterval(3.5))
+        XCTAssertTrue(any["tile.act_laser"].waitForExistence(timeout: 3))
+        RunLoop.current.run(until: Date().addingTimeInterval(3))
+        XCTAssertFalse(ships.firstMatch.exists, "ships before the laser is on")
         any["tile.act_laser"].tap()
         RunLoop.current.run(until: Date().addingTimeInterval(0.6))
         any["drawer.close"].tap()
-        let ships = app.descendants(matching: .any).matching(identifier: "ship")
-        XCTAssertTrue(ships.firstMatch.waitForExistence(timeout: 15), "no ships came")
+        XCTAssertTrue(ships.firstMatch.waitForExistence(timeout: 4), "laser on, but no ships came")
         RunLoop.current.run(until: Date().addingTimeInterval(4))  // let them settle into formation
         shot("ships-formation")
         let before = ships.count
         XCTAssertGreaterThan(before, 0)
         let f = ships.element(boundBy: 0).frame
-        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY)).press(forDuration: 0.8)
+        app.coordinate(withNormalizedOffset: .zero).withOffset(CGVector(dx: f.midX, dy: f.midY)).tap()
         RunLoop.current.run(until: Date().addingTimeInterval(0.15))
         shot("ships-boom")
         XCTAssertLessThan(ships.count, before, "the laser didn't blow up the ship")
+        // Laser off: the ships go.
+        any["laser.off"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.8))
+        XCTAssertFalse(ships.firstMatch.exists, "ships still there with the laser off")
     }
 }
 
@@ -355,19 +358,12 @@ final class LaserUITests: XCTestCase {
             RunLoop.current.run(until: Date().addingTimeInterval(0.35))
             XCTAssertEqual(target.value as? String, "\(i + 1)", "tap \(i) at (\(x), \(y)) burned no hole")
         }
-        // Hold, then drag: cuts a burning line across the wall and burns deeper where it lingers.
-        app.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: 0.18))
-            .press(forDuration: 0.7, thenDragTo: app.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: 0.36)),
-                   withVelocity: .slow, thenHoldForDuration: 0.6)
-        XCTAssertEqual(target.value as? String, "5")
-        shot("laser-beam")
-        // Lots more burns: none of the old ones go away.
+        // Lots more holes: none of the old ones go away.
         for i in 0..<20 {
             app.coordinate(withNormalizedOffset: CGVector(dx: 0.1 + 0.08 * Double(i % 10), dy: i < 10 ? 0.14 : 0.26)).tap()
         }
         RunLoop.current.run(until: Date().addingTimeInterval(0.6))
-        XCTAssertEqual(target.value as? String, "25", "burns were removed")
-        RunLoop.current.run(until: Date().addingTimeInterval(3.5))
+        XCTAssertEqual(target.value as? String, "24", "holes were removed")
         shot("laser-holes")
         off.tap()
         RunLoop.current.run(until: Date().addingTimeInterval(0.8))
