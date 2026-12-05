@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "item_food_star_macaron.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

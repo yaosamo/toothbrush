@@ -26,9 +26,13 @@ struct PetView: View {
     var onGrab: ((ItemCategory, _ at: CGPoint, _ from: CGPoint) -> Void)?
     var onRelease: ((ItemCategory, _ at: CGPoint, _ from: CGPoint) -> Void)?
 
-    /// Accessories drawn behind the panda's body (backpack, wings, cape).
+    /// Accessories drawn behind the panda's body (backpack, wings, capes, shells, jetpack).
     private static let backAccessories: Set<String> = [
-        "acc_backpack", "acc_angel_wings", "acc_super_cape"
+        "acc_backpack", "acc_angel_wings", "acc_super_cape",
+        "acc_jetpack", "acc_bat_wings", "acc_butterfly_wings", "acc_dragon_wings",
+        "acc_fairy_wings", "acc_snail_shell", "acc_turtle_shell", "acc_wizard_cape",
+        "acc_royal_cape", "acc_peacock_wings", "acc_windup_key", "acc_propeller_pack",
+        "acc_surfboard", "acc_arrow_quiver"
     ]
 
     var body: some View {
@@ -109,9 +113,15 @@ struct PetView: View {
 
     private func accessoryGrabPosition(for id: String, ox: CGFloat, oy: CGFloat, px: CGFloat) -> CGPoint {
         switch id {
-        case "acc_sunglasses": return CGPoint(x: ox + 11 * px, y: oy + 9.5 * px)
-        case "acc_scarf", "acc_bow_tie", "acc_medal": return CGPoint(x: ox + 11 * px, y: oy + 16.5 * px)
-        case "acc_skateboard": return CGPoint(x: ox + 11 * px, y: oy + 25.5 * px)
+        case "acc_sunglasses", "acc_monocle", "acc_groucho_glasses", "acc_snorkel_mask",
+             "acc_vr_headset", "acc_3d_glasses", "acc_heart_shades", "acc_star_shades":
+            return CGPoint(x: ox + 11 * px, y: oy + 9.5 * px)
+        case "acc_scarf", "acc_bow_tie", "acc_medal", "acc_gold_chain":
+            return CGPoint(x: ox + 11 * px, y: oy + 16.5 * px)
+        case "acc_shoulder_nest":
+            return CGPoint(x: ox + 2.5 * px, y: oy + 16 * px)
+        case "acc_skateboard":
+            return CGPoint(x: ox + 11 * px, y: oy + 25.5 * px)
         default: return CGPoint(x: ox + 19.5 * px, y: oy + 16 * px)
         }
     }

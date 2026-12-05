@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "item_head_pharaoh.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

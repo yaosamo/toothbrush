@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "item_acc_plunger_staff.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

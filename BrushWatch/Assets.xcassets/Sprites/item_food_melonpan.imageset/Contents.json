@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "item_food_melonpan.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

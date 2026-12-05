@@ -2219,6 +2219,1896 @@
    "rarity": "epic",
    "motion": "detector",
    "sprite": "item_act_detector"
+  },
+  {
+   "id": "food_taiyaki",
+   "name": "Taiyaki",
+   "category": "food",
+   "rarity": "rare",
+   "glyph": "🐟",
+   "color": "#D9924A",
+   "sprite": "item_food_taiyaki"
+  },
+  {
+   "id": "food_takoyaki",
+   "name": "Takoyaki",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🧆",
+   "color": "#C97E3B",
+   "sprite": "item_food_takoyaki"
+  },
+  {
+   "id": "food_matcha_roll",
+   "name": "Matcha Roll",
+   "category": "food",
+   "rarity": "rare",
+   "glyph": "🍵",
+   "color": "#64A84E",
+   "sprite": "item_food_matcha_roll"
+  },
+  {
+   "id": "food_smore",
+   "name": "S'more",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🍫",
+   "color": "#D49B54",
+   "sprite": "item_food_smore"
+  },
+  {
+   "id": "food_banana_split",
+   "name": "Banana Split",
+   "category": "food",
+   "rarity": "epic",
+   "glyph": "🍨",
+   "color": "#F7DC59",
+   "sprite": "item_food_banana_split"
+  },
+  {
+   "id": "food_lobster",
+   "name": "Lobster",
+   "category": "food",
+   "rarity": "epic",
+   "glyph": "🦞",
+   "color": "#E03E2D",
+   "sprite": "item_food_lobster"
+  },
+  {
+   "id": "food_king_crab",
+   "name": "King Crab",
+   "category": "food",
+   "rarity": "epic",
+   "glyph": "🦀",
+   "color": "#EB5234",
+   "sprite": "item_food_king_crab"
+  },
+  {
+   "id": "food_oyster_pearl",
+   "name": "Pearl Oyster",
+   "category": "food",
+   "rarity": "legendary",
+   "glyph": "🦪",
+   "color": "#A3B4C7",
+   "sprite": "item_food_oyster_pearl"
+  },
+  {
+   "id": "food_caviar_jar",
+   "name": "Caviar Jar",
+   "category": "food",
+   "rarity": "legendary",
+   "glyph": "🫙",
+   "color": "#2A324B",
+   "sprite": "item_food_caviar_jar"
+  },
+  {
+   "id": "food_black_truffle",
+   "name": "Black Truffle",
+   "category": "food",
+   "rarity": "epic",
+   "glyph": "🍄",
+   "color": "#45393A",
+   "sprite": "item_food_black_truffle"
+  },
+  {
+   "id": "food_baklava",
+   "name": "Baklava",
+   "category": "food",
+   "rarity": "rare",
+   "glyph": "🍯",
+   "color": "#DFA43E",
+   "sprite": "item_food_baklava"
+  },
+  {
+   "id": "food_cannoli",
+   "name": "Cannoli",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🥐",
+   "color": "#C98944",
+   "sprite": "item_food_cannoli"
+  },
+  {
+   "id": "food_eclair",
+   "name": "Eclair",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🍫",
+   "color": "#5C3624",
+   "sprite": "item_food_eclair"
+  },
+  {
+   "id": "food_pavlova",
+   "name": "Pavlova",
+   "category": "food",
+   "rarity": "rare",
+   "glyph": "🍓",
+   "color": "#FFF6EB",
+   "sprite": "item_food_pavlova"
+  },
+  {
+   "id": "food_crepe",
+   "name": "Berry Crepe",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🥞",
+   "color": "#F2CF88",
+   "sprite": "item_food_crepe"
+  },
+  {
+   "id": "food_stroopwafel",
+   "name": "Stroopwafel",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🧇",
+   "color": "#C78A42",
+   "sprite": "item_food_stroopwafel"
+  },
+  {
+   "id": "food_samosa",
+   "name": "Samosa",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🥟",
+   "color": "#E0A443",
+   "sprite": "item_food_samosa"
+  },
+  {
+   "id": "food_khachapuri",
+   "name": "Khachapuri",
+   "category": "food",
+   "rarity": "rare",
+   "glyph": "🧀",
+   "color": "#E5A94C",
+   "sprite": "item_food_khachapuri"
+  },
+  {
+   "id": "food_borscht",
+   "name": "Borscht",
+   "category": "food",
+   "rarity": "rare",
+   "glyph": "🥣",
+   "color": "#B82442",
+   "sprite": "item_food_borscht"
+  },
+  {
+   "id": "food_pelmeni",
+   "name": "Pelmeni",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🥟",
+   "color": "#F0DFB8",
+   "sprite": "item_food_pelmeni"
+  },
+  {
+   "id": "food_blini",
+   "name": "Blini",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🥞",
+   "color": "#EAB958",
+   "sprite": "item_food_blini"
+  },
+  {
+   "id": "food_shakshuka",
+   "name": "Shakshuka",
+   "category": "food",
+   "rarity": "rare",
+   "glyph": "🍳",
+   "color": "#D93D2B",
+   "sprite": "item_food_shakshuka"
+  },
+  {
+   "id": "food_poke_bowl",
+   "name": "Poke Bowl",
+   "category": "food",
+   "rarity": "rare",
+   "glyph": "🥗",
+   "color": "#F2796B",
+   "sprite": "item_food_poke_bowl"
+  },
+  {
+   "id": "food_bibimbap",
+   "name": "Bibimbap",
+   "category": "food",
+   "rarity": "rare",
+   "glyph": "🍲",
+   "color": "#D95D39",
+   "sprite": "item_food_bibimbap"
+  },
+  {
+   "id": "food_kimchi_jar",
+   "name": "Kimchi Jar",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🌶️",
+   "color": "#D63A2F",
+   "sprite": "item_food_kimchi_jar"
+  },
+  {
+   "id": "food_katsu_sando",
+   "name": "Katsu Sando",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🥪",
+   "color": "#F2DFB6",
+   "sprite": "item_food_katsu_sando"
+  },
+  {
+   "id": "food_matcha_latte",
+   "name": "Matcha Latte",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🍵",
+   "color": "#74B858",
+   "sprite": "item_food_matcha_latte"
+  },
+  {
+   "id": "food_root_beer_float",
+   "name": "Root Beer Float",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🍺",
+   "color": "#7A3F20",
+   "sprite": "item_food_root_beer_float"
+  },
+  {
+   "id": "food_milkshake",
+   "name": "Pink Milkshake",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🥤",
+   "color": "#FF9BC0",
+   "sprite": "item_food_milkshake"
+  },
+  {
+   "id": "food_boba_parfait",
+   "name": "Boba Parfait",
+   "category": "food",
+   "rarity": "rare",
+   "glyph": "🧋",
+   "color": "#D9A875",
+   "sprite": "item_food_boba_parfait"
+  },
+  {
+   "id": "food_candy_apple",
+   "name": "Candy Apple",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🍎",
+   "color": "#E82C3E",
+   "sprite": "item_food_candy_apple"
+  },
+  {
+   "id": "food_gingerbread_man",
+   "name": "Gingerbread Man",
+   "category": "food",
+   "rarity": "rare",
+   "glyph": "🍪",
+   "color": "#BA6F34",
+   "sprite": "item_food_gingerbread_man"
+  },
+  {
+   "id": "food_candy_cane",
+   "name": "Candy Cane",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🍬",
+   "color": "#F23847",
+   "sprite": "item_food_candy_cane"
+  },
+  {
+   "id": "food_fruit_tart",
+   "name": "Fruit Tart",
+   "category": "food",
+   "rarity": "rare",
+   "glyph": "🥧",
+   "color": "#E0A458",
+   "sprite": "item_food_fruit_tart"
+  },
+  {
+   "id": "food_lemon_meringue",
+   "name": "Lemon Meringue",
+   "category": "food",
+   "rarity": "rare",
+   "glyph": "🍋",
+   "color": "#F7DE59",
+   "sprite": "item_food_lemon_meringue"
+  },
+  {
+   "id": "food_pumpkin_pie",
+   "name": "Pumpkin Pie",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🥧",
+   "color": "#E07828",
+   "sprite": "item_food_pumpkin_pie"
+  },
+  {
+   "id": "food_cosmic_donut",
+   "name": "Cosmic Donut",
+   "category": "food",
+   "rarity": "epic",
+   "glyph": "🍩",
+   "color": "#5B3FA8",
+   "sprite": "item_food_cosmic_donut"
+  },
+  {
+   "id": "food_lava_cake",
+   "name": "Lava Cake",
+   "category": "food",
+   "rarity": "epic",
+   "glyph": "🌋",
+   "color": "#4F2B20",
+   "sprite": "item_food_lava_cake"
+  },
+  {
+   "id": "food_ice_crystal_pop",
+   "name": "Ice Crystal Pop",
+   "category": "food",
+   "rarity": "epic",
+   "glyph": "🧊",
+   "color": "#6CE5FF",
+   "sprite": "item_food_ice_crystal_pop"
+  },
+  {
+   "id": "food_phoenix_wing",
+   "name": "Phoenix Wing",
+   "category": "food",
+   "rarity": "legendary",
+   "glyph": "🔥",
+   "color": "#FF6B2B",
+   "sprite": "item_food_phoenix_wing"
+  },
+  {
+   "id": "food_slime_jelly",
+   "name": "Slime Jelly",
+   "category": "food",
+   "rarity": "rare",
+   "glyph": "🟢",
+   "color": "#4CE07A",
+   "sprite": "item_food_slime_jelly"
+  },
+  {
+   "id": "food_galaxy_swirl",
+   "name": "Galaxy Swirl",
+   "category": "food",
+   "rarity": "legendary",
+   "glyph": "🌌",
+   "color": "#6E3EC4",
+   "sprite": "item_food_galaxy_swirl"
+  },
+  {
+   "id": "food_golden_croissant",
+   "name": "Gold Croissant",
+   "category": "food",
+   "rarity": "legendary",
+   "glyph": "🥐",
+   "color": "#FFD447",
+   "sprite": "item_food_golden_croissant"
+  },
+  {
+   "id": "food_unicorn_sundae",
+   "name": "Unicorn Sundae",
+   "category": "food",
+   "rarity": "epic",
+   "glyph": "🦄",
+   "color": "#FF85D5",
+   "sprite": "item_food_unicorn_sundae"
+  },
+  {
+   "id": "food_dragon_roll",
+   "name": "Dragon Roll",
+   "category": "food",
+   "rarity": "rare",
+   "glyph": "🍣",
+   "color": "#62B84A",
+   "sprite": "item_food_dragon_roll"
+  },
+  {
+   "id": "food_poutine",
+   "name": "Poutine",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🍟",
+   "color": "#E8B74B",
+   "sprite": "item_food_poutine"
+  },
+  {
+   "id": "food_elote",
+   "name": "Street Corn",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🌽",
+   "color": "#F5D042",
+   "sprite": "item_food_elote"
+  },
+  {
+   "id": "food_pretzel_dog",
+   "name": "Pretzel Dog",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🌭",
+   "color": "#B86B2B",
+   "sprite": "item_food_pretzel_dog"
+  },
+  {
+   "id": "food_melonpan",
+   "name": "Melonpan",
+   "category": "food",
+   "rarity": "common",
+   "glyph": "🍈",
+   "color": "#F2CE74",
+   "sprite": "item_food_melonpan"
+  },
+  {
+   "id": "food_star_macaron",
+   "name": "Star Macaron",
+   "category": "food",
+   "rarity": "epic",
+   "glyph": "⭐",
+   "color": "#FFE066",
+   "sprite": "item_food_star_macaron"
+  },
+  {
+   "id": "head_octopus",
+   "name": "Octopus Hat",
+   "category": "headgear",
+   "rarity": "epic",
+   "glyph": "🐙",
+   "color": "#E84A7F",
+   "sprite": "item_head_octopus"
+  },
+  {
+   "id": "head_bird_nest",
+   "name": "Bird Nest",
+   "category": "headgear",
+   "rarity": "epic",
+   "glyph": "🪺",
+   "color": "#9E6B3B",
+   "sprite": "item_head_bird_nest"
+  },
+  {
+   "id": "head_santa",
+   "name": "Santa Hat",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "🎅",
+   "color": "#E02E38",
+   "sprite": "item_head_santa"
+  },
+  {
+   "id": "head_feather_plume",
+   "name": "Feather Plume",
+   "category": "headgear",
+   "rarity": "epic",
+   "glyph": "🪶",
+   "color": "#2AB7CA",
+   "sprite": "item_head_feather_plume"
+  },
+  {
+   "id": "head_jester",
+   "name": "Jester Hat",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "🃏",
+   "color": "#8E44AD",
+   "sprite": "item_head_jester"
+  },
+  {
+   "id": "head_knight_helm",
+   "name": "Knight Helmet",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "⚔️",
+   "color": "#9AA6B8",
+   "sprite": "item_head_knight_helm"
+  },
+  {
+   "id": "head_diving_helm",
+   "name": "Diving Helmet",
+   "category": "headgear",
+   "rarity": "epic",
+   "glyph": "🤿",
+   "color": "#C98B32",
+   "sprite": "item_head_diving_helm"
+  },
+  {
+   "id": "head_astro_dome",
+   "name": "Astro Bubble",
+   "category": "headgear",
+   "rarity": "epic",
+   "glyph": "🧑‍🚀",
+   "color": "#A3E4FF",
+   "sprite": "item_head_astro_dome"
+  },
+  {
+   "id": "head_frog_hood",
+   "name": "Frog Hat",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "🐸",
+   "color": "#58C24A",
+   "sprite": "item_head_frog_hood"
+  },
+  {
+   "id": "head_mushroom_cap",
+   "name": "Toadstool Cap",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "🍄",
+   "color": "#E63946",
+   "sprite": "item_head_mushroom_cap"
+  },
+  {
+   "id": "head_ufo_saucer",
+   "name": "Hovering UFO",
+   "category": "headgear",
+   "rarity": "legendary",
+   "glyph": "🛸",
+   "color": "#7E8FA6",
+   "sprite": "item_head_ufo_saucer"
+  },
+  {
+   "id": "head_volcano",
+   "name": "Mini Volcano",
+   "category": "headgear",
+   "rarity": "legendary",
+   "glyph": "🌋",
+   "color": "#5E453B",
+   "sprite": "item_head_volcano"
+  },
+  {
+   "id": "head_jellyfish",
+   "name": "Jellyfish Hat",
+   "category": "headgear",
+   "rarity": "epic",
+   "glyph": "🪼",
+   "color": "#D48CFF",
+   "sprite": "item_head_jellyfish"
+  },
+  {
+   "id": "head_fishbowl",
+   "name": "Goldfish Bowl",
+   "category": "headgear",
+   "rarity": "legendary",
+   "glyph": "🐠",
+   "color": "#7AD7F0",
+   "sprite": "item_head_fishbowl"
+  },
+  {
+   "id": "head_cactus",
+   "name": "Blooming Cactus",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "🌵",
+   "color": "#43A047",
+   "sprite": "item_head_cactus"
+  },
+  {
+   "id": "head_disco_ball",
+   "name": "Disco Ball",
+   "category": "headgear",
+   "rarity": "epic",
+   "glyph": "🪩",
+   "color": "#C8D6E5",
+   "sprite": "item_head_disco_ball"
+  },
+  {
+   "id": "head_tv_antenna",
+   "name": "TV Antenna",
+   "category": "headgear",
+   "rarity": "epic",
+   "glyph": "📺",
+   "color": "#576574",
+   "sprite": "item_head_tv_antenna"
+  },
+  {
+   "id": "head_samurai_kabuto",
+   "name": "Samurai Kabuto",
+   "category": "headgear",
+   "rarity": "epic",
+   "glyph": "⛩️",
+   "color": "#2C3A47",
+   "sprite": "item_head_samurai_kabuto"
+  },
+  {
+   "id": "head_pirate_tricorne",
+   "name": "Pirate Hat",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "🏴‍☠️",
+   "color": "#2E2833",
+   "sprite": "item_head_pirate_tricorne"
+  },
+  {
+   "id": "head_cheese_wedge",
+   "name": "Cheese Wedge",
+   "category": "headgear",
+   "rarity": "common",
+   "glyph": "🧀",
+   "color": "#F7C948",
+   "sprite": "item_head_cheese_wedge"
+  },
+  {
+   "id": "head_banana_peel",
+   "name": "Banana Peel",
+   "category": "headgear",
+   "rarity": "common",
+   "glyph": "🍌",
+   "color": "#FFE047",
+   "sprite": "item_head_banana_peel"
+  },
+  {
+   "id": "head_plunger",
+   "name": "Toilet Plunger",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "🪠",
+   "color": "#D9433B",
+   "sprite": "item_head_plunger"
+  },
+  {
+   "id": "head_fries_crown",
+   "name": "Fries Box Hat",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "🍟",
+   "color": "#E63939",
+   "sprite": "item_head_fries_crown"
+  },
+  {
+   "id": "head_witch_hat",
+   "name": "Witch Hat",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "🧙",
+   "color": "#3A2352",
+   "sprite": "item_head_witch_hat"
+  },
+  {
+   "id": "head_reindeer_antlers",
+   "name": "Reindeer Antlers",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "🦌",
+   "color": "#8C5830",
+   "sprite": "item_head_reindeer_antlers"
+  },
+  {
+   "id": "head_shark_fin",
+   "name": "Shark Fin",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "🦈",
+   "color": "#5C7A99",
+   "sprite": "item_head_shark_fin"
+  },
+  {
+   "id": "head_bunny_ears",
+   "name": "Bunny Ears",
+   "category": "headgear",
+   "rarity": "common",
+   "glyph": "🐰",
+   "color": "#FFF5F7",
+   "sprite": "item_head_bunny_ears"
+  },
+  {
+   "id": "head_cat_ears",
+   "name": "Neon Cat Ears",
+   "category": "headgear",
+   "rarity": "common",
+   "glyph": "🐱",
+   "color": "#FF69B4",
+   "sprite": "item_head_cat_ears"
+  },
+  {
+   "id": "head_unicorn_horn",
+   "name": "Unicorn Horn",
+   "category": "headgear",
+   "rarity": "epic",
+   "glyph": "🦄",
+   "color": "#FFD447",
+   "sprite": "item_head_unicorn_horn"
+  },
+  {
+   "id": "head_propeller_cap",
+   "name": "Propeller Cap",
+   "category": "headgear",
+   "rarity": "common",
+   "glyph": "🧢",
+   "color": "#3498DB",
+   "sprite": "item_head_propeller_cap"
+  },
+  {
+   "id": "head_sombrero",
+   "name": "Fiesta Sombrero",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "🌮",
+   "color": "#F2C14E",
+   "sprite": "item_head_sombrero"
+  },
+  {
+   "id": "head_pharaoh",
+   "name": "Pharaoh Crown",
+   "category": "headgear",
+   "rarity": "epic",
+   "glyph": "🏺",
+   "color": "#F5C644",
+   "sprite": "item_head_pharaoh"
+  },
+  {
+   "id": "head_centurion",
+   "name": "Roman Plume",
+   "category": "headgear",
+   "rarity": "epic",
+   "glyph": "🛡️",
+   "color": "#D92B2B",
+   "sprite": "item_head_centurion"
+  },
+  {
+   "id": "head_traffic_cone",
+   "name": "Traffic Cone",
+   "category": "headgear",
+   "rarity": "common",
+   "glyph": "🚧",
+   "color": "#FF6B1A",
+   "sprite": "item_head_traffic_cone"
+  },
+  {
+   "id": "head_watermelon_helm",
+   "name": "Melon Helmet",
+   "category": "headgear",
+   "rarity": "common",
+   "glyph": "🍉",
+   "color": "#3CA648",
+   "sprite": "item_head_watermelon_helm"
+  },
+  {
+   "id": "head_beehive",
+   "name": "Beehive Hat",
+   "category": "headgear",
+   "rarity": "epic",
+   "glyph": "🐝",
+   "color": "#F0B429",
+   "sprite": "item_head_beehive"
+  },
+  {
+   "id": "head_teapot",
+   "name": "Teapot Hat",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "🫖",
+   "color": "#48A9A6",
+   "sprite": "item_head_teapot"
+  },
+  {
+   "id": "head_flowerpot",
+   "name": "Daisy Pot",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "🌼",
+   "color": "#C96A3B",
+   "sprite": "item_head_flowerpot"
+  },
+  {
+   "id": "head_paper_boat",
+   "name": "Origami Boat",
+   "category": "headgear",
+   "rarity": "common",
+   "glyph": "⛵",
+   "color": "#EEF4FA",
+   "sprite": "item_head_paper_boat"
+  },
+  {
+   "id": "head_raincloud",
+   "name": "Storm Cloud",
+   "category": "headgear",
+   "rarity": "epic",
+   "glyph": "⛈️",
+   "color": "#7F8FA6",
+   "sprite": "item_head_raincloud"
+  },
+  {
+   "id": "head_angel_halo",
+   "name": "Golden Halo",
+   "category": "headgear",
+   "rarity": "legendary",
+   "glyph": "😇",
+   "color": "#FFE047",
+   "sprite": "item_head_angel_halo"
+  },
+  {
+   "id": "head_devil_horns",
+   "name": "Devil Horns",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "😈",
+   "color": "#D92638",
+   "sprite": "item_head_devil_horns"
+  },
+  {
+   "id": "head_dino_crest",
+   "name": "Dino Hood",
+   "category": "headgear",
+   "rarity": "epic",
+   "glyph": "🦖",
+   "color": "#3FA65C",
+   "sprite": "item_head_dino_crest"
+  },
+  {
+   "id": "head_mini_panda",
+   "name": "Mini Panda",
+   "category": "headgear",
+   "rarity": "legendary",
+   "glyph": "🐼",
+   "color": "#FFFDF7",
+   "sprite": "item_head_mini_panda"
+  },
+  {
+   "id": "head_sushi_hat",
+   "name": "Nigiri Hat",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "🍣",
+   "color": "#FF784F",
+   "sprite": "item_head_sushi_hat"
+  },
+  {
+   "id": "head_ice_cream",
+   "name": "Dropped Cone",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "🍦",
+   "color": "#FF94C2",
+   "sprite": "item_head_ice_cream"
+  },
+  {
+   "id": "head_birthday_cake",
+   "name": "Birthday Cake",
+   "category": "headgear",
+   "rarity": "epic",
+   "glyph": "🎂",
+   "color": "#FFB7CE",
+   "sprite": "item_head_birthday_cake"
+  },
+  {
+   "id": "head_crystal_crown",
+   "name": "Crystal Tiara",
+   "category": "headgear",
+   "rarity": "legendary",
+   "glyph": "💎",
+   "color": "#64E8FF",
+   "sprite": "item_head_crystal_crown"
+  },
+  {
+   "id": "head_pirate_bandana",
+   "name": "Skull Bandana",
+   "category": "headgear",
+   "rarity": "common",
+   "glyph": "☠️",
+   "color": "#C92A2A",
+   "sprite": "item_head_pirate_bandana"
+  },
+  {
+   "id": "head_laurel_wreath",
+   "name": "Laurel Wreath",
+   "category": "headgear",
+   "rarity": "rare",
+   "glyph": "🌿",
+   "color": "#52B84A",
+   "sprite": "item_head_laurel_wreath"
+  },
+  {
+   "id": "pants_wooden_barrel",
+   "name": "Wooden Barrel",
+   "category": "bottoms",
+   "rarity": "epic",
+   "glyph": "🛢️",
+   "color": "#9E6334",
+   "sprite": "item_pants_wooden_barrel"
+  },
+  {
+   "id": "pants_mermaid_tail",
+   "name": "Mermaid Tail",
+   "category": "bottoms",
+   "rarity": "legendary",
+   "glyph": "🧜",
+   "color": "#2EC4B6",
+   "sprite": "item_pants_mermaid_tail"
+  },
+  {
+   "id": "pants_octopus_legs",
+   "name": "Octopus Legs",
+   "category": "bottoms",
+   "rarity": "epic",
+   "glyph": "🐙",
+   "color": "#E84A7F",
+   "sprite": "item_pants_octopus_legs"
+  },
+  {
+   "id": "pants_bouncy_springs",
+   "name": "Spring Legs",
+   "category": "bottoms",
+   "rarity": "epic",
+   "glyph": "🌀",
+   "color": "#A3B4C7",
+   "sprite": "item_pants_bouncy_springs"
+  },
+  {
+   "id": "pants_clown_balloons",
+   "name": "Clown Bloomers",
+   "category": "bottoms",
+   "rarity": "rare",
+   "glyph": "🤡",
+   "color": "#FF5964",
+   "sprite": "item_pants_clown_balloons"
+  },
+  {
+   "id": "pants_dino_tail",
+   "name": "Dino Tail Pants",
+   "category": "bottoms",
+   "rarity": "epic",
+   "glyph": "🦖",
+   "color": "#43A047",
+   "sprite": "item_pants_dino_tail"
+  },
+  {
+   "id": "pants_pirate_pegleg",
+   "name": "Pirate Peg Leg",
+   "category": "bottoms",
+   "rarity": "rare",
+   "glyph": "🏴‍☠️",
+   "color": "#384B6E",
+   "sprite": "item_pants_pirate_pegleg"
+  },
+  {
+   "id": "pants_frog_flippers",
+   "name": "Frog Flippers",
+   "category": "bottoms",
+   "rarity": "rare",
+   "glyph": "🐸",
+   "color": "#58C24A",
+   "sprite": "item_pants_frog_flippers"
+  },
+  {
+   "id": "pants_rocket_boots",
+   "name": "Rocket Boots",
+   "category": "bottoms",
+   "rarity": "legendary",
+   "glyph": "🚀",
+   "color": "#E63946",
+   "sprite": "item_pants_rocket_boots"
+  },
+  {
+   "id": "pants_cloud_skirt",
+   "name": "Cloud Skirt",
+   "category": "bottoms",
+   "rarity": "epic",
+   "glyph": "☁️",
+   "color": "#F0F6FF",
+   "sprite": "item_pants_cloud_skirt"
+  },
+  {
+   "id": "pants_banana_skirt",
+   "name": "Banana Skirt",
+   "category": "bottoms",
+   "rarity": "rare",
+   "glyph": "🍌",
+   "color": "#FFE047",
+   "sprite": "item_pants_banana_skirt"
+  },
+  {
+   "id": "pants_genie_smoke",
+   "name": "Genie Smoke Tail",
+   "category": "bottoms",
+   "rarity": "legendary",
+   "glyph": "🧞",
+   "color": "#4EA8DE",
+   "sprite": "item_pants_genie_smoke"
+  },
+  {
+   "id": "pants_unicycle",
+   "name": "Unicycle Wheel",
+   "category": "bottoms",
+   "rarity": "epic",
+   "glyph": "🛞",
+   "color": "#E63946",
+   "sprite": "item_pants_unicycle"
+  },
+  {
+   "id": "pants_flowerpot_base",
+   "name": "Potted Plant",
+   "category": "bottoms",
+   "rarity": "epic",
+   "glyph": "🪴",
+   "color": "#C96A3B",
+   "sprite": "item_pants_flowerpot_base"
+  },
+  {
+   "id": "pants_ufo_beam",
+   "name": "Tractor Beam",
+   "category": "bottoms",
+   "rarity": "legendary",
+   "glyph": "🛸",
+   "color": "#52FF9A",
+   "sprite": "item_pants_ufo_beam"
+  },
+  {
+   "id": "pants_knight_greaves",
+   "name": "Steel Greaves",
+   "category": "bottoms",
+   "rarity": "rare",
+   "glyph": "🛡️",
+   "color": "#9AA6B8",
+   "sprite": "item_pants_knight_greaves"
+  },
+  {
+   "id": "pants_roller_skates",
+   "name": "Roller Skates",
+   "category": "bottoms",
+   "rarity": "rare",
+   "glyph": "🛼",
+   "color": "#FF69B4",
+   "sprite": "item_pants_roller_skates"
+  },
+  {
+   "id": "pants_wooden_stilts",
+   "name": "Circus Stilts",
+   "category": "bottoms",
+   "rarity": "rare",
+   "glyph": "🎪",
+   "color": "#C48241",
+   "sprite": "item_pants_wooden_stilts"
+  },
+  {
+   "id": "pants_cardboard_box",
+   "name": "Cardboard Box",
+   "category": "bottoms",
+   "rarity": "common",
+   "glyph": "📦",
+   "color": "#C99A63",
+   "sprite": "item_pants_cardboard_box"
+  },
+  {
+   "id": "pants_hula_skirt",
+   "name": "Hula Grass Skirt",
+   "category": "bottoms",
+   "rarity": "common",
+   "glyph": "🌺",
+   "color": "#64B844",
+   "sprite": "item_pants_hula_skirt"
+  },
+  {
+   "id": "pants_taco_shell",
+   "name": "Taco Pants",
+   "category": "bottoms",
+   "rarity": "epic",
+   "glyph": "🌮",
+   "color": "#F2C14E",
+   "sprite": "item_pants_taco_shell"
+  },
+  {
+   "id": "pants_flamingo_legs",
+   "name": "Flamingo Legs",
+   "category": "bottoms",
+   "rarity": "rare",
+   "glyph": "🦩",
+   "color": "#FF7AA8",
+   "sprite": "item_pants_flamingo_legs"
+  },
+  {
+   "id": "pants_shark_tail",
+   "name": "Shark Tail",
+   "category": "bottoms",
+   "rarity": "epic",
+   "glyph": "🦈",
+   "color": "#5C7A99",
+   "sprite": "item_pants_shark_tail"
+  },
+  {
+   "id": "pants_bee_stinger",
+   "name": "Bumblebee Pants",
+   "category": "bottoms",
+   "rarity": "rare",
+   "glyph": "🐝",
+   "color": "#FFD447",
+   "sprite": "item_pants_bee_stinger"
+  },
+  {
+   "id": "pants_spider_legs",
+   "name": "Spider Legs",
+   "category": "bottoms",
+   "rarity": "epic",
+   "glyph": "🕷️",
+   "color": "#2E2833",
+   "sprite": "item_pants_spider_legs"
+  },
+  {
+   "id": "pants_snowman_base",
+   "name": "Snowman Bottom",
+   "category": "bottoms",
+   "rarity": "rare",
+   "glyph": "⛄",
+   "color": "#F2F8FF",
+   "sprite": "item_pants_snowman_base"
+  },
+  {
+   "id": "pants_bubble_tub",
+   "name": "Bubble Tub",
+   "category": "bottoms",
+   "rarity": "epic",
+   "glyph": "🛁",
+   "color": "#8CE0FF",
+   "sprite": "item_pants_bubble_tub"
+  },
+  {
+   "id": "pants_slime_puddle",
+   "name": "Slime Legs",
+   "category": "bottoms",
+   "rarity": "epic",
+   "glyph": "🟢",
+   "color": "#4CE07A",
+   "sprite": "item_pants_slime_puddle"
+  },
+  {
+   "id": "pants_rainbow_tutu",
+   "name": "Rainbow Tutu",
+   "category": "bottoms",
+   "rarity": "epic",
+   "glyph": "🌈",
+   "color": "#FF6B9D",
+   "sprite": "item_pants_rainbow_tutu"
+  },
+  {
+   "id": "pants_checkered_race",
+   "name": "Checkered Pants",
+   "category": "bottoms",
+   "rarity": "common",
+   "glyph": "🏁",
+   "color": "#FFFFFF",
+   "sprite": "item_pants_checkered_race"
+  },
+  {
+   "id": "pants_cowboy_chaps",
+   "name": "Cowboy Chaps",
+   "category": "bottoms",
+   "rarity": "rare",
+   "glyph": "🤠",
+   "color": "#9E5A2B",
+   "sprite": "item_pants_cowboy_chaps"
+  },
+  {
+   "id": "pants_samurai_hakama",
+   "name": "Samurai Hakama",
+   "category": "bottoms",
+   "rarity": "rare",
+   "glyph": "⛩️",
+   "color": "#2D3A54",
+   "sprite": "item_pants_samurai_hakama"
+  },
+  {
+   "id": "pants_disco_flares",
+   "name": "Disco Flares",
+   "category": "bottoms",
+   "rarity": "rare",
+   "glyph": "🪩",
+   "color": "#9B5DE5",
+   "sprite": "item_pants_disco_flares"
+  },
+  {
+   "id": "pants_wizard_robe",
+   "name": "Starry Robe",
+   "category": "bottoms",
+   "rarity": "epic",
+   "glyph": "✨",
+   "color": "#3C2A7A",
+   "sprite": "item_pants_wizard_robe"
+  },
+  {
+   "id": "pants_mummy_wraps",
+   "name": "Mummy Wraps",
+   "category": "bottoms",
+   "rarity": "common",
+   "glyph": "🧻",
+   "color": "#E8DFC8",
+   "sprite": "item_pants_mummy_wraps"
+  },
+  {
+   "id": "pants_pogo_stick",
+   "name": "Pogo Stick",
+   "category": "bottoms",
+   "rarity": "epic",
+   "glyph": "⬆️",
+   "color": "#FF6B1A",
+   "sprite": "item_pants_pogo_stick"
+  },
+  {
+   "id": "pants_skis",
+   "name": "Snow Skis",
+   "category": "bottoms",
+   "rarity": "rare",
+   "glyph": "🎿",
+   "color": "#2A9DF4",
+   "sprite": "item_pants_skis"
+  },
+  {
+   "id": "pants_ice_skates",
+   "name": "Ice Skates",
+   "category": "bottoms",
+   "rarity": "common",
+   "glyph": "⛸️",
+   "color": "#D8F0FF",
+   "sprite": "item_pants_ice_skates"
+  },
+  {
+   "id": "pants_duck_feet",
+   "name": "Webbed Duck Feet",
+   "category": "bottoms",
+   "rarity": "common",
+   "glyph": "🦆",
+   "color": "#FF8C24",
+   "sprite": "item_pants_duck_feet"
+  },
+  {
+   "id": "pants_lobster_tail",
+   "name": "Lobster Tail",
+   "category": "bottoms",
+   "rarity": "epic",
+   "glyph": "🦞",
+   "color": "#E03E2D",
+   "sprite": "item_pants_lobster_tail"
+  },
+  {
+   "id": "pants_peacock_skirt",
+   "name": "Peacock Fan",
+   "category": "bottoms",
+   "rarity": "legendary",
+   "glyph": "🦚",
+   "color": "#1E90A8",
+   "sprite": "item_pants_peacock_skirt"
+  },
+  {
+   "id": "pants_dragon_tail",
+   "name": "Dragon Tail",
+   "category": "bottoms",
+   "rarity": "legendary",
+   "glyph": "🐉",
+   "color": "#D93829",
+   "sprite": "item_pants_dragon_tail"
+  },
+  {
+   "id": "pants_pumpkin_bloomers",
+   "name": "Pumpkin Pants",
+   "category": "bottoms",
+   "rarity": "rare",
+   "glyph": "🎃",
+   "color": "#F07824",
+   "sprite": "item_pants_pumpkin_bloomers"
+  },
+  {
+   "id": "pants_gift_box",
+   "name": "Gift Box Pants",
+   "category": "bottoms",
+   "rarity": "rare",
+   "glyph": "🎁",
+   "color": "#E63946",
+   "sprite": "item_pants_gift_box"
+  },
+  {
+   "id": "pants_jellyfish_skirt",
+   "name": "Jelly Tendrils",
+   "category": "bottoms",
+   "rarity": "epic",
+   "glyph": "🪼",
+   "color": "#D48CFF",
+   "sprite": "item_pants_jellyfish_skirt"
+  },
+  {
+   "id": "pants_moon_boots",
+   "name": "Moon Boots",
+   "category": "bottoms",
+   "rarity": "rare",
+   "glyph": "🥾",
+   "color": "#E8EEF5",
+   "sprite": "item_pants_moon_boots"
+  },
+  {
+   "id": "pants_sushi_wrap",
+   "name": "Nori Wrap",
+   "category": "bottoms",
+   "rarity": "common",
+   "glyph": "🍙",
+   "color": "#27402E",
+   "sprite": "item_pants_sushi_wrap"
+  },
+  {
+   "id": "pants_pineapple_shorts",
+   "name": "Pineapple Shorts",
+   "category": "bottoms",
+   "rarity": "common",
+   "glyph": "🍍",
+   "color": "#F5C644",
+   "sprite": "item_pants_pineapple_shorts"
+  },
+  {
+   "id": "pants_zebra_legs",
+   "name": "Zebra Pants",
+   "category": "bottoms",
+   "rarity": "common",
+   "glyph": "🦓",
+   "color": "#FFFFFF",
+   "sprite": "item_pants_zebra_legs"
+  },
+  {
+   "id": "pants_accordion",
+   "name": "Accordion Legs",
+   "category": "bottoms",
+   "rarity": "epic",
+   "glyph": "🪗",
+   "color": "#D9433B",
+   "sprite": "item_pants_accordion"
+  },
+  {
+   "id": "acc_shoulder_parrot",
+   "name": "Shoulder Parrot",
+   "category": "accessory",
+   "rarity": "epic",
+   "glyph": "🦜",
+   "color": "#E63946",
+   "sprite": "item_acc_shoulder_parrot"
+  },
+  {
+   "id": "acc_shoulder_nest",
+   "name": "Shoulder Nest",
+   "category": "accessory",
+   "rarity": "epic",
+   "glyph": "🪺",
+   "color": "#9E6B3B",
+   "sprite": "item_acc_shoulder_nest"
+  },
+  {
+   "id": "acc_ghost_buddy",
+   "name": "Ghost Buddy",
+   "category": "accessory",
+   "rarity": "epic",
+   "glyph": "👻",
+   "color": "#F0F6FF",
+   "sprite": "item_acc_ghost_buddy"
+  },
+  {
+   "id": "acc_dragon_buddy",
+   "name": "Mini Dragon",
+   "category": "accessory",
+   "rarity": "legendary",
+   "glyph": "🐉",
+   "color": "#3FA65C",
+   "sprite": "item_acc_dragon_buddy"
+  },
+  {
+   "id": "acc_bee_buddy",
+   "name": "Bee Buddy",
+   "category": "accessory",
+   "rarity": "rare",
+   "glyph": "🐝",
+   "color": "#FFD447",
+   "sprite": "item_acc_bee_buddy"
+  },
+  {
+   "id": "acc_ufo_buddy",
+   "name": "Mini UFO Buddy",
+   "category": "accessory",
+   "rarity": "legendary",
+   "glyph": "🛸",
+   "color": "#7E8FA6",
+   "sprite": "item_acc_ufo_buddy"
+  },
+  {
+   "id": "acc_jetpack",
+   "name": "Rocket Jetpack",
+   "category": "accessory",
+   "rarity": "legendary",
+   "glyph": "🚀",
+   "color": "#E8EEF5",
+   "sprite": "item_acc_jetpack"
+  },
+  {
+   "id": "acc_bat_wings",
+   "name": "Bat Wings",
+   "category": "accessory",
+   "rarity": "epic",
+   "glyph": "🦇",
+   "color": "#3C2A4D",
+   "sprite": "item_acc_bat_wings"
+  },
+  {
+   "id": "acc_butterfly_wings",
+   "name": "Butterfly Wings",
+   "category": "accessory",
+   "rarity": "epic",
+   "glyph": "🦋",
+   "color": "#FF7AA8",
+   "sprite": "item_acc_butterfly_wings"
+  },
+  {
+   "id": "acc_dragon_wings",
+   "name": "Dragon Wings",
+   "category": "accessory",
+   "rarity": "legendary",
+   "glyph": "🐲",
+   "color": "#D93829",
+   "sprite": "item_acc_dragon_wings"
+  },
+  {
+   "id": "acc_fairy_wings",
+   "name": "Fairy Wings",
+   "category": "accessory",
+   "rarity": "epic",
+   "glyph": "🧚",
+   "color": "#8CE8FF",
+   "sprite": "item_acc_fairy_wings"
+  },
+  {
+   "id": "acc_snail_shell",
+   "name": "Snail Shell",
+   "category": "accessory",
+   "rarity": "rare",
+   "glyph": "🐌",
+   "color": "#D9924A",
+   "sprite": "item_acc_snail_shell"
+  },
+  {
+   "id": "acc_turtle_shell",
+   "name": "Turtle Shell",
+   "category": "accessory",
+   "rarity": "rare",
+   "glyph": "🐢",
+   "color": "#43A047",
+   "sprite": "item_acc_turtle_shell"
+  },
+  {
+   "id": "acc_wizard_cape",
+   "name": "Starry Cape",
+   "category": "accessory",
+   "rarity": "epic",
+   "glyph": "🧙",
+   "color": "#3C2A7A",
+   "sprite": "item_acc_wizard_cape"
+  },
+  {
+   "id": "acc_royal_cape",
+   "name": "Royal Cape",
+   "category": "accessory",
+   "rarity": "legendary",
+   "glyph": "👑",
+   "color": "#C92A3E",
+   "sprite": "item_acc_royal_cape"
+  },
+  {
+   "id": "acc_peacock_wings",
+   "name": "Peacock Fan",
+   "category": "accessory",
+   "rarity": "legendary",
+   "glyph": "🦚",
+   "color": "#1E90A8",
+   "sprite": "item_acc_peacock_wings"
+  },
+  {
+   "id": "acc_windup_key",
+   "name": "Wind-Up Key",
+   "category": "accessory",
+   "rarity": "rare",
+   "glyph": "🔑",
+   "color": "#FFD447",
+   "sprite": "item_acc_windup_key"
+  },
+  {
+   "id": "acc_propeller_pack",
+   "name": "Copter Pack",
+   "category": "accessory",
+   "rarity": "epic",
+   "glyph": "🚁",
+   "color": "#3498DB",
+   "sprite": "item_acc_propeller_pack"
+  },
+  {
+   "id": "acc_surfboard",
+   "name": "Surfboard",
+   "category": "accessory",
+   "rarity": "rare",
+   "glyph": "🏄",
+   "color": "#2EC4B6",
+   "sprite": "item_acc_surfboard"
+  },
+  {
+   "id": "acc_arrow_quiver",
+   "name": "Arrow Quiver",
+   "category": "accessory",
+   "rarity": "rare",
+   "glyph": "🏹",
+   "color": "#9E6334",
+   "sprite": "item_acc_arrow_quiver"
+  },
+  {
+   "id": "acc_rubber_chicken",
+   "name": "Rubber Chicken",
+   "category": "accessory",
+   "rarity": "epic",
+   "glyph": "🐔",
+   "color": "#FFE047",
+   "sprite": "item_acc_rubber_chicken"
+  },
+  {
+   "id": "acc_pizza_shield",
+   "name": "Pizza Shield",
+   "category": "accessory",
+   "rarity": "epic",
+   "glyph": "🍕",
+   "color": "#F5C644",
+   "sprite": "item_acc_pizza_shield"
+  },
+  {
+   "id": "acc_witch_broom",
+   "name": "Witch Broom",
+   "category": "accessory",
+   "rarity": "rare",
+   "glyph": "🧹",
+   "color": "#9E6B3B",
+   "sprite": "item_acc_witch_broom"
+  },
+  {
+   "id": "acc_fishing_rod",
+   "name": "Fishing Rod",
+   "category": "accessory",
+   "rarity": "rare",
+   "glyph": "🎣",
+   "color": "#8C5830",
+   "sprite": "item_acc_fishing_rod"
+  },
+  {
+   "id": "acc_giant_lollipop",
+   "name": "Giant Lollipop",
+   "category": "accessory",
+   "rarity": "common",
+   "glyph": "🍭",
+   "color": "#FF69B4",
+   "sprite": "item_acc_giant_lollipop"
+  },
+  {
+   "id": "acc_trident",
+   "name": "Golden Trident",
+   "category": "accessory",
+   "rarity": "legendary",
+   "glyph": "🔱",
+   "color": "#FFD447",
+   "sprite": "item_acc_trident"
+  },
+  {
+   "id": "acc_bubble_wand",
+   "name": "Bubble Wand",
+   "category": "accessory",
+   "rarity": "common",
+   "glyph": "🫧",
+   "color": "#FF85D5",
+   "sprite": "item_acc_bubble_wand"
+  },
+  {
+   "id": "acc_banjo",
+   "name": "Country Banjo",
+   "category": "accessory",
+   "rarity": "rare",
+   "glyph": "🪕",
+   "color": "#E8C48B",
+   "sprite": "item_acc_banjo"
+  },
+  {
+   "id": "acc_telescope",
+   "name": "Brass Spyglass",
+   "category": "accessory",
+   "rarity": "rare",
+   "glyph": "🔭",
+   "color": "#D9A43E",
+   "sprite": "item_acc_telescope"
+  },
+  {
+   "id": "acc_magnifying_glass",
+   "name": "Detective Glass",
+   "category": "accessory",
+   "rarity": "common",
+   "glyph": "🔍",
+   "color": "#7AD7F0",
+   "sprite": "item_acc_magnifying_glass"
+  },
+  {
+   "id": "acc_rainbow_umbrella",
+   "name": "Rainbow Umbrella",
+   "category": "accessory",
+   "rarity": "epic",
+   "glyph": "☂️",
+   "color": "#FF5964",
+   "sprite": "item_acc_rainbow_umbrella"
+  },
+  {
+   "id": "acc_boomerang",
+   "name": "Boomerang",
+   "category": "accessory",
+   "rarity": "common",
+   "glyph": "🪃",
+   "color": "#D97A36",
+   "sprite": "item_acc_boomerang"
+  },
+  {
+   "id": "acc_rubber_ducky",
+   "name": "Rubber Ducky",
+   "category": "accessory",
+   "rarity": "common",
+   "glyph": "🦆",
+   "color": "#FFE047",
+   "sprite": "item_acc_rubber_ducky"
+  },
+  {
+   "id": "acc_teddy_bear",
+   "name": "Mini Teddy",
+   "category": "accessory",
+   "rarity": "common",
+   "glyph": "🧸",
+   "color": "#BA7B4A",
+   "sprite": "item_acc_teddy_bear"
+  },
+  {
+   "id": "acc_treasure_chest",
+   "name": "Treasure Chest",
+   "category": "accessory",
+   "rarity": "legendary",
+   "glyph": "💰",
+   "color": "#A86428",
+   "sprite": "item_acc_treasure_chest"
+  },
+  {
+   "id": "acc_lantern",
+   "name": "Glowing Lantern",
+   "category": "accessory",
+   "rarity": "rare",
+   "glyph": "🏮",
+   "color": "#FF5A36",
+   "sprite": "item_acc_lantern"
+  },
+  {
+   "id": "acc_torch",
+   "name": "Flaming Torch",
+   "category": "accessory",
+   "rarity": "rare",
+   "glyph": "🔥",
+   "color": "#FF7A1F",
+   "sprite": "item_acc_torch"
+  },
+  {
+   "id": "acc_magic_potion",
+   "name": "Magic Potion",
+   "category": "accessory",
+   "rarity": "rare",
+   "glyph": "🧪",
+   "color": "#A64DFF",
+   "sprite": "item_acc_magic_potion"
+  },
+  {
+   "id": "acc_snow_globe",
+   "name": "Snow Globe",
+   "category": "accessory",
+   "rarity": "epic",
+   "glyph": "🔮",
+   "color": "#8CE8FF",
+   "sprite": "item_acc_snow_globe"
+  },
+  {
+   "id": "acc_boombox",
+   "name": "Retro Boombox",
+   "category": "accessory",
+   "rarity": "epic",
+   "glyph": "📻",
+   "color": "#4A5568",
+   "sprite": "item_acc_boombox"
+  },
+  {
+   "id": "acc_plunger_staff",
+   "name": "Plunger Staff",
+   "category": "accessory",
+   "rarity": "rare",
+   "glyph": "🪠",
+   "color": "#D9433B",
+   "sprite": "item_acc_plunger_staff"
+  },
+  {
+   "id": "acc_giant_toothbrush",
+   "name": "Giant Brush",
+   "category": "accessory",
+   "rarity": "legendary",
+   "glyph": "🪥",
+   "color": "#2EC4B6",
+   "sprite": "item_acc_giant_toothbrush"
+  },
+  {
+   "id": "acc_monocle",
+   "name": "Gold Monocle",
+   "category": "accessory",
+   "rarity": "rare",
+   "glyph": "🧐",
+   "color": "#FFD447",
+   "sprite": "item_acc_monocle"
+  },
+  {
+   "id": "acc_groucho_glasses",
+   "name": "Disguise Mask",
+   "category": "accessory",
+   "rarity": "rare",
+   "glyph": "🥸",
+   "color": "#2E2833",
+   "sprite": "item_acc_groucho_glasses"
+  },
+  {
+   "id": "acc_snorkel_mask",
+   "name": "Snorkel Mask",
+   "category": "accessory",
+   "rarity": "rare",
+   "glyph": "🤿",
+   "color": "#38A3E8",
+   "sprite": "item_acc_snorkel_mask"
+  },
+  {
+   "id": "acc_vr_headset",
+   "name": "VR Headset",
+   "category": "accessory",
+   "rarity": "epic",
+   "glyph": "🥽",
+   "color": "#E8EEF5",
+   "sprite": "item_acc_vr_headset"
+  },
+  {
+   "id": "acc_3d_glasses",
+   "name": "3D Glasses",
+   "category": "accessory",
+   "rarity": "common",
+   "glyph": "🕶️",
+   "color": "#FFFFFF",
+   "sprite": "item_acc_3d_glasses"
+  },
+  {
+   "id": "acc_heart_shades",
+   "name": "Heart Shades",
+   "category": "accessory",
+   "rarity": "rare",
+   "glyph": "💖",
+   "color": "#FF4D8D",
+   "sprite": "item_acc_heart_shades"
+  },
+  {
+   "id": "acc_star_shades",
+   "name": "Star Shades",
+   "category": "accessory",
+   "rarity": "epic",
+   "glyph": "⭐",
+   "color": "#FFD447",
+   "sprite": "item_acc_star_shades"
+  },
+  {
+   "id": "acc_gold_chain",
+   "name": "Bling Chain",
+   "category": "accessory",
+   "rarity": "epic",
+   "glyph": "⛓️",
+   "color": "#FFD447",
+   "sprite": "item_acc_gold_chain"
+  },
+  {
+   "id": "loc_moon",
+   "name": "Moon Surface",
+   "category": "location",
+   "rarity": "epic",
+   "glyph": "🌕",
+   "color": "#8D99AE",
+   "sprite": "bg_moon"
+  },
+  {
+   "id": "loc_volcano",
+   "name": "Volcano Lair",
+   "category": "location",
+   "rarity": "epic",
+   "glyph": "🌋",
+   "color": "#D94E28",
+   "sprite": "bg_volcano"
+  },
+  {
+   "id": "loc_underwater",
+   "name": "Coral Reef",
+   "category": "location",
+   "rarity": "rare",
+   "glyph": "🐠",
+   "color": "#1CA3B8",
+   "sprite": "bg_underwater"
+  },
+  {
+   "id": "loc_candy",
+   "name": "Candy Land",
+   "category": "location",
+   "rarity": "rare",
+   "glyph": "🍭",
+   "color": "#FF9BC0",
+   "sprite": "bg_candy"
+  },
+  {
+   "id": "loc_pirate_ship",
+   "name": "Pirate Deck",
+   "category": "location",
+   "rarity": "rare",
+   "glyph": "🏴‍☠️",
+   "color": "#8C5830",
+   "sprite": "bg_pirate_ship"
+  },
+  {
+   "id": "loc_arcade",
+   "name": "Retro Arcade",
+   "category": "location",
+   "rarity": "epic",
+   "glyph": "🕹️",
+   "color": "#4E2A84",
+   "sprite": "bg_arcade"
+  },
+  {
+   "id": "loc_winter",
+   "name": "Winter Cabin",
+   "category": "location",
+   "rarity": "rare",
+   "glyph": "❄️",
+   "color": "#7AC5E8",
+   "sprite": "bg_winter"
+  },
+  {
+   "id": "loc_cloud_castle",
+   "name": "Cloud Castle",
+   "category": "location",
+   "rarity": "legendary",
+   "glyph": "🏰",
+   "color": "#A3D5FF",
+   "sprite": "bg_cloud_castle"
+  },
+  {
+   "id": "loc_jungle_ruins",
+   "name": "Jungle Ruins",
+   "category": "location",
+   "rarity": "epic",
+   "glyph": "🗿",
+   "color": "#3C7A47",
+   "sprite": "bg_jungle_ruins"
+  },
+  {
+   "id": "loc_space_station",
+   "name": "Space Station",
+   "category": "location",
+   "rarity": "legendary",
+   "glyph": "🚀",
+   "color": "#2C3E50",
+   "sprite": "bg_space_station"
   }
  ]
 }

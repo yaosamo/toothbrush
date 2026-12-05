@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "item_head_tv_antenna.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "images": [
+    {
+      "filename": "item_pants_cowboy_chaps.png",
+      "idiom": "universal"
+    }
+  ],
+  "info": {
+    "author": "xcode",
+    "version": 1
+  }
+}

@@ -7,6 +7,8 @@ struct MoonRock: Identifiable {
     let rarity: Rarity
     let palette: [Character: Color]
     let rows: [String]
+    /// Optional alternate facet colors for blinking/shimmering gemstones.
+    var blink: [Character: Color] = [:]
 
     static func find(_ id: String) -> MoonRock? { all.first { $0.id == id } ?? treasures.first { $0.id == id } }
 
@@ -142,26 +144,31 @@ struct MoonRock: Identifiable {
     ]
 }
 
-/// A moon rock's picture. Epic and legendary ones twinkle.
+/// A moon rock's picture. Epic, legendary, and blinking gems twinkle.
 struct MoonRockView: View {
     let rock: MoonRock
     var size: CGFloat = 32
     var sparkle = true
 
     var body: some View {
-        var palette = rock.palette
-        palette["K"] = Color.ink
-        return PixelSprite(rows: rock.rows, palette: palette)
-            .frame(width: size, height: size)
-            .overlay(alignment: .topTrailing) {
-                if sparkle, rock.rarity >= .epic {
-                    TimelineView(.periodic(from: .now, by: 0.4)) { ctx in
-                        let on = Int(ctx.date.timeIntervalSinceReferenceDate / 0.4) % 3 != 0
+        TimelineView(.periodic(from: .now, by: 0.45)) { ctx in
+            let tick = Int(ctx.date.timeIntervalSinceReferenceDate / 0.45)
+            let blinking = sparkle && !rock.blink.isEmpty && tick % 2 == 1
+            var palette = rock.palette
+            if blinking {
+                for (k, v) in rock.blink { palette[k] = v }
+            }
+            palette["K"] = Color.ink
+            return PixelSprite(rows: rock.rows, palette: palette)
+                .frame(width: size, height: size)
+                .overlay(alignment: .topTrailing) {
+                    if sparkle, rock.rarity >= .epic {
+                        let on = tick % 3 != 0
                         PixelIconView(icon: .sparkle, size: size * 0.4)
                             .opacity(on ? 1 : 0.2)
+                            .offset(x: size * 0.1, y: -size * 0.1)
                     }
-                    .offset(x: size * 0.1, y: -size * 0.1)
                 }
-            }
+        }
     }
 }
