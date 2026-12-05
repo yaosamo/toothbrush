@@ -328,8 +328,34 @@ final class GameStore {
         return found
     }
 
-    /// Everything on the museum shelf: moon rocks, then treasures.
-    var shelf: [MoonRock] { moonRocks + state.treasures.compactMap(MoonRock.find) }
+    /// Everything on the museum shelf: moon rocks, treasures, then gemstones.
+    var shelf: [MoonRock] {
+        moonRocks + state.treasures.compactMap(MoonRock.find) + state.gems.compactMap(MoonRock.find)
+    }
+
+    // MARK: Hidden gems
+
+    /// Whether `spot` has a gem to give right now: one a day per spot, while there are gems left to find.
+    func gemWaiting(at spot: GemSpot) -> Bool {
+        guard state.gems.count < MoonRock.gems.count else { return false }
+        guard let last = state.gemSpotsUsed[spot.rawValue] else { return true }
+        return !Calendar.current.isDate(last, inSameDayAs: now())
+    }
+
+    /// A gem not found yet (rarer ones less often), not one of `skipping` (already lying around).
+    func pickGem(skipping: Set<String> = []) -> MoonRock? {
+        let left = MoonRock.gems.filter { !state.gems.contains($0.id) && !skipping.contains($0.id) }
+        var roll = Double.random(in: 0..<max(left.reduce(0) { $0 + $1.rarity.weight }, 0.001), using: &rng)
+        return left.first { roll -= $0.rarity.weight; return roll < 0 } ?? left.last
+    }
+
+    /// Picked up: onto the shelf, and that spot is done for today.
+    func collectGem(_ id: String, from spot: GemSpot) {
+        mutate { s in
+            if !s.gems.contains(id) { s.gems.append(id) }
+            s.gemSpotsUsed[spot.rawValue] = now()
+        }
+    }
 
     /// An alien beamed down a candy: one more of it in the pantry.
     func receiveAlienCandy(_ id: String) {

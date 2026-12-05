@@ -58,6 +58,11 @@ struct HomeView: View {
     @State private var detecting = false
     @State private var treasureSpot: CGPoint?
     @State private var detectorAt: CGPoint?
+    /// Hidden gemstones lying in the scene; zaps and strikes counted toward the next one.
+    @State private var looseGems: [LooseGem] = []
+    @State private var laserZaps = 0
+    @State private var laserGemAfter = 6
+    @State private var dummyStrikes = 0
     /// The Piano trick's keyboard is out.
     @State private var piano = false
     /// Kung fu tricks bring out a wooden training dummy next to the pet to strike (hidden again after a while).
@@ -123,7 +128,8 @@ struct TractorTrip: Identifiable {
                     // Behind the pet, rolling along the back of the floor.
                     if let trip = tractor {
                         TractorDrive(leftToRight: trip.leftToRight, width: geo.size.width,
-                                     groundY: Self.floorLine * fullHeight - insets.top + 14) { tractor = nil }
+                                     groundY: Self.floorLine * fullHeight - insets.top + 14,
+                                     onWheelie: tractorGem) { tractor = nil }
                             .id(trip.id)
                     }
                     if piano, petFrame != .zero {
@@ -228,6 +234,11 @@ struct TractorTrip: Identifiable {
                         .allowsHitTesting(false)
                     }
 
+                    // Hidden gemstones that turned up, waiting to be picked up.
+                    ForEach(looseGems) { g in
+                        LooseGemView(gem: g) { pickUp(g) }
+                    }
+
                     if piano {
                         VStack(spacing: 0) {
                             Spacer()
@@ -309,6 +320,7 @@ struct TractorTrip: Identifiable {
             if on, !brushing { startBrushing() }
         }
         .onAppear {
+            laserGemAfter = .random(in: store.rules.gemLaserZaps)
             // Test hook: `-simulateBrushing` turns on a simulated brush shortly after launch.
             if ProcessInfo.processInfo.arguments.contains("-simulateBrushing") {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 2) { ble.simulate(true) }
@@ -1052,6 +1064,31 @@ struct TractorTrip: Identifiable {
 
     private func laserOffIfOn() { if laserOn { laserOff() } }
 
+    // MARK: Hidden gems
+
+    /// A gemstone turns up at `point` if `spot` has one today (and isn't already showing one).
+    private func dropGem(_ spot: GemSpot, at point: CGPoint, falls: CGFloat = 0) {
+        guard store.gemWaiting(at: spot), !looseGems.contains(where: { $0.spot == spot }),
+              let rock = store.pickGem(skipping: Set(looseGems.map(\.rock.id))) else { return }
+        looseGems.append(LooseGem(rock: rock, spot: spot, at: point, falls: falls))
+        Sounds.shared.play(.pop, volume: 0.8)
+        burst(.sparkle, at: point)
+    }
+
+    private func pickUp(_ g: LooseGem) {
+        guard looseGems.contains(where: { $0.id == g.id }) else { return }
+        looseGems.removeAll { $0.id == g.id }
+        store.collectGem(g.rock.id, from: g.spot)
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        Sounds.shared.play(.pop)
+        withAnimation { moonReveal = g.rock }
+    }
+
+    private func tractorGem(at point: CGPoint) {
+        guard Double.random(in: 0..<1) < store.rules.gemTractorChance else { return }
+        dropGem(.tractor, at: CGPoint(x: min(max(point.x, 40), max(lastSize.width - 40, 40)), y: point.y - 12), falls: 80)
+    }
+
     // MARK: Treasure detector
 
     private func startDetecting() {
@@ -1122,6 +1159,9 @@ struct TractorTrip: Identifiable {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         run(.jump)
         guard petFrame != .zero else { return }
+        // Out of the toy piano.
+        let h = petFrame.height * 0.62
+        dropGem(.piano, at: CGPoint(x: max(petFrame.minX - 10, h * 0.55), y: petFrame.maxY - 16), falls: h)
         for i in 0..<6 {
             let a = Double(i) / 6 * 2 * .pi
             burst(i.isMultiple(of: 2) ? .star : .note,
@@ -1144,6 +1184,12 @@ struct TractorTrip: Identifiable {
             burst(.sparkle, at: CGPoint(x: petFrame.maxX + 8,
                                         y: high ? petFrame.midY + petFrame.height * 0.12 : petFrame.maxY - petFrame.height * 0.28))
             UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+            dummyStrikes += 1
+            if dummyStrikes >= store.rules.gemDummyStrikes {
+                dummyStrikes = 0
+                // Knocked loose: drops at the dummy's foot.
+                dropGem(.dummy, at: CGPoint(x: min(petFrame.maxX + 40, lastSize.width - 30), y: petFrame.maxY - 14), falls: petFrame.height * 0.6)
+            }
             // Put away a while after the last strike.
             try? await Task.sleep(for: .seconds(4))
             guard !Task.isCancelled else { return }
@@ -1189,6 +1235,8 @@ struct TractorTrip: Identifiable {
         guard laserOn, petFrame != .zero else { return }
         let from = eyes
         laser.zap(from: from, to: point)
+        laserZaps += 1
+        if laserZaps >= laserGemAfter { dropGem(.laser, at: point) }
         Sounds.shared.play(.laser)
         UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
         if let wave = ships { blast(wave, wave.hit(beamFrom: from, to: point, at: Date.timeIntervalSinceReferenceDate)) }
@@ -1201,6 +1249,9 @@ struct TractorTrip: Identifiable {
             ships = nil
         }
         laser.clear()
+        laserZaps = 0
+        laserGemAfter = .random(in: store.rules.gemLaserZaps)
+        looseGems.removeAll { $0.spot == .laser }
     }
 
     // MARK: Ships
@@ -1229,6 +1280,7 @@ struct TractorTrip: Identifiable {
         if wave.cleared {
             say("*ALL \(wave.ships.count) SHIPS BLASTED!*")
             if petFrame != .zero { burst(.star, at: CGPoint(x: petFrame.midX, y: petFrame.minY)) }
+            if let last = booms.last { dropGem(.ships, at: last) }
         }
     }
 

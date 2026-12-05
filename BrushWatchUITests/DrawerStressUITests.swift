@@ -321,6 +321,41 @@ final class TreasureUITests: XCTestCase {
     }
 }
 
+final class HiddenGemUITests: XCTestCase {
+    func testLaserHoleHidesAGemToPickUp() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-fast"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        XCTAssertTrue(any["pet"].waitForExistence(timeout: 5))
+        any["open.tricks"].tap()
+        any["tile.act_laser"].tap()
+        if any["drawer.close"].exists { any["drawer.close"].tap() }
+        XCTAssertTrue(any["laser.off"].waitForExistence(timeout: 3))
+        // A few zaps at the wall: the third finds a gem behind it.
+        for dx in [0.12, 0.2, 0.28] {
+            app.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.3)).tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.35))
+        }
+        let gem = any["gem.loose"]
+        XCTAssertTrue(gem.waitForExistence(timeout: 3), "no gem in the hole")
+        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("gem-hole.png"))
+        }
+        let id = gem.value as? String ?? ""
+        gem.tap()
+        XCTAssertTrue(any["moon.place"].waitForExistence(timeout: 3), "no gem reveal")
+        any["moon.place"].tap()
+        XCTAssertTrue(any["shelf.\(id)"].waitForExistence(timeout: 3), "gem not on the shelf")
+        // One a day from the laser: more zaps don't bring another.
+        for dx in [0.15, 0.25, 0.35, 0.45] {
+            app.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.32)).tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        }
+        XCTAssertFalse(any["gem.loose"].exists)
+    }
+}
+
 final class ShipsUITests: XCTestCase {
     func testLaserBringsShipsToBlast() {
         let app = XCUIApplication()

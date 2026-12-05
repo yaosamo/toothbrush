@@ -4,6 +4,7 @@ import SwiftUI
 /// rocks (same 12×12 pixel grids). A new one is buried after every brushing until all have been found.
 extension MoonRock {
     var isTreasure: Bool { Self.treasures.contains { $0.id == id } }
+    var isGem: Bool { Self.gems.contains { $0.id == id } }
 
     private static let coin = [
         "....KKKK....",
@@ -76,6 +77,11 @@ extension MoonRock {
         MoonRock(id: "emerald", name: "Emerald", rarity: .epic, palette: shades("C4FFC0", "3CB44A", "1E7A2C"), rows: stepCut),
         MoonRock(id: "pearl", name: "Pearl", rarity: .epic, palette: shades("FFFFFF", "F4E8F0", "C8B4C4"), rows: round),
         MoonRock(id: "diamond", name: "Diamond", rarity: .legendary, palette: shades("FFFFFF", "D8F4FF", "8CCCE8"), rows: brilliant),
+    ]
+
+    /// 20 gemstones hidden around the game (see `GemSpot`): in a laser hole, out of the toy piano, the tractor,
+    /// the kung fu dummy, a blasted ship wave. Tap one to put it on the shelf. Some twinkle (`blink`).
+    static let gems: [MoonRock] = [
         MoonRock(id: "gem_gold_bullion", name: "Gold Brick", rarity: .rare,
                  palette: ["a": Color(hex: "B87A14"), "b": Color(hex: "F2BD2E"), "c": Color(hex: "FFF099"), "W": Color(hex: "FFFFFF")],
                  rows: [
@@ -526,5 +532,64 @@ struct DetectorLayer: View {
                 try? await Task.sleep(for: .seconds(0.95 - 0.85 * c))
             }
         }
+    }
+}
+
+/// Where a hidden gemstone can turn up. Each gives at most one gem a day.
+enum GemSpot: String, CaseIterable {
+    /// Behind the wall: in a laser hole, after a few zaps.
+    case laser
+    /// Out of the toy piano when a song is played all the way through.
+    case piano
+    /// Falls off the tractor when it's tapped (sometimes).
+    case tractor
+    /// Knocked out of the kung fu dummy after a few strikes.
+    case dummy
+    /// Dropped by the last ship of a wave blasted with the laser.
+    case ships
+}
+
+/// A gemstone lying in the scene, waiting to be tapped.
+struct LooseGem: Identifiable {
+    let id = UUID()
+    let rock: MoonRock
+    let spot: GemSpot
+    let at: CGPoint
+    /// How far above `at` it starts (it drops and bounces into place); 0 just pops in.
+    var falls: CGFloat = 0
+}
+
+struct LooseGemView: View {
+    let gem: LooseGem
+    let onTap: () -> Void
+    @State private var landed = false
+
+    var body: some View {
+        MoonRockView(rock: gem.rock, size: 34)
+            .overlay(alignment: .topTrailing) {
+                // Always a glint, so it's easy to spot.
+                TimelineView(.periodic(from: .now, by: 0.35)) { ctx in
+                    PixelIconView(icon: .sparkle, size: 14)
+                        .opacity(Int(ctx.date.timeIntervalSinceReferenceDate / 0.35) % 2 == 0 ? 1 : 0.2)
+                }
+                .offset(x: 8, y: -8)
+            }
+            .padding(10)
+            .background(Circle().fill(Color.white.opacity(0.35)).blur(radius: 6))
+            .contentShape(Rectangle())
+            .scaleEffect(landed || gem.falls > 0 ? 1 : 0.1)
+            .offset(y: landed ? 0 : -gem.falls)
+            .position(gem.at)
+            .onTapGesture(perform: onTap)
+            .onAppear {
+                withAnimation(gem.falls > 0 ? .interpolatingSpring(stiffness: 160, damping: 8) : .spring(response: 0.35, dampingFraction: 0.5)) {
+                    landed = true
+                }
+            }
+            .accessibilityElement()
+            .accessibilityIdentifier("gem.loose")
+            .accessibilityValue(gem.rock.id)
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { onTap() }
     }
 }

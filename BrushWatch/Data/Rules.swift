@@ -41,6 +41,12 @@ struct Rules {
     /// once they're all found, the Moon has no more gifts. The museum shelf has this many spots.
     var moonRockCount = 1
 
+    /// Hidden gemstones: a laser gem shows up in a hole after this many zaps, the tractor drops one this often
+    /// when tapped, the dummy after this many strikes.
+    var gemLaserZaps: ClosedRange<Int> = 4...9
+    var gemTractorChance = 0.5
+    var gemDummyStrikes = 5
+
     /// Every Nth brushing earns a Rainbow Box (a new place and a new trick) instead of a normal gift.
     var rainbowEvery = 5
 
@@ -67,6 +73,9 @@ struct Rules {
         r.tractorEvery = 12...20
         r.alienFirst = 4...6
         r.alienEvery = 15...20
+        r.gemLaserZaps = 3...3
+        r.gemTractorChance = 1
+        r.gemDummyStrikes = 2
         return r
     }()
 

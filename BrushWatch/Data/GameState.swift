@@ -50,6 +50,10 @@ struct GameState: Codable, Equatable {
     var treasures: [String] = []
     /// A treasure is buried, waiting for the detector (a new one after every brushing).
     var treasureBuried = true
+    /// Hidden gemstones found, in the order found (on the shelf after the treasures).
+    var gems: [String] = []
+    /// When each `GemSpot` last gave a gem (one a day each).
+    var gemSpotsUsed: [String: Date] = [:]
 
     init() {}
 
@@ -80,6 +84,8 @@ struct GameState: Codable, Equatable {
         moonGiftReady = try c.decodeIfPresent(Bool.self, forKey: .moonGiftReady) ?? d.moonGiftReady
         treasures = try c.decodeIfPresent([String].self, forKey: .treasures) ?? d.treasures
         treasureBuried = try c.decodeIfPresent(Bool.self, forKey: .treasureBuried) ?? d.treasureBuried
+        gems = try c.decodeIfPresent([String].self, forKey: .gems) ?? d.gems
+        gemSpotsUsed = try c.decodeIfPresent([String: Date].self, forKey: .gemSpotsUsed) ?? d.gemSpotsUsed
         // Older saves didn't track this: start from what they have now.
         discovered = try c.decodeIfPresent(Set<String>.self, forKey: .discovered)
             ?? unlocked.union(food.keys)

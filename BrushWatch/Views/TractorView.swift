@@ -78,6 +78,8 @@ struct TractorDrive: View {
     let groundY: CGFloat
     var size: CGFloat = 96
     var duration: Double = 9
+    /// Tapped into a wheelie: where it is (e.g. to drop a gem there).
+    var onWheelie: (CGPoint) -> Void = { _ in }
     let onDone: () -> Void
     @State private var start = Date.now
     /// Tapped: pops a wheelie (front up, on its back wheels) for a moment.
@@ -122,6 +124,9 @@ struct TractorDrive: View {
     private func popWheelie() {
         if let w = wheelieAt, Date.now.timeIntervalSince(w) < Self.wheelieLength { return }
         wheelieAt = .now
+        let from = leftToRight ? -size : width + size, to = leftToRight ? width + size : -size
+        let p = min(1, Date.now.timeIntervalSince(start) / duration)
+        onWheelie(CGPoint(x: from + (to - from) * p, y: groundY))
         Sounds.shared.play(.boing)
         UIImpactFeedbackGenerator(style: .medium).impactOccurred()
     }

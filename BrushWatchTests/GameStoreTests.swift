@@ -461,6 +461,27 @@ struct GameStoreTests {
         for t in MoonRock.treasures { #expect(t.rows.count == 12 && t.rows.allSatisfy { $0.count == 12 }, "\(t.id)") }
     }
 
+    @Test func hiddenGemsComeOncePerSpotPerDay() throws {
+        let s = makeStore()
+        #expect(MoonRock.gems.count == 20)
+        #expect(Set(MoonRock.gems.map(\.id)).isDisjoint(with: MoonRock.treasures.map(\.id)), "gems aren't detector treasure")
+        for g in MoonRock.gems { #expect(g.rows.count == 12 && g.rows.allSatisfy { $0.count == 12 }, "\(g.id)") }
+        #expect(GemSpot.allCases.allSatisfy(s.gemWaiting(at:)))
+        let gem = try #require(s.pickGem())
+        s.collectGem(gem.id, from: .laser)
+        #expect(s.shelf.last?.id == gem.id)
+        #expect(!s.gemWaiting(at: .laser), "one a day from the laser")
+        #expect(s.gemWaiting(at: .piano))
+        #expect(s.pickGem().map(\.id) != gem.id)
+        clock.advance(86_400)
+        #expect(s.gemWaiting(at: .laser), "back the next day")
+        // All found: nothing more to give.
+        for g in MoonRock.gems { s.collectGem(g.id, from: .ships) }
+        #expect(s.state.gems.count == 20)
+        #expect(!GemSpot.allCases.contains(where: s.gemWaiting(at:)))
+        #expect(s.pickGem() == nil)
+    }
+
     @Test func debugTricksUnlockAndLockAgain() {
         let s = makeStore()
         s.debugUnlockAll(.action)

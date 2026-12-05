@@ -412,11 +412,27 @@ struct MuseumShelf: View {
     var newest: String?
     let onTap: (MoonRock) -> Void
 
+    /// Spots per shelf; more pieces wrap onto another shelf below.
+    static let perShelf = 10
+
     var body: some View {
+        let n = max(slots, rocks.count)
+        let cell: CGFloat = n > 8 ? 26 : 34
+        let shelves = (n + Self.perShelf - 1) / Self.perShelf
+        VStack(spacing: 2) {
+            ForEach(0..<shelves, id: \.self) { r in
+                shelf(Array(r * Self.perShelf..<min(n, (r + 1) * Self.perShelf)), cell: cell)
+            }
+        }
+        .fixedSize()
+        .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("shelf")
+    }
+
+    private func shelf(_ spots: [Int], cell: CGFloat) -> some View {
         VStack(spacing: 0) {
-            let cell: CGFloat = max(slots, rocks.count) > 8 ? 26 : 34
             HStack(spacing: 4) {
-                ForEach(0..<max(slots, rocks.count), id: \.self) { i in
+                ForEach(spots, id: \.self) { i in
                     ZStack {
                         if i < rocks.count {
                             let rock = rocks[i]
@@ -428,7 +444,7 @@ struct MuseumShelf: View {
                                 .accessibilityIdentifier("shelf.\(rock.id)")
                         } else {
                             Rectangle().strokeBorder(Color.ink.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
-                                .frame(width: 26, height: 22)
+                                .frame(width: cell - 8, height: cell - 12)
                         }
                     }
                     .frame(width: cell, height: cell - 2, alignment: .bottom)
@@ -449,9 +465,6 @@ struct MuseumShelf: View {
             }
             .padding(.horizontal, 22)
         }
-        .fixedSize()
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("shelf")
     }
 }
 
@@ -469,7 +482,7 @@ struct MoonRockReveal: View {
             Color.black.opacity(shown ? 0.5 : 0).ignoresSafeArea()
                 .onTapGesture { if closeUp { onPlace() } }
             VStack(spacing: 14) {
-                Text(rock.isTreasure ? (closeUp ? "DUG UP" : "TREASURE!") : (closeUp ? "FROM THE MOON" : "MOON ROCK!")).font(.pixel(closeUp ? 20 : 26))
+                Text(rock.isGem ? (closeUp ? "GEMSTONE" : "GEMSTONE!") : rock.isTreasure ? (closeUp ? "DUG UP" : "TREASURE!") : (closeUp ? "FROM THE MOON" : "MOON ROCK!")).font(.pixel(closeUp ? 20 : 26))
                 let big: CGFloat = closeUp ? 190 : 120
                 TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
                     let t = ctx.date.timeIntervalSinceReferenceDate
