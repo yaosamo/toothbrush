@@ -12,6 +12,8 @@ struct BrushingScene3DView: UIViewRepresentable {
     let elapsed: TimeInterval
     /// Called once per germ brushed away.
     var onZap: () -> Void = {}
+    /// King Germ (the boss on the last stretch) was beaten.
+    var onKing: () -> Void = {}
     /// Before brushing starts: brush hidden, camera on the panda's face, nothing gets cleaned.
     var waiting = false
 
@@ -33,6 +35,7 @@ struct BrushingScene3DView: UIViewRepresentable {
 
     func updateUIView(_ uiView: SCNView, context: Context) {
         context.coordinator.onZap = onZap
+        context.coordinator.onKing = onKing
         context.coordinator.update(plan: plan, elapsed: elapsed, waiting: waiting)
     }
 
@@ -41,6 +44,7 @@ struct BrushingScene3DView: UIViewRepresentable {
     final class Coordinator {
         let scene = SCNScene()
         var onZap: () -> Void = {}
+        var onKing: () -> Void = {}
         private let cameraNode = SCNNode()
         private let cameraTarget = SCNNode()
         private let brushNode = SCNNode()
@@ -56,6 +60,17 @@ struct BrushingScene3DView: UIViewRepresentable {
         }
 
         private var teeth: [ToothEntry] = []
+
+        /// King Germ: a big crowned, caped germ on the last stretch of the route. When the brush gets to him he
+        /// takes `kingHitsNeeded` hits (shrinking, yelling) before his crown flies off and he spins away.
+        private var king: SCNNode?
+        private var kingTooth = 0
+        private var kingSurface: BrushingPlan.Surface = .outside
+        private var kingFightFrom: TimeInterval?
+        private var kingHits = 0
+        private var kingDone = false
+        static let kingHitsNeeded = 5
+        static let kingHitEvery: TimeInterval = 0.3
         // Always a close-up of the teeth; starts on the front teeth.
         private static let frontShot = (position: SCNVector3(0, 0, 2.3), lookAt: SCNVector3(0, 0, 0.5))
         private var currentCameraPos = Coordinator.frontShot.position
@@ -488,7 +503,7 @@ struct BrushingScene3DView: UIViewRepresentable {
         }
 
         /// A comic word that floats up and fades. Faces +Z, toward the camera at the front of the mouth.
-        private func showWord(_ word: String, at position: SCNVector3) {
+        private func showWord(_ word: String, at position: SCNVector3, scale: Float = 0.045) {
             let text = SCNText(string: word, extrusionDepth: 0.4)
             text.font = UIFont(name: PixelFont.name, size: 4) ?? .systemFont(ofSize: 4, weight: .black)
             text.flatness = 0.2
@@ -498,7 +513,7 @@ struct BrushingScene3DView: UIViewRepresentable {
             let node = SCNNode(geometry: text)
             let (minB, maxB) = text.boundingBox
             node.pivot = SCNMatrix4MakeTranslation((minB.x + maxB.x) / 2, (minB.y + maxB.y) / 2, 0)
-            node.scale = SCNVector3(0.045, 0.045, 0.045)
+            node.scale = SCNVector3(scale, scale, scale)
             // Always turned to the camera, whichever angle it's looking from.
             let holder = SCNNode()
             holder.addChildNode(node)
@@ -592,7 +607,8 @@ struct BrushingScene3DView: UIViewRepresentable {
                 return
             }
             guard let step = plan.step(at: elapsed) else {
-                // Finished: sparkly front teeth, brush away
+                // Finished: sparkly front teeth, brush away (and King Germ is beaten if he isn't yet).
+                if king != nil, !kingDone { defeatKing() }
                 brushNode.isHidden = true
                 smoothMoveCamera(to: Self.frontShot.position, lookAt: Self.frontShot.lookAt)
                 for i in teeth.indices {
@@ -602,6 +618,7 @@ struct BrushingScene3DView: UIViewRepresentable {
                 return
             }
             brushNode.isHidden = false
+            if king == nil { placeKing(plan) }
 
             let seg = step.segment
             let isUpper = seg.arch == .upper
@@ -645,6 +662,7 @@ struct BrushingScene3DView: UIViewRepresentable {
                     guard plan.isBrushed(arch, surface, at: tu, elapsed: elapsed) else { continue }
                     teeth[i].cleaned.insert(surface)
                     for germ in teeth[i].germs[surface] ?? [] where !germ.isHidden { zap(germ) }
+                    if i == kingTooth, surface == kingSurface, king != nil, kingFightFrom == nil { kingFightFrom = elapsed }
                 }
 
                 let cleanRatio = CGFloat(teeth[i].cleaned.count) / 3.0
@@ -655,7 +673,136 @@ struct BrushingScene3DView: UIViewRepresentable {
                 for (s, crowd) in teeth[i].germs where !teeth[i].cleaned.contains(s) {
                     for germ in crowd { germ.isHidden = !onActiveArch }
                 }
+                if i == kingTooth, let king, !kingDone { king.isHidden = !onActiveArch && kingFightFrom == nil }
             }
+
+            // The boss fight: a hit every so often while the brush is on him (paused brushing pauses it too).
+            if let from = kingFightFrom, !kingDone {
+                let due = min(Self.kingHitsNeeded, 1 + Int((elapsed - from) / Self.kingHitEvery))
+                while kingHits < due { hitKing() }
+                if kingHits >= Self.kingHitsNeeded { defeatKing() }
+            }
+        }
+
+        // MARK: - King Germ
+
+        /// On the middle of the route's last stretch, in front of the germ crowd there.
+        private func placeKing(_ plan: BrushingPlan) {
+            guard let last = plan.route.last, !teeth.isEmpty else { return }
+            let mid = Float((last.from + last.to) / 2)
+            let onArch = teeth.indices.filter { (teeth[$0].quadrant.isUpper ? BrushingPlan.Arch.upper : .lower) == last.arch }
+            guard let i = onArch.min(by: { abs(toothU(teeth[$0]) - mid) < abs(toothU(teeth[$1]) - mid) }) else { return }
+            kingTooth = i
+            kingSurface = last.surface
+            let upper = teeth[i].quadrant.isUpper
+            let node = makeKingNode()
+            node.position = switch last.surface {
+            case .outside: SCNVector3(0, upper ? -0.02 : 0.02, 0.26)
+            case .inside: SCNVector3(0, upper ? -0.02 : 0.02, -0.26)
+            case .chewing: SCNVector3(0, (upper ? -1 : 1) * 0.36, 0.05)
+            }
+            node.isHidden = true
+            teeth[i].node.addChildNode(node)
+            king = node
+        }
+
+        private func makeKingNode() -> SCNNode {
+            let root = SCNNode()
+            root.name = "king"
+            // A big grumpy green germ (no wiggle of its own: the holder bobs).
+            let body = makeGermNode(seed: 5)
+            body.removeAllActions()
+            body.name = "kingBody"
+            root.addChildNode(body)
+
+            let gold = SCNMaterial(); gold.diffuse.contents = UIColor(red: 1.0, green: 0.80, blue: 0.20, alpha: 1)
+            gold.specular.contents = UIColor.white; gold.shininess = 0.8
+            let ruby = SCNMaterial(); ruby.diffuse.contents = UIColor(red: 0.90, green: 0.15, blue: 0.25, alpha: 1)
+            let crown = SCNNode()
+            crown.name = "crown"
+            let band = SCNCylinder(radius: 0.06, height: 0.035)
+            band.materials = [gold]
+            crown.addChildNode(SCNNode(geometry: band))
+            for k in 0..<5 {
+                let a = Float(k) / 5 * 2 * .pi
+                let spike = SCNCone(topRadius: 0, bottomRadius: 0.016, height: 0.05)
+                spike.materials = [gold]
+                let n = SCNNode(geometry: spike)
+                n.position = SCNVector3(cos(a) * 0.05, 0.04, sin(a) * 0.05)
+                crown.addChildNode(n)
+                let jewel = SCNSphere(radius: 0.008)
+                jewel.materials = [ruby]
+                let j = SCNNode(geometry: jewel)
+                j.position = SCNVector3(cos(a) * 0.062, 0.0, sin(a) * 0.062)
+                crown.addChildNode(j)
+            }
+            crown.position = SCNVector3(0, 0.115, 0)
+            crown.eulerAngles.z = 0.15
+            root.addChildNode(crown)
+
+            // A royal red cape behind.
+            let capeMat = SCNMaterial(); capeMat.diffuse.contents = UIColor(red: 0.78, green: 0.12, blue: 0.18, alpha: 1)
+            capeMat.isDoubleSided = true
+            let cape = SCNPlane(width: 0.24, height: 0.2)
+            cape.materials = [capeMat]
+            let capeNode = SCNNode(geometry: cape)
+            capeNode.position = SCNVector3(0, -0.02, -0.07)
+            capeNode.eulerAngles.x = 0.2
+            root.addChildNode(capeNode)
+
+            root.scale = SCNVector3(1.9, 1.9, 1.9)
+            let bob = SCNAction.moveBy(x: 0, y: 0.03, z: 0, duration: 0.45)
+            bob.timingMode = .easeInEaseOut
+            root.runAction(.repeatForever(.sequence([bob, bob.reversed()])), forKey: "bob")
+            return root
+        }
+
+        private static let kingWords = ["OOF!", "OW!", "MY CROWN!", "NOT FAIR!", "NOOO!"]
+
+        private func hitKing() {
+            guard let king else { return }
+            kingHits += 1
+            let s = king.scale.x * 0.88
+            king.runAction(.sequence([
+                .customAction(duration: 0.08) { n, _ in n.scale = SCNVector3(s * 1.3, s * 0.7, s) },
+                .customAction(duration: 0.12) { n, _ in n.scale = SCNVector3(s, s, s) },
+            ]))
+            let at = king.presentation.worldPosition
+            showWord(Self.kingWords[(kingHits - 1) % Self.kingWords.count],
+                     at: SCNVector3(at.x + Float(kingHits % 2 == 0 ? 0.18 : -0.18), at.y + 0.1, at.z))
+            Sounds.shared.play(.germSplat, volume: 0.7)
+            UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+        }
+
+        private func defeatKing() {
+            guard let king, !kingDone else { return }
+            kingDone = true
+            let at = king.presentation.worldPosition
+            // The crown flies off, spinning.
+            if let crown = king.childNode(withName: "crown", recursively: false) {
+                let world = crown.presentation.worldTransform
+                crown.removeFromParentNode()
+                crown.transform = world
+                scene.rootNode.addChildNode(crown)
+                crown.runAction(.sequence([
+                    .group([.moveBy(x: 0.3, y: 0.9, z: 0.6, duration: 0.9), .rotateBy(x: 0, y: 6 * .pi, z: 1, duration: 0.9),
+                            .sequence([.wait(duration: 0.6), .fadeOut(duration: 0.3)])]),
+                    .removeFromParentNode(),
+                ]))
+            }
+            king.removeAllActions()
+            king.runAction(.sequence([
+                .group([.rotateBy(x: 0, y: 0, z: 6 * .pi, duration: 0.7), .moveBy(x: -0.4, y: 0.5, z: 0.5, duration: 0.7),
+                        .scale(to: 0.05, duration: 0.7)]),
+                .hide(),
+            ]))
+            showWord("KING GERM", at: SCNVector3(at.x, at.y + 0.2, at.z), scale: 0.07)
+            showWord("DEFEATED!", at: SCNVector3(at.x, at.y + 0.02, at.z), scale: 0.07)
+            Sounds.shared.play(.germZoom)
+            Sounds.shared.play(.boing, volume: 0.8)
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            let zap = onZap, won = onKing
+            DispatchQueue.main.async { zap(); won() }
         }
 
         /// Unit vector pointing away from the arch center (on the floor plane) at `p`.

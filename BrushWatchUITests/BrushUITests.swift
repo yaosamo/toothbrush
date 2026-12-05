@@ -82,3 +82,30 @@ final class BrushPromptUITests: XCTestCase {
         XCTAssertTrue(streak.label.contains("Streak 0"), streak.label)
     }
 }
+
+final class KingGermUITests: XCTestCase {
+    func testKingGermIsBeatenOnTheLastStretch() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-fast"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        any["open.brush"].tap()
+        let start = any["brushing.startManual"]
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        start.tap()
+        let king = any["brushing.king"]
+        XCTAssertEqual(king.value as? String, "alive")
+        let dir = ProcessInfo.processInfo.environment["SHOT_DIR"]
+        var shot = 0
+        let end = Date().addingTimeInterval(16)
+        while Date() < end, king.value as? String != "defeated" {
+            if let dir, Date() > end.addingTimeInterval(-9) {
+                try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("king-\(shot).png"))
+                shot += 1
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.4))
+        }
+        XCTAssertEqual(king.value as? String, "defeated", "King Germ wasn't beaten")
+        if let dir { try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("king-won.png")) }
+    }
+}

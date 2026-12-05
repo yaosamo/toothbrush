@@ -18,12 +18,15 @@ struct BrushingView: View {
     @State private var zapped = 0
     @State private var showBrushSetup = false
 
+    @State private var kingBeaten = false
+    @State private var kingBanner = false
+
     var body: some View {
         TimelineView(.animation) { ctx in
             let elapsed = clock?.elapsed(at: ctx.date) ?? 0
             let step = plan.step(at: elapsed)
             ZStack {
-                BrushingScene3DView(plan: plan, elapsed: elapsed, onZap: { zapped += 1 }, waiting: clock == nil)
+                BrushingScene3DView(plan: plan, elapsed: elapsed, onZap: { zapped += 1 }, onKing: beatKing, waiting: clock == nil)
                     .ignoresSafeArea()
 
                 // Not shown: describes the current stretch for UI tests and VoiceOver.
@@ -38,6 +41,21 @@ struct BrushingView: View {
                     if !finished, clock == nil || paused { brushPrompt.transition(.move(edge: .bottom).combined(with: .opacity)) }
                 }
                 .padding(.horizontal, 16).padding(.bottom, 12)
+
+                if kingBanner {
+                    VStack(spacing: 4) {
+                        Text("👑").font(.system(size: 40))
+                        Text("KING GERM DEFEATED!").font(.pixel(22)).multilineTextAlignment(.center)
+                    }
+                    .padding(.horizontal, 16).padding(.vertical, 10)
+                    .pixelPanel()
+                    .transition(.scale(scale: 0.4).combined(with: .opacity))
+                }
+                // Not shown: whether King Germ is beaten, for UI tests.
+                Color.clear.frame(width: 1, height: 1)
+                    .accessibilityElement()
+                    .accessibilityIdentifier("brushing.king")
+                    .accessibilityValue(kingBeaten ? "defeated" : "alive")
 
                 if finished { done.transition(.opacity) }
             }
@@ -156,6 +174,16 @@ struct BrushingView: View {
         .pixelPanel()
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("brushing.prompt")
+    }
+
+    /// King Germ was beaten: a big banner for a moment.
+    private func beatKing() {
+        kingBeaten = true
+        withAnimation(.spring(response: 0.35, dampingFraction: 0.6)) { kingBanner = true }
+        Task {
+            try? await Task.sleep(for: .seconds(2.2))
+            withAnimation { kingBanner = false }
+        }
     }
 
     private func finish() {
