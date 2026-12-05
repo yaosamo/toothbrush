@@ -739,7 +739,7 @@ struct PandaSpriteTests {
         let foods = c.items(in: .food)
         let tricks = c.items(in: .action)
 
-        #expect(wearables.count == 50)
+        #expect(wearables.count == 200)
         #expect(foods.count >= 200)
         #expect(tricks.count == 8)  // Jump, Rocket, three kung fu moves, Laser Eyes, Piano and Treasure Detector
 
