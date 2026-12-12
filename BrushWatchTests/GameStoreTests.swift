@@ -552,6 +552,16 @@ struct GameStoreTests {
         free.paint = 3
         free.draw(to: .zero); free.lift()
         #expect(free.art.lines.map(\.paint) == [3])
+        // Each line keeps the brush and thickness it was drawn with.
+        free.brush = .spray
+        free.width = Artwork.widths[3]
+        free.draw(to: CGPoint(x: 20, y: 20)); free.lift()
+        #expect(free.art.lines.map(\.brush) == [.marker, .spray])
+        #expect(free.art.lines.map(\.width) == [Artwork.widths[1], Artwork.widths[3]])
+        #expect(try JSONDecoder().decode(Artwork.self, from: JSONEncoder().encode(free.art)) == free.art)
+        // Drawings saved before there were tools still open.
+        let old = try JSONDecoder().decode(Artwork.self, from: Data(#"{"lines":[{"paint":2,"points":[10,10]},{"points":[5,5]}]}"#.utf8))
+        #expect(old.lines.map(\.paint) == [2, nil] && old.lines.allSatisfy { $0.brush == nil && $0.width == nil })
     }
 
     @Test func aTreasureIsBuriedAfterEveryBrushing() throws {

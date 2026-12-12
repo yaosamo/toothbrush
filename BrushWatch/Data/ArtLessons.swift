@@ -155,6 +155,9 @@ struct Artwork: Codable, Equatable {
     struct Line: Codable, Equatable {
         /// A paint color (an index into `Artwork.paints`), or nil for the pencil.
         var paint: Int?
+        /// Free drawing's tools: nil for a lesson's coloring (a marker, `Artwork.coloringWidth` thick).
+        var brush: Brush?
+        var width: Double?
         /// x, y, x, y... in tenths on the 100×100 sheet.
         var points: [Int] = []
 
@@ -168,6 +171,11 @@ struct Artwork: Codable, Equatable {
             stride(from: 0, to: points.count - 1, by: 2).map { CGPoint(x: CGFloat(points[$0]) / 10, y: CGFloat(points[$0 + 1]) / 10) }
         }
     }
+
+    enum Brush: String, Codable, CaseIterable { case marker, crayon, spray }
+
+    /// How thick lines are, on the 100×100 sheet.
+    static let widths: [Double] = [2, 5, 10, 18], coloringWidth = 8.0
 
     var lines: [Line] = []
 
@@ -185,6 +193,9 @@ final class ArtSession {
     /// For each line of this step, which of its points have been drawn over.
     private(set) var covered: [[Bool]] = []
     var paint = 0
+    /// Free drawing's tools.
+    var brush = Artwork.Brush.marker
+    var width = Artwork.widths[1]
     /// Where this step's (or the coloring's) lines begin: undo goes back no further.
     @ObservationIgnored private var stepStart = 0
     @ObservationIgnored private var drawing = false
@@ -208,7 +219,7 @@ final class ArtSession {
     func draw(to p: CGPoint) {
         if !drawing {
             drawing = true
-            art.lines.append(.init(paint: coloring ? paint : nil))
+            art.lines.append(lesson == nil ? .init(paint: paint, brush: brush, width: width) : .init(paint: coloring ? paint : nil))
         }
         let from = art.lines[art.lines.count - 1].path.last ?? p
         art.lines[art.lines.count - 1].add(p)

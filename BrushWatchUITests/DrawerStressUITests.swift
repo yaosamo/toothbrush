@@ -794,4 +794,37 @@ final class ArtUITests: XCTestCase {
         any["art.close"].tap()
         XCTAssertTrue(any["open.tricks"].waitForExistence(timeout: 3))
     }
+
+    func testFreeDrawingHasBrushesAndThickness() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        XCTAssertTrue(any["open.tricks"].waitForExistence(timeout: 5))
+        any["open.tricks"].tap()
+        any["tile.act_art"].tap()
+        XCTAssertTrue(any["art.lesson.free"].waitForExistence(timeout: 4))
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        any["art.lesson.free"].tap()
+        let paper = any["art.canvas"]
+        XCTAssertTrue(paper.waitForExistence(timeout: 3))
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        var y = 0.08
+        for (b, brush) in ["marker", "crayon", "spray"].enumerated() {
+            any["art.brush.\(brush)"].tap()
+            XCTAssertTrue(any["art.brush.\(brush)"].isSelected)
+            for w in 0..<4 {
+                any["art.width.\(w)"].tap()
+                any["art.paint.\([0, 6, 3][b])"].tap()
+                paper.coordinate(withNormalizedOffset: CGVector(dx: 0.12, dy: y))
+                    .press(forDuration: 0.02, thenDragTo: paper.coordinate(withNormalizedOffset: CGVector(dx: 0.88, dy: y + 0.02)), withVelocity: .default, thenHoldForDuration: 0.05)
+                y += [0.04, 0.07, 0.1, 0.1][w]
+            }
+        }
+        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("free-draw.png"))
+        }
+        any["art.done"].tap()
+        XCTAssertTrue(any["art.more"].waitForExistence(timeout: 3))
+    }
 }

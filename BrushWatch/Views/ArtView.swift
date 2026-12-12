@@ -137,6 +137,7 @@ struct ArtView: View {
             .background(Rectangle().fill(Color(hex: "A8683A")))
             .overlay(Rectangle().stroke(Color.ink, lineWidth: 3))
             .padding(.horizontal, 14)
+            if s.lesson == nil { tools(s) }
             if s.coloring { paints(s) }
             HStack(spacing: 14) {
                 Button("UNDO") { s.undo(); Sounds.shared.play(.pop, volume: 0.5) }
@@ -162,6 +163,54 @@ struct ArtView: View {
         }
         .padding(.horizontal, 22)
         .animation(.snappy, value: s.step)
+    }
+
+    /// Free drawing's two tools: which brush, and how thick. Each shows what it draws, in the chosen color.
+    private func tools(_ s: ArtSession) -> some View {
+        HStack(alignment: .top, spacing: 14) {
+            toolBox("BRUSH") {
+                ForEach(Artwork.Brush.allCases, id: \.self) { b in
+                    toolButton(on: s.brush == b, id: "art.brush.\(b.rawValue)", label: b.rawValue.capitalized) { s.brush = b } content: {
+                        sample([(22, 62), (40, 32), (58, 64), (78, 36)], b, 20, s.paint)
+                    }
+                }
+            }
+            toolBox("THICKNESS") {
+                ForEach(Artwork.widths.indices, id: \.self) { i in
+                    toolButton(on: s.width == Artwork.widths[i], id: "art.width.\(i)", label: "Thickness \(i + 1)") { s.width = Artwork.widths[i] } content: {
+                        sample([(50, 50)], .marker, [14, 28, 46, 68][i], s.paint)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 16)
+    }
+
+    private func toolBox(_ title: String, @ViewBuilder _ buttons: () -> some View) -> some View {
+        VStack(spacing: 4) {
+            Text(title).font(.pixel(11))
+            HStack(spacing: 5) { buttons() }
+        }
+    }
+
+    private func toolButton(on: Bool, id: String, label: String, pick: @escaping () -> Void, @ViewBuilder content: () -> some View) -> some View {
+        Button { pick(); Sounds.shared.play(.pop, volume: 0.5) } label: {
+            content().frame(maxWidth: 44).aspectRatio(1, contentMode: .fit)
+                // Gray, so white paint shows too.
+                .background(Rectangle().fill(Color(hex: on ? "FFD83C" : "E4DCCB")))
+                .overlay(Rectangle().stroke(Color.ink, lineWidth: on ? 4 : 2))
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(label)
+        .accessibilityAddTraits(on ? [.isButton, .isSelected] : .isButton)
+        .accessibilityIdentifier(id)
+    }
+
+    /// A little stroke to show on a tool's button.
+    private func sample(_ p: [(Int, Int)], _ brush: Artwork.Brush, _ width: Double, _ paint: Int) -> some View {
+        ArtworkView(art: Artwork(lines: [.init(paint: paint, brush: brush, width: width, points: p.flatMap { [$0.0 * 10, $0.1 * 10] })]))
     }
 
     private func paints(_ s: ArtSession) -> some View {
@@ -228,13 +277,46 @@ private func artStroke(_ thickness: CGFloat, _ width: CGFloat) -> StrokeStyle {
     StrokeStyle(lineWidth: thickness * width / 100, lineCap: .round, lineJoin: .round)
 }
 
+/// One painted line, with its brush. The same every time it's drawn.
+private func paintLine(_ l: Artwork.Line, _ color: Color, in c: inout GraphicsContext, _ width: CGFloat) {
+    let thick = CGFloat(l.width ?? Artwork.coloringWidth), points = l.path
+    switch l.brush ?? .marker {
+    case .marker:
+        c.stroke(artPath(points, width), with: .color(color), style: artStroke(thick, width))
+    case .crayon:
+        // Waxy: a see-through line covered in grain, with bits of paper showing.
+        c.stroke(artPath(points, width), with: .color(color.opacity(0.45)), style: artStroke(thick, width))
+        c.fill(speckles(along: points, gap: 1, count: max(3, Int(thick * 0.8)), radius: thick / 2, even: true, dot: 1.3, width), with: .color(color.opacity(0.9)))
+    case .spray:
+        // A cloud of dots, thicker in the middle.
+        c.fill(speckles(along: points, gap: max(1, thick * 0.2), count: 8 + Int(thick * 0.7), radius: thick * 0.85 + 1, even: false, dot: 0.9, width), with: .color(color))
+    }
+}
+
+/// Little squares scattered around a line, always the same ones for the same line.
+private func speckles(along points: [CGPoint], gap: CGFloat, count: Int, radius: CGFloat, even: Bool, dot: CGFloat, _ width: CGFloat) -> Path {
+    let k = width / 100
+    var seed: UInt64 = 7, out = Path()
+    func next() -> CGFloat {
+        seed = seed &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+        return CGFloat(seed >> 40) / CGFloat(1 << 24)
+    }
+    for p in ArtLesson.spaced(points, by: gap) {
+        for _ in 0..<count {
+            let a = next() * 2 * .pi, n = next(), d = (even ? n.squareRoot() : n) * radius
+            out.addRect(CGRect(x: (p.x + cos(a) * d - dot / 2) * k, y: (p.y + sin(a) * d - dot / 2) * k, width: dot * k, height: dot * k))
+        }
+    }
+    return out
+}
+
 /// A drawing: the paint underneath, the pencil lines on top.
-struct ArtworkView: View {
+struct ArtworkView: View, Equatable {
     let art: Artwork
 
     var body: some View {
         Canvas { c, s in
-            for l in art.lines { if let i = l.paint, Artwork.paints.indices.contains(i) { c.stroke(artPath(l.path, s.width), with: .color(Color(hex: Artwork.paints[i])), style: artStroke(8, s.width)) } }
+            for l in art.lines { if let i = l.paint, Artwork.paints.indices.contains(i) { paintLine(l, Color(hex: Artwork.paints[i]), in: &c, s.width) } }
             for l in art.lines where l.paint == nil { c.stroke(artPath(l.path, s.width), with: .color(.ink), style: artStroke(2.6, s.width)) }
         }
         .aspectRatio(1, contentMode: .fit)
@@ -253,7 +335,13 @@ private struct ArtBoard: View {
             let w = g.size.width
             ZStack {
                 Color.white
-                ArtworkView(art: session.art)
+                if session.lesson == nil {
+                    // Only the line being drawn is redrawn as the finger moves, however much is on the paper.
+                    ArtworkView(art: Artwork(lines: session.art.lines.dropLast())).equatable()
+                    ArtworkView(art: Artwork(lines: session.art.lines.suffix(1))).equatable()
+                } else {
+                    ArtworkView(art: session.art)
+                }
                 if let step = session.current {
                     Canvas { c, s in
                         for (i, line) in step.lines.enumerated() {
