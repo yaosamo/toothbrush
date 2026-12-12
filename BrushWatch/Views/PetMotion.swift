@@ -21,6 +21,9 @@ enum PetMotion: String {
     case piano
     /// Treasure Detector: looks left and right (HomeView turns detector mode on).
     case detector
+    /// Dance: bouncy side-to-side groove with a spin.
+    case dance
+
     /// Art Class: a happy hop (HomeView opens the drawing lessons).
     case art
 
@@ -91,6 +94,21 @@ enum PetMotion: String {
             return [st(0.12, y: -s * 0.08, sx: 0.96, sy: 1.06), st(0.12)]
         case .detector:
             return [st(0.3, r: -10), st(0.35, r: 10), st(0.25)]
+        case .dance:
+            // Two bouncy side-to-side steps, a happy spin, and a final shimmy.
+            return [
+                st(0.14, x: -s * 0.1, y: -s * 0.14, r: -12, sx: 0.94, sy: 1.08),
+                st(0.12, x: -s * 0.1, sx: 1.12, sy: 0.88),
+                st(0.14, x: s * 0.1, y: -s * 0.14, r: 12, sx: 0.94, sy: 1.08),
+                st(0.12, x: s * 0.1, sx: 1.12, sy: 0.88),
+                st(0.14, x: -s * 0.1, y: -s * 0.14, r: -12, sx: 0.94, sy: 1.08),
+                st(0.12, x: -s * 0.1, sx: 1.12, sy: 0.88),
+                st(0.14, x: s * 0.1, y: -s * 0.14, r: 12, sx: 0.94, sy: 1.08),
+                st(0.38, y: -s * 0.18, r: 360),
+                st(0),
+                st(0.1, sx: 1.16, sy: 0.84),
+                rest,
+            ]
         case .piano:
             return [st(0.07, y: s * 0.03, sx: 1.05, sy: 0.95), st(0.12)]
         case .purr:

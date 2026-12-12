@@ -24,7 +24,7 @@ struct GameStoreTests {
         let c = Catalog.bundled
         #expect(c.items(in: .food).count >= 200)
         let tricks = c.items(in: .action)
-        #expect(tricks.map(\.id) == ["act_jump", "act_rocket", "act_palm_strike", "act_high_kick", "act_flying_kick", "act_laser", "act_piano", "act_art", "act_detector"])
+        #expect(tricks.map(\.id) == ["act_jump", "act_rocket", "act_palm_strike", "act_high_kick", "act_flying_kick", "act_laser", "act_piano", "act_art", "act_detector", "act_dance"])
         // Only places with real art.
         for p in c.items(in: .location) { #expect(p.sprite != nil, "\(p.id) has no art") }
         for t in tricks { #expect(PetMotion(rawValue: t.motion ?? "") != nil, "\(t.id) has unknown motion") }
@@ -904,7 +904,7 @@ struct PandaSpriteTests {
 
         #expect(wearables.count == 200)
         #expect(foods.count >= 200)
-        #expect(tricks.count == 9)  // Art, Jump, Rocket, three kung fu moves, Laser Eyes, Piano and Treasure Detector
+        #expect(tricks.count == 10)  // Art, Jump, Rocket, three kung fu moves, Laser Eyes, Piano, Treasure Detector and Dance
 
         for item in wearables + foods + tricks {
             let name = item.sprite ?? ""

@@ -2229,6 +2229,14 @@
    "sprite": "item_act_detector"
   },
   {
+   "id": "act_dance",
+   "name": "Dance",
+   "category": "action",
+   "rarity": "common",
+   "motion": "dance",
+   "sprite": "item_act_dance"
+  },
+  {
    "id": "food_taiyaki",
    "name": "Taiyaki",
    "category": "food",

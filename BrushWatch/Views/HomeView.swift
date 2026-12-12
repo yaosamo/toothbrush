@@ -1103,6 +1103,18 @@ struct TractorTrip: Identifiable {
                 } else {
                     blastOff()
                 }
+            } else if trick.motion == "dance" {
+                run(.dance)
+                cheer()
+                if petFrame != .zero {
+                    burst(.note, at: CGPoint(x: petFrame.midX - 24, y: petFrame.minY + 8))
+                    Task {
+                        try? await Task.sleep(for: .seconds(0.35))
+                        if petFrame != .zero { burst(.note, at: CGPoint(x: petFrame.midX + 24, y: petFrame.minY + 4)) }
+                        try? await Task.sleep(for: .seconds(0.45))
+                        if petFrame != .zero { burst(.sparkle, at: CGPoint(x: petFrame.midX, y: petFrame.minY)) }
+                    }
+                }
             } else {
                 let motion = PetMotion(rawValue: trick.motion ?? "") ?? .jump
                 run(motion)
