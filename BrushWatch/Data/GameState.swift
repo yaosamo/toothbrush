@@ -56,8 +56,8 @@ struct GameState: Codable, Equatable {
     var gemSpotsUsed: [String: Date] = [:]
     /// Seconds of Laser Eyes used since it was last charged (an evening brushing charges it).
     var laserUsed = 0.0
-    /// How many pieces the museum had at the last visit (more now = something new to see).
-    var museumSeen = 0
+    /// The museum pieces whose room has been visited since they arrived. The rest are marked NEW!.
+    var museumSeenPieces: Set<String> = []
 
     init() {}
 
@@ -91,7 +91,12 @@ struct GameState: Codable, Equatable {
         gems = try c.decodeIfPresent([String].self, forKey: .gems) ?? d.gems
         gemSpotsUsed = try c.decodeIfPresent([String: Date].self, forKey: .gemSpotsUsed) ?? d.gemSpotsUsed
         laserUsed = try c.decodeIfPresent(Double.self, forKey: .laserUsed) ?? d.laserUsed
-        museumSeen = try c.decodeIfPresent(Int.self, forKey: .museumSeen) ?? d.museumSeen
+        if let seen = try c.decodeIfPresent(Set<String>.self, forKey: .museumSeenPieces) {
+            museumSeenPieces = seen
+        } else {
+            // Before pieces were tracked one by one: what's already in the museum isn't news.
+            museumSeenPieces = Set(moonRocks + treasures + gems)
+        }
         // Older saves didn't track this: start from what they have now.
         discovered = try c.decodeIfPresent(Set<String>.self, forKey: .discovered)
             ?? unlocked.union(food.keys)

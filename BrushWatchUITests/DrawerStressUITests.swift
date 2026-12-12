@@ -263,14 +263,29 @@ final class PianoUITests: XCTestCase {
         any["piano.key.C4"].tap()
         XCTAssertEqual(piano.value as? String, "joy_to_the_world:0")
         XCTAssertEqual(any["piano.key.C5"].value as? String, "next")
-        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
-            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("piano-0.png"))
+        func shot(_ n: String) {
+            if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+                try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("piano-\(n).png"))
+            }
         }
+        shot("0")
+        // The first note comes down and waits at its key for as long as it takes.
+        RunLoop.current.run(until: Date().addingTimeInterval(3))
+        XCTAssertEqual(piano.value as? String, "joy_to_the_world:0", "went on without being played")
+        shot("waiting")
         for note in ["C5", "B4", "A4", "G4", "F4", "E4", "D4", "C4"] { any["piano.key.\(note)"].tap() }
         XCTAssertEqual(piano.value as? String, "joy_to_the_world:8")
-        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
-            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("piano-8.png"))
-        }
+        shot("8")
+        any["piano.song.jingle_bells"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        shot("jingle")
+        any["piano.song.deck_the_halls"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        shot("deck")
+        any["piano.song.free"].tap()
+        any["piano.key.B5"].tap()
+        XCTAssertEqual(piano.value as? String, "free:0")
+        shot("free")
         any["piano.close"].tap()
         XCTAssertTrue(any["open.tricks"].waitForExistence(timeout: 3))
         XCTAssertFalse(piano.exists)
@@ -560,6 +575,7 @@ final class MuseumUITests: XCTestCase {
         // Every door leads to its own room.
         let room = any["museum.room"]
         for (wing, name) in [("moon", "MOON ROOM"), ("treasure", "TREASURE VAULT"), ("gems", "CRYSTAL CAVE"), ("fossils", "DINO DIG"), ("shells", "UNDER THE SEA")] {
+            XCTAssertEqual(any["museum.door.\(wing)"].value as? String, "new")
             any["museum.door.\(wing)"].tap()
             RunLoop.current.run(until: Date().addingTimeInterval(0.8))
             XCTAssertEqual(room.label, name)
@@ -575,6 +591,8 @@ final class MuseumUITests: XCTestCase {
                 }
                 go(0, 1, tour ? 5 : 2)
                 RunLoop.current.run(until: Date().addingTimeInterval(0.8))
+                XCTAssertNotEqual(any["museum.door.\(wing)"].value as? String, "new", "still new after a visit")
+                if wing == "treasure" { shot(app, "lobby-news") }
                 XCTAssertEqual(room.label, "MUSEUM", "holding down left the museum, or didn't leave the room")
             }
         }

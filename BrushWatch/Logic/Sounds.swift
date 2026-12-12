@@ -104,7 +104,7 @@ final class Sounds {
         play(kind, volume: volume)
     }
 
-    /// Piano notes (`piano_C4.wav` ... `piano_G5.wav`, from `tools/piano_notes.py`), loaded ahead so a key
+    /// Piano notes (`piano_C4.wav` ... `piano_B5.wav`, from `tools/piano_notes.py`), loaded ahead so a key
     /// sounds the instant it's touched. Two players per note so a quick repeat doesn't cut itself off.
     private var notes: [String: [AVAudioPlayer]] = [:]
     private var noteTurn: [String: Int] = [:]

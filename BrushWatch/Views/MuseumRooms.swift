@@ -438,6 +438,8 @@ struct MuseumAmbience: View {
 struct MuseumDoor: View {
     let door: MuseumLayout.Door
     let near: Bool
+    /// Something arrived in there since the last visit.
+    let news: Bool
     let onTap: () -> Void
 
     var body: some View {
@@ -463,12 +465,23 @@ struct MuseumDoor: View {
             }
             .frame(width: size.width, height: size.height)
         }
+        .overlay(alignment: .bottom) {
+            if news {
+                // Hops over the sign so it's noticed.
+                TimelineView(.periodic(from: .now, by: 0.4)) { ctx in
+                    NewBadge(size: 12).rotationEffect(.degrees(6))
+                        .offset(y: -size.height - 26 - (Int(ctx.date.timeIntervalSinceReferenceDate / 0.4) % 2 == 0 ? 4 : 0))
+                }
+                .transition(.scale)
+            }
+        }
         .scaleEffect(near ? 1.05 : 1, anchor: .bottom)
         .animation(.spring(response: 0.25, dampingFraction: 0.5), value: near)
         .contentShape(Rectangle())
         .onTapGesture(perform: onTap)
         .accessibilityElement()
         .accessibilityLabel("\(door.wing.roomName), \(door.found) of \(door.total) found")
+        .accessibilityValue(news ? "new" : "")
         .accessibilityIdentifier("museum.door.\(door.wing)")
         .accessibilityAddTraits(.isButton)
         .accessibilityAction(.default, onTap)

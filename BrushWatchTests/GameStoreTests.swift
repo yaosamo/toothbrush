@@ -434,6 +434,7 @@ struct GameStoreTests {
 
     @Test func carolsFitThePianosKeys() {
         #expect(Song.all.count >= 5)
+        for k in Song.keys { #expect(Bundle.main.url(forResource: "piano_\(k)", withExtension: "wav") != nil, "no sound for \(k)") }
         for song in Song.all {
             #expect(song.steps.count >= 8, "\(song.id) is too short")
             for s in song.steps {
@@ -441,6 +442,44 @@ struct GameStoreTests {
                 #expect(Bundle.main.url(forResource: "piano_\(s.note)", withExtension: "wav") != nil, "no sound for \(s.note)")
             }
         }
+    }
+
+    @Test func songsFitBigKeysAndWholeBars() {
+        let bar = ["jingle_bells": 4.0, "merry_christmas": 3, "deck_the_halls": 4, "silent_night": 3, "joy_to_the_world": 4]
+        for song in Song.all {
+            #expect((5...8).contains(song.whiteKeys.count), "\(song.id): \(song.whiteKeys)")
+            let last = song.steps.last!, length = last.start + last.beats
+            #expect(length.truncatingRemainder(dividingBy: bar[song.id]!) == 0, "\(song.id) is \(length) beats")
+            // Every note has its key on show.
+            let shown = Set(song.whiteKeys + Song.blackKeys.filter { song.whiteKeys.dropLast().contains($0.after) }.map(\.note))
+            #expect(song.steps.allSatisfy { shown.contains($0.note) }, "\(song.id)")
+        }
+    }
+
+    @Test func fallingNotesWaitForTheKey() throws {
+        let song = Song("test", "Test", tempo: 60, "C4:a D4*2:b E4:c F4:d")
+        #expect(song.steps.map(\.start) == [0, 1, 3, 4])
+        let flow = PianoFlow(song)
+        func wait(_ s: Double) { for _ in 0..<Int((s * 60).rounded()) { flow.advance(1.0 / 60) } }
+        wait(2)
+        #expect(abs(flow.beat + 1) < 0.01, "a beat a second, starting 3 beats ahead")
+        #expect(!flow.due)
+        wait(1)
+        #expect(flow.due)
+        #expect(flow.play("E4") == nil, "wrong key: nothing happens")
+        #expect(flow.play("C4") == .perfect && flow.stars == 1)
+        // Nobody plays the next one: the song waits for it, and a late press counts but earns no star.
+        wait(5)
+        #expect(flow.beat == 1 && flow.step == 1)
+        #expect(flow.play("D4") == .fine && flow.stars == 1)
+        // Played early: fine too, and the song catches up.
+        #expect(flow.play("E4") == .fine)
+        wait(0.1)
+        #expect(flow.beat < 3)
+        wait(1)
+        #expect(flow.beat >= 3)
+        flow.play("F4")
+        #expect(flow.target == nil)
     }
 
     @Test func aTreasureIsBuriedAfterEveryBrushing() throws {
@@ -898,8 +937,21 @@ struct LaserAndMuseumTests {
         s.collectGem(MoonRock.gems[7].id, from: .laser)
         #expect(s.museumHasNews)
         #expect(s.exhibits.filter { $0.rock != nil }.map(\.id) == [MoonRock.gems[7].id])
-        s.visitMuseum()
-        #expect(!s.museumHasNews)
+        // New until its own room is visited.
+        #expect(s.roomsWithNews == [.gems])
+        s.visitRoom(.shells)
+        #expect(s.roomsWithNews == [.gems])
+        s.visitRoom(.gems)
+        #expect(!s.museumHasNews && s.roomsWithNews.isEmpty)
+        _ = s.digUpTreasure()
+        #expect(s.roomsWithNews == [.treasure], "only the room with the new piece")
+        // It's remembered, and a save from before this was tracked doesn't mark everything new.
+        let data = try JSONEncoder().encode(s.state)
+        #expect(try JSONDecoder().decode(GameState.self, from: data) == s.state)
+        var old = try #require(try JSONSerialization.jsonObject(with: data) as? [String: Any])
+        old["museumSeenPieces"] = nil
+        let loaded = try JSONDecoder().decode(GameState.self, from: JSONSerialization.data(withJSONObject: old))
+        #expect(loaded.museumSeenPieces == Set(loaded.gems + loaded.treasures))
         // On tables of up to 5, none lost.
         let rooms = Exhibit.Wing.allCases.map { MuseumLayout.room($0, s.exhibits) }
         #expect(rooms.flatMap(\.tables).flatMap(\.slots).map(\.id) == s.exhibits.map(\.id))

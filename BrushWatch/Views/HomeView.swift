@@ -1131,7 +1131,6 @@ struct TractorTrip: Identifiable {
             guard !Task.isCancelled else { return }
             UIImpactFeedbackGenerator(style: .soft).impactOccurred()
             withAnimation(.easeInOut(duration: 0.3)) { inMuseum = true }
-            store.visitMuseum()
         }
     }
 

@@ -368,8 +368,20 @@ final class GameStore {
             + wing(.shells, MoonRock.shells, found: state.treasures)
     }
 
-    var museumHasNews: Bool { collection.count > state.museumSeen }
-    func visitMuseum() { mutate { $0.museumSeen = collection.count } }
+    /// Pieces that arrived since their room was last visited.
+    var newPieces: Set<String> { Set(collection.map(\.id)).subtracting(state.museumSeenPieces) }
+    var museumHasNews: Bool { !newPieces.isEmpty }
+    /// The rooms with something new in them.
+    var roomsWithNews: Set<Exhibit.Wing> {
+        let new = newPieces
+        return Set(exhibits.filter { $0.rock.map { new.contains($0.id) } ?? false }.map(\.wing))
+    }
+    /// The pet went into a room: everything in it has been seen.
+    func visitRoom(_ wing: Exhibit.Wing) {
+        let there = exhibits.filter { $0.wing == wing }.compactMap { $0.rock?.id }
+        guard !state.museumSeenPieces.isSuperset(of: there) else { return }
+        mutate { $0.museumSeenPieces.formUnion(there) }
+    }
 
     // MARK: Hidden gems
 

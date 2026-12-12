@@ -154,6 +154,8 @@ struct MuseumView: View {
     @Environment(GameStore.self) private var store
     @State private var walk: MuseumWalk
     @State private var closeUp: MoonRock?
+    /// What was new when the panda came in: marked on the tables for the whole visit.
+    @State private var fresh: Set<String> = []
 
     init(exhibits: [Exhibit], mood: PetMood, onLeave: @escaping () -> Void) {
         self.mood = mood
@@ -167,7 +169,7 @@ struct MuseumView: View {
                 // The hall is clipped but still takes taps outside its frame, so the bars sit on top of it.
                 topBar.zIndex(1)
                 GeometryReader { g in
-                    MuseumHall(walk: walk, mood: mood, reach: g.size.height + 170, onTap: look)
+                    MuseumHall(walk: walk, mood: mood, fresh: fresh, reach: g.size.height + 170, onTap: look)
                         .modifier(MuseumCamera(walk: walk, view: g.size))
                 }
                 .background(Color(hex: "241A2C"))
@@ -184,10 +186,12 @@ struct MuseumView: View {
         .foregroundStyle(Color.ink)
         .background(Color(hex: "241A2C").ignoresSafeArea())
         .onAppear {
+            fresh = store.newPieces
             walk.onExit = onLeave
             walk.start()
         }
         .onDisappear { walk.stop() }
+        .onChange(of: walk.layout.room) { _, room in if let room { store.visitRoom(room) } }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("museum")
     }
@@ -298,6 +302,8 @@ private struct MuseumCamera: ViewModifier {
 private struct MuseumHall: View {
     let walk: MuseumWalk
     let mood: PetMood
+    let fresh: Set<String>
+    @Environment(GameStore.self) private var store
     /// Only tables this near the panda are drawn: the hall is long, and the rest are off screen.
     let reach: CGFloat
     let onTap: (Exhibit) -> Void
@@ -308,13 +314,13 @@ private struct MuseumHall: View {
             MuseumRoom(layout: layout).zIndex(-1)
             if let room = layout.room { MuseumAmbience(room: room, size: layout.size).zIndex(-0.5) }
             ForEach(layout.doors) { d in
-                MuseumDoor(door: d, near: walk.nearDoor == d.wing) { walk.go(to: d.wing) }
+                MuseumDoor(door: d, near: walk.nearDoor == d.wing, news: store.roomsWithNews.contains(d.wing)) { walk.go(to: d.wing) }
                     .frame(width: 76, height: MuseumLayout.wall)
                     .offset(x: d.x - 38)
                     .zIndex(-0.5)
             }
             ForEach(layout.tables.filter { abs($0.frame.midY - here) < reach }) { t in
-                MuseumTable(table: t, nearID: t.slots.contains { $0.id == walk.near?.id } ? walk.near?.id : nil, onTap: onTap)
+                MuseumTable(table: t, nearID: t.slots.contains { $0.id == walk.near?.id } ? walk.near?.id : nil, fresh: fresh, onTap: onTap)
                     .frame(width: t.frame.width, height: t.frame.height)
                     .offset(x: t.frame.minX, y: t.frame.minY)
                     .zIndex(Double(t.frame.maxY))
@@ -358,6 +364,7 @@ private struct MuseumPanda: View {
 private struct MuseumTable: View {
     let table: MuseumLayout.Table
     let nearID: String?
+    let fresh: Set<String>
     let onTap: (Exhibit) -> Void
 
     var body: some View {
@@ -397,6 +404,9 @@ private struct MuseumTable: View {
         .frame(width: 34, height: 50, alignment: .bottom)
         .overlay {
             if e.id == nearID { Rectangle().strokeBorder(Color(hex: "FFE36A"), lineWidth: 3).padding(.vertical, 3) }
+        }
+        .overlay(alignment: .top) {
+            if let rock = e.rock, fresh.contains(rock.id) { NewBadge(size: 8).offset(y: -9) }
         }
         .contentShape(Rectangle())
         .onTapGesture { onTap(e) }
@@ -491,6 +501,17 @@ private struct PadTouches: UIViewRepresentable {
     func updateUIView(_ v: Pad, context: Context) { v.onTouch = onTouch }
 }
 
+/// A red "NEW!" tag.
+struct NewBadge: View {
+    let size: CGFloat
+    var body: some View {
+        Text("NEW!").font(.pixel(size)).foregroundStyle(.white).fixedSize()
+            .padding(.horizontal, size * 0.36).padding(.vertical, 2)
+            .background(Rectangle().fill(Color(hex: "E83A2A")))
+            .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
+    }
+}
+
 /// The little museum on the home screen: tap it and the pet shrinks and goes in.
 struct MuseumEntrance: View {
     let found: Int
@@ -541,10 +562,7 @@ struct MuseumEntrance: View {
             }
             .overlay(alignment: .topTrailing) {
                 if news {
-                    Text("NEW!").font(.pixel(11)).foregroundStyle(.white)
-                        .padding(.horizontal, 4).padding(.vertical, 2)
-                        .background(Rectangle().fill(Color(hex: "E83A2A")))
-                        .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
+                    NewBadge(size: 11)
                         .rotationEffect(.degrees(8))
                         .offset(x: 2, y: 2)
                         .transition(.scale)
