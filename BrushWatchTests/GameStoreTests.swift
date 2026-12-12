@@ -911,7 +911,25 @@ struct LaserAndMuseumTests {
         #expect(!layout.isFree(CGPoint(x: t.frame.midX, y: t.frame.maxY - 10)))
     }
 
+    @Test func aTapOnThePadIsOneStepAndHoldingKeepsWalking() {
+        let walk = MuseumWalk(layout: MuseumLayout(exhibits: makeStore().exhibits))
+        func frames(_ n: Int) { for _ in 0..<n { walk.advance(1.0 / 60) } }
+        let start = walk.feet
+        // Let go before even one frame: still a whole step, then it stops.
+        walk.steer(CGVector(dx: 0, dy: -1)); walk.steer(.zero)
+        frames(60)
+        let one = start.y - walk.feet.y
+        #expect(one > 25 && one < 40, "\(one)")
+        #expect(!walk.walking)
+        // Held: keeps going, and stops at once when let go.
+        walk.steer(CGVector(dx: 0, dy: -1)); frames(60)
+        #expect(start.y - walk.feet.y > one + 100)
+        walk.steer(.zero)
+        #expect(!walk.walking)
+    }
+
     @Test func padSnapsToEightDirections() {
+        #expect(WalkPad.direction(CGVector(dx: 30, dy: 20)) == CGVector(dx: 1, dy: 0), "anywhere on the arrow is straight")
         #expect(WalkPad.direction(CGVector(dx: 3, dy: 2)) == .zero)
         #expect(WalkPad.direction(CGVector(dx: 50, dy: 4)) == CGVector(dx: 1, dy: 0))
         #expect(WalkPad.direction(CGVector(dx: -3, dy: -50)) == CGVector(dx: 0, dy: -1))

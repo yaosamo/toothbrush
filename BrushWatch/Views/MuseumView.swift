@@ -18,9 +18,14 @@ final class MuseumWalk {
     @ObservationIgnored var onExit: () -> Void = {}
 
     static let speed: CGFloat = 150
+    /// Even the quickest tap on the pad walks this long: one clear step.
+    static let shortestStep: TimeInterval = 0.2
 
     @ObservationIgnored private var link: CADisplayLink?
     @ObservationIgnored private var walked: CGFloat = 0
+    /// How long the pad has been pushed, and whether it was let go before a whole step was taken.
+    @ObservationIgnored private var pushedFor: TimeInterval = 0
+    @ObservationIgnored private var finishingStep = false
 
     init(layout: MuseumLayout) {
         self.layout = layout
@@ -29,6 +34,19 @@ final class MuseumWalk {
     }
 
     var walking: Bool { push != .zero }
+
+    /// The pad was pressed, slid to another direction, or let go (zero).
+    func steer(_ v: CGVector) {
+        if v != .zero {
+            if !walking || finishingStep { pushedFor = 0 }
+            finishingStep = false
+            push = v
+        } else if walking, pushedFor < Self.shortestStep {
+            finishingStep = true
+        } else {
+            push = .zero
+        }
+    }
 
     func start() {
         guard link == nil else { return }
@@ -45,6 +63,10 @@ final class MuseumWalk {
 
     func advance(_ dt: TimeInterval) {
         guard walking else { return }
+        pushedFor += dt
+        defer {
+            if finishingStep, pushedFor >= Self.shortestStep { finishingStep = false; push = .zero }
+        }
         let d = CGFloat(min(dt, 0.05)) * Self.speed
         let to = layout.walk(from: feet, by: CGVector(dx: push.dx * d, dy: push.dy * d))
         let away = push.dy < -0.5
@@ -147,7 +169,7 @@ struct MuseumView: View {
         VStack(spacing: 12) {
             plaque
             HStack {
-                WalkPad { walk.push = $0 }
+                WalkPad { walk.steer($0) }
                 Spacer()
                 let found = walk.near?.rock != nil
                 Button { if let e = walk.near { look(e) } } label: {
@@ -380,11 +402,11 @@ private struct MuseumRoom: View {
     }
 }
 
-/// A D-pad: hold anywhere on it, and slide to change direction (diagonals too).
+/// A D-pad: press an arrow to walk (a tap is one step, holding keeps going), or slide to change direction.
+/// Between two arrows is diagonal.
 struct WalkPad: View {
     let onPush: (CGVector) -> Void
     @State private var push = CGVector.zero
-    @GestureState private var touching = false
 
     private static let size: CGFloat = 136, arm: CGFloat = 46
 
@@ -399,23 +421,18 @@ struct WalkPad: View {
             arrow("arrowtriangle.right.fill", 1, 0)
         }
         .frame(width: Self.size, height: Self.size)
-        .contentShape(Rectangle().inset(by: -14))
-        .gesture(
-            DragGesture(minimumDistance: 0)
-                .updating($touching) { _, s, _ in s = true }
-                .onChanged { v in set(Self.direction(CGVector(dx: v.location.x - Self.size / 2, dy: v.location.y - Self.size / 2))) }
-                .onEnded { _ in set(.zero) }
-        )
-        // Also lets go if the system takes the touch away.
-        .onChange(of: touching) { _, now in if !now { set(.zero) } }
+        // Plain touches rather than a drag gesture, so it reacts the moment it's pressed.
+        .overlay { PadTouches { set($0.map(Self.direction) ?? .zero) }.padding(-14) }
         .accessibilityElement()
         .accessibilityLabel("Walk")
         .accessibilityIdentifier("museum.pad")
     }
 
-    /// The nearest of 8 directions, or none right in the middle.
+    /// The nearest of 8 directions, or none right in the middle. Anywhere on an arrow's arm is straight.
     static func direction(_ v: CGVector) -> CGVector {
         guard hypot(v.dx, v.dy) > 10 else { return .zero }
+        if abs(v.dy) <= arm / 2, abs(v.dx) > arm / 2 { return CGVector(dx: v.dx < 0 ? -1 : 1, dy: 0) }
+        if abs(v.dx) <= arm / 2, abs(v.dy) > arm / 2 { return CGVector(dx: 0, dy: v.dy < 0 ? -1 : 1) }
         let a = (atan2(v.dy, v.dx) / (.pi / 4)).rounded() * (.pi / 4)
         // Exact zeros for straight lines.
         let x = cos(a), y = sin(a)
@@ -442,6 +459,32 @@ struct WalkPad: View {
             .foregroundStyle(on ? Color(hex: "FFE36A") : .white)
             .offset(x: dx * 45, y: dy * 45)
     }
+}
+
+/// Reports where a finger is, from the middle of the view, from the instant it lands until it lifts (nil).
+private struct PadTouches: UIViewRepresentable {
+    let onTouch: (CGVector?) -> Void
+
+    final class Pad: UIView {
+        var onTouch: (CGVector?) -> Void = { _ in }
+        private func report(_ touches: Set<UITouch>) {
+            guard let p = touches.first?.location(in: self) else { return }
+            onTouch(CGVector(dx: p.x - bounds.midX, dy: p.y - bounds.midY))
+        }
+        override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent?) { report(touches) }
+        override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent?) { report(touches) }
+        override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent?) { onTouch(nil) }
+        override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent?) { onTouch(nil) }
+    }
+
+    func makeUIView(context: Context) -> Pad {
+        let v = Pad()
+        v.backgroundColor = .clear
+        v.onTouch = onTouch
+        return v
+    }
+
+    func updateUIView(_ v: Pad, context: Context) { v.onTouch = onTouch }
 }
 
 /// The little museum on the home screen: tap it and the pet shrinks and goes in.

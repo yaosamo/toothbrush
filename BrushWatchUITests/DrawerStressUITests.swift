@@ -552,8 +552,13 @@ final class MuseumUITests: XCTestCase {
         func go(_ dx: Double, _ dy: Double, _ t: Double) {
             pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5 + dx * 0.35, dy: 0.5 + dy * 0.35)).press(forDuration: t)
         }
+        // A quick tap on an arrow is a whole step.
+        let door = at()
+        pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.4))
+        XCTAssertLessThan(at().y, door.y - 20, "a tap didn't take a step")
         let start = at()
-        go(0, -1, 0.5)
+        go(0, -1, 0.3)
         XCTAssertLessThan(at().y, start.y - 30, "didn't walk up")
         XCTAssertEqual(at().x, start.x, accuracy: 2)
         // Left, to the front of the first gem table, until something is under its nose.
