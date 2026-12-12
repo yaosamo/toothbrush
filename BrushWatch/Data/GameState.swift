@@ -46,7 +46,7 @@ struct GameState: Codable, Equatable {
     var moonRocks: [String] = []
     /// A moon gift is sitting on the Moon waiting to be opened.
     var moonGiftReady = false
-    /// Treasures dug up with the Treasure Detector, in the order found (shown in the museum).
+    /// Treasures, fossils and seashells dug up with the Treasure Detector, in the order found (shown in the museum).
     var treasures: [String] = []
     /// A treasure is buried, waiting for the detector (a new one after every brushing).
     var treasureBuried = true

@@ -417,7 +417,7 @@ struct MoonRockReveal: View {
             Color.black.opacity(shown ? 0.5 : 0).ignoresSafeArea()
                 .onTapGesture { if closeUp { onPlace() } }
             VStack(spacing: 14) {
-                Text(rock.isGem ? (closeUp ? "GEMSTONE" : "GEMSTONE!") : rock.isTreasure ? (closeUp ? "DUG UP" : "TREASURE!") : (closeUp ? "FROM THE MOON" : "MOON ROCK!")).font(.pixel(closeUp ? 20 : 26))
+                Text(rock.isGem ? (closeUp ? "GEMSTONE" : "GEMSTONE!") : rock.isFossil ? (closeUp ? "FOSSIL" : "FOSSIL!") : rock.isShell ? (closeUp ? "FROM THE SEA" : "FROM THE SEA!") : rock.isTreasure ? (closeUp ? "DUG UP" : "TREASURE!") : (closeUp ? "FROM THE MOON" : "MOON ROCK!")).font(.pixel(closeUp ? 20 : 26))
                 let big: CGFloat = closeUp ? 190 : 120
                 TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
                     let t = ctx.date.timeIntervalSinceReferenceDate

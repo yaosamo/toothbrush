@@ -454,17 +454,38 @@ struct GameStoreTests {
         let second = try #require(s.digUpTreasure())
         #expect(second.id != first.id, "never the same treasure twice")
         // Once everything's found, nothing more is buried.
-        for _ in 0..<MoonRock.treasures.count { s.completeBrushing(); _ = s.digUpTreasure() }
-        #expect(Set(s.state.treasures).count == MoonRock.treasures.count)
+        for _ in 0..<MoonRock.diggable.count { s.completeBrushing(); _ = s.digUpTreasure() }
+        #expect(Set(s.state.treasures) == Set(MoonRock.diggable.map(\.id)), "even without leaving the bathroom")
         s.completeBrushing()
         #expect(!s.treasureBuried)
-        for t in MoonRock.treasures { #expect(t.rows.count == 12 && t.rows.allSatisfy { $0.count == 12 }, "\(t.id)") }
+        for t in MoonRock.diggable { #expect(t.rows.count == 12 && t.rows.allSatisfy { $0.count == 12 }, "\(t.id)") }
+    }
+
+    @Test func placesHideTheirOwnKindOfPiece() throws {
+        for (place, pieces) in [("loc_beach", MoonRock.shells), ("loc_volcano", MoonRock.fossils), ("loc_bathroom", MoonRock.treasures)] {
+            var rules = Rules.standard
+            rules.starterUnlocked.append(place)
+            rules.starterEquipped[.location] = place
+            let s = makeStore(rules: rules)
+            for _ in 0..<pieces.count {
+                let found = try #require(s.digUpTreasure())
+                #expect(pieces.contains { $0.id == found.id }, "\(found.id) in \(place)")
+                s.completeBrushing()
+            }
+            // All of its own found: the other kinds turn up there too.
+            let next = try #require(s.digUpTreasure())
+            #expect(!pieces.contains { $0.id == next.id })
+        }
+        // The places named in the code exist.
+        let ids = Set(Catalog.bundled.items(in: .location).map(\.id))
+        #expect(["loc_beach", "loc_beach_night", "loc_underwater", "loc_pirate_ship", "loc_forest", "loc_forest_night",
+                 "loc_volcano", "loc_jungle_ruins", "loc_winter"].allSatisfy(ids.contains))
     }
 
     @Test func hiddenGemsComeOncePerSpotPerDay() throws {
         let s = makeStore()
-        #expect(MoonRock.gems.count == 20)
-        #expect(Set(MoonRock.gems.map(\.id)).isDisjoint(with: MoonRock.treasures.map(\.id)), "gems aren't detector treasure")
+        #expect(MoonRock.gems.count == 30)
+        #expect(Set(MoonRock.gems.map(\.id)).isDisjoint(with: MoonRock.diggable.map(\.id)), "gems aren't detector treasure")
         for g in MoonRock.gems { #expect(g.rows.count == 12 && g.rows.allSatisfy { $0.count == 12 }, "\(g.id)") }
         #expect(GemSpot.allCases.allSatisfy(s.gemWaiting(at:)))
         let gem = try #require(s.pickGem())
@@ -477,7 +498,7 @@ struct GameStoreTests {
         #expect(s.gemWaiting(at: .laser), "back the next day")
         // All found: nothing more to give.
         for g in MoonRock.gems { s.collectGem(g.id, from: .ships) }
-        #expect(s.state.gems.count == 20)
+        #expect(s.state.gems.count == 30)
         #expect(!GemSpot.allCases.contains(where: s.gemWaiting(at:)))
         #expect(s.pickGem() == nil)
     }
@@ -870,7 +891,8 @@ struct LaserAndMuseumTests {
 
     @Test func everyPieceHasItsOwnMuseumSlot() throws {
         let s = makeStore()
-        #expect(s.exhibits.count == 1 + MoonRock.treasures.count + MoonRock.gems.count)
+        #expect(s.exhibits.count == 100)
+        #expect(Set(s.exhibits.map(\.id)).count == 100)
         #expect(s.exhibits.allSatisfy { $0.rock == nil })
         #expect(!s.museumHasNews)
         s.collectGem(MoonRock.gems[7].id, from: .laser)
@@ -919,7 +941,7 @@ struct LaserAndMuseumTests {
         walk.steer(CGVector(dx: 0, dy: -1)); walk.steer(.zero)
         frames(60)
         let one = start.y - walk.feet.y
-        #expect(one > 25 && one < 40, "\(one)")
+        #expect(one > 30 && one < 48, "\(one)")
         #expect(!walk.walking)
         // Held: keeps going, and stops at once when let go.
         walk.steer(CGVector(dx: 0, dy: -1)); frames(60)

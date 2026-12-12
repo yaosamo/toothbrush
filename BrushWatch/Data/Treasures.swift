@@ -1,9 +1,24 @@
 import SwiftUI
 
-/// Buried treasure for the Treasure Detector trick: coins and gems, kept in the museum next to the moon
-/// rocks (same 12×12 pixel grids). A new one is buried after every brushing until all have been found.
+/// What the Treasure Detector digs up (treasure, and fossils and seashells in the right places) and the hidden
+/// gemstones, all kept in the museum next to the moon rock (same 12×12 pixel grids). Something new is buried
+/// after every brushing until everything has been found. Most of the art is in `MuseumPieces.swift`.
 extension MoonRock {
     var isTreasure: Bool { Self.treasures.contains { $0.id == id } }
+    var isFossil: Bool { Self.fossils.contains { $0.id == id } }
+    var isShell: Bool { Self.shells.contains { $0.id == id } }
+    /// Everything the detector can find.
+    static let diggable = treasures + fossils + shells
+
+    /// What's buried in a place: seashells by the sea, fossils in wild places, treasure everywhere else.
+    static func buried(in location: String?) -> [MoonRock] {
+        switch location {
+        case "loc_beach", "loc_beach_night", "loc_underwater", "loc_pirate_ship": shells
+        case "loc_forest", "loc_forest_night", "loc_volcano", "loc_jungle_ruins", "loc_winter": fossils
+        default: treasures
+        }
+    }
+
     var isGem: Bool { Self.gems.contains { $0.id == id } }
 
     private static let coin = [
@@ -77,9 +92,9 @@ extension MoonRock {
         MoonRock(id: "emerald", name: "Emerald", rarity: .epic, palette: shades("C4FFC0", "3CB44A", "1E7A2C"), rows: stepCut),
         MoonRock(id: "pearl", name: "Pearl", rarity: .epic, palette: shades("FFFFFF", "F4E8F0", "C8B4C4"), rows: round),
         MoonRock(id: "diamond", name: "Diamond", rarity: .legendary, palette: shades("FFFFFF", "D8F4FF", "8CCCE8"), rows: brilliant),
-    ]
+    ] + newTreasures
 
-    /// 20 gemstones hidden around the game (see `GemSpot`): in a laser hole, out of the toy piano, the tractor,
+    /// 30 gemstones hidden around the game (see `GemSpot`): in a laser hole, out of the toy piano, the tractor,
     /// the kung fu dummy, a blasted ship wave. Tap one to send it to the museum. Some twinkle (`blink`).
     static let gems: [MoonRock] = [
         MoonRock(id: "gem_gold_bullion", name: "Gold Brick", rarity: .rare,
@@ -422,7 +437,7 @@ extension MoonRock {
             "............"
                  ],
                  blink: ["c": Color(hex: "FF6BD6"), "d": Color(hex: "FFE047"), "e": Color(hex: "5CE1E6"), "W": Color(hex: "FFFFFF")]),
-    ]
+    ] + newGems
 }
 
 /// The Treasure Detector, held where the finger is: a coil on a stick with a light that goes green, yellow, red

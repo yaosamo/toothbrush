@@ -576,11 +576,11 @@ final class MuseumUITests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(0.6))
         // Up through the hall to the moon rock at the far end.
         for _ in 0..<12 where at().x < start.x - 3 { go(1, 0, 0.1) }
-        go(0, -1, 4)
+        go(0, -1, 13)
         RunLoop.current.run(until: Date().addingTimeInterval(0.3))
         shot(app, "museum-far-end")
         // Back down the carpet and out of the door.
-        for _ in 0..<8 where pad.exists { go(0, 1, 1.2) }
+        for _ in 0..<8 where pad.exists { go(0, 1, 2) }
         XCTAssertTrue(pad.waitForNonExistence(timeout: 3), "didn't leave by the door \(at())")
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
         XCTAssertNotEqual(any["museum.entrance"].value as? String, "new", "seen it all now")

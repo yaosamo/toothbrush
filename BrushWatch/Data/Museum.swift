@@ -4,13 +4,15 @@ import Foundation
 /// One slot in the museum: what belongs there, and the piece itself once it's been found.
 struct Exhibit: Identifiable, Equatable {
     enum Wing: Int, CaseIterable {
-        case moon, treasure, gems
+        case moon, treasure, gems, fossils, shells
 
         var title: String {
             switch self {
             case .moon: "MOON"
             case .treasure: "TREASURE"
             case .gems: "GEMS"
+            case .fossils: "FOSSILS"
+            case .shells: "SEASHELLS"
             }
         }
 
@@ -19,6 +21,8 @@ struct Exhibit: Identifiable, Equatable {
             switch self {
             case .moon: "Fly to the Moon to find it"
             case .treasure: "Dig it up with the Treasure Detector"
+            case .fossils: "Dig in the Forest, Jungle, Volcano or Winter"
+            case .shells: "Dig at the Beach, Coral Reef or Pirate Deck"
             case .gems: "Hidden somewhere: try lasers, kung fu, piano or the tractor"
             }
         }
@@ -67,12 +71,12 @@ struct MuseumLayout {
         for wing in Exhibit.Wing.allCases {
             let all = exhibits.filter { $0.wing == wing }
             let groups = stride(from: 0, to: all.count, by: Self.perTable).map { Array(all[$0..<min($0 + Self.perTable, all.count)]) }
-            // Two tables a row, either side of the carpet; a single one stands in the middle.
+            // Two tables a row, either side of the carpet, which stays clear up to the moon rock at the far end.
             for row in stride(from: 0, to: groups.count, by: 2) {
                 let pair = Array(groups[row..<min(row + 2, groups.count)])
                 for (i, slots) in pair.enumerated() {
                     let w = max(CGFloat(slots.count) * Self.slotWidth + 8, 92)
-                    let center = pair.count == 1 ? Self.width / 2 : Self.width * (i == 0 ? 0.25 : 0.75)
+                    let center = wing == .moon && pair.count == 1 ? Self.width / 2 : Self.width * (i == 0 ? 0.25 : 0.75)
                     tables.append(Table(id: tables.count, wing: wing, slots: slots,
                                         frame: CGRect(x: center - w / 2, y: bottom - Self.tableHeight, width: w, height: Self.tableHeight)))
                 }

@@ -10,6 +10,9 @@ final class MuseumWalk {
     /// Changes only when the panda passes a table, so it's drawn behind or in front of it.
     private(set) var depth: Double
     private(set) var near: Exhibit?
+    /// Which stretch of the hall the panda is in. Changes rarely, so tables can come and go with it.
+    private(set) var zone: Int
+    static let zoneHeight: CGFloat = 160
     /// Flips with every step, for the waddle.
     private(set) var step = 0
     private(set) var facingAway = false
@@ -17,7 +20,7 @@ final class MuseumWalk {
     var push = CGVector.zero
     @ObservationIgnored var onExit: () -> Void = {}
 
-    static let speed: CGFloat = 150
+    static let speed: CGFloat = 190
     /// Even the quickest tap on the pad walks this long: one clear step.
     static let shortestStep: TimeInterval = 0.2
 
@@ -31,6 +34,7 @@ final class MuseumWalk {
         self.layout = layout
         feet = layout.entrance
         depth = layout.entrance.y
+        zone = Int(layout.entrance.y / Self.zoneHeight)
     }
 
     var walking: Bool { push != .zero }
@@ -77,6 +81,8 @@ final class MuseumWalk {
         if s != step { step = s }
         let z = Double(layout.tables.map(\.frame.maxY).filter { $0 <= to.y + 4 }.max() ?? 0) + 0.5
         if z != depth { depth = z }
+        let zn = Int(to.y / Self.zoneHeight)
+        if zn != zone { zone = zn }
         let e = layout.exhibit(near: to)
         if e != near { near = e }
         if push.dy > 0, layout.atDoor(to) { push = .zero; onExit() }
@@ -95,7 +101,7 @@ final class MuseumWalk {
     }
 }
 
-/// The museum: the panda, small now, walks between tables holding every moon rock, treasure and gem.
+/// The museum: the panda, small now, walks between tables holding every moon rock, treasure, gem, fossil and shell.
 /// Pad to walk, LOOK (or tap a piece) for a close-up, out through the door or the X to leave.
 struct MuseumView: View {
     let mood: PetMood
@@ -117,7 +123,7 @@ struct MuseumView: View {
                 // The hall is clipped but still takes taps outside its frame, so the bars sit on top of it.
                 topBar.zIndex(1)
                 GeometryReader { g in
-                    MuseumHall(walk: walk, mood: mood, onTap: look)
+                    MuseumHall(walk: walk, mood: mood, reach: g.size.height + 170, onTap: look)
                         .modifier(MuseumCamera(walk: walk, view: g.size))
                 }
                 .background(Color(hex: "241A2C"))
@@ -237,13 +243,15 @@ private struct MuseumCamera: ViewModifier {
 private struct MuseumHall: View {
     let walk: MuseumWalk
     let mood: PetMood
+    /// Only tables this near the panda are drawn: the hall is long, and the rest are off screen.
+    let reach: CGFloat
     let onTap: (Exhibit) -> Void
 
     var body: some View {
-        let layout = walk.layout
+        let layout = walk.layout, here = (CGFloat(walk.zone) + 0.5) * MuseumWalk.zoneHeight
         ZStack(alignment: .topLeading) {
             MuseumRoom(layout: layout).zIndex(-1)
-            ForEach(layout.tables) { t in
+            ForEach(layout.tables.filter { abs($0.frame.midY - here) < reach }) { t in
                 MuseumTable(table: t, nearID: t.slots.contains { $0.id == walk.near?.id } ? walk.near?.id : nil, onTap: onTap)
                     .frame(width: t.frame.width, height: t.frame.height)
                     .offset(x: t.frame.minX, y: t.frame.minY)
@@ -279,7 +287,7 @@ private struct MuseumPanda: View {
             .allowsHitTesting(false)
             .accessibilityElement()
             .accessibilityIdentifier("museum.panda")
-            .accessibilityValue("\(Int(walk.feet.x)),\(Int(walk.feet.y))")
+            .accessibilityValue(Text(verbatim: "\(Int(walk.feet.x)),\(Int(walk.feet.y))"))
             .offset(x: walk.feet.x - Self.size / 2, y: walk.feet.y - Self.size)
     }
 }
@@ -290,7 +298,8 @@ private struct MuseumTable: View {
     let nearID: String?
     let onTap: (Exhibit) -> Void
 
-    private static let velvet: [Exhibit.Wing: String] = [.moon: "3A4A8C", .treasure: "8C2438", .gems: "5A2C82"]
+    private static let velvet: [Exhibit.Wing: String] = [.moon: "3A4A8C", .treasure: "8C2438", .gems: "5A2C82",
+                                                       .fossils: "4E6B3A", .shells: "1E6E8C"]
 
     var body: some View {
         VStack(spacing: 0) {

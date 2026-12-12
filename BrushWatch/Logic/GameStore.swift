@@ -186,7 +186,7 @@ final class GameStore {
             // An evening brushing charges Laser Eyes.
             if Calendar.current.component(.hour, from: now()) >= BrushHistory.morningEndsAtHour { s.laserUsed = 0 }
             if s.brushCount % rules.rainbowEvery == 0 { s.pendingRainbowGifts += 1 } else { s.pendingGifts += 1 }
-            if s.treasures.count < MoonRock.treasures.count { s.treasureBuried = true }
+            if s.treasures.count < MoonRock.diggable.count { s.treasureBuried = true }
         }
     }
 
@@ -325,13 +325,16 @@ final class GameStore {
     // MARK: Treasure
 
     /// Whether the detector has something to find right now.
-    var treasureBuried: Bool { state.treasureBuried && state.treasures.count < MoonRock.treasures.count }
+    var treasureBuried: Bool { state.treasureBuried && state.treasures.count < MoonRock.diggable.count }
 
-    /// Digs up the buried treasure: one not found yet (rarer ones less often). It goes to the museum, and the
+    /// Digs up what's buried: a piece not found yet (rarer ones less often), of the kind that belongs to the place
+    /// the pet is in, or of any kind once that place has nothing new left. It goes to the museum, and the
     /// next one is buried at the next brushing.
     func digUpTreasure() -> MoonRock? {
         guard treasureBuried else { return nil }
-        let left = MoonRock.treasures.filter { !state.treasures.contains($0.id) }
+        func missing(_ pieces: [MoonRock]) -> [MoonRock] { pieces.filter { !state.treasures.contains($0.id) } }
+        let here = missing(MoonRock.buried(in: equipped(.location)?.id))
+        let left = here.isEmpty ? missing(MoonRock.diggable) : here
         var roll = Double.random(in: 0..<max(left.reduce(0) { $0 + $1.rarity.weight }, 0.001), using: &rng)
         let found = left.first { roll -= $0.rarity.weight; return roll < 0 } ?? left.last
         mutate { s in
@@ -343,20 +346,26 @@ final class GameStore {
 
     // MARK: Museum
 
-    /// Everything in the museum: moon rocks, treasures, then gemstones.
+    /// Everything in the museum: moon rocks, whatever was dug up, then gemstones.
     var collection: [MoonRock] {
         moonRocks + state.treasures.compactMap(MoonRock.find) + state.gems.compactMap(MoonRock.find)
     }
 
-    /// The museum's slots, found or not. Treasures and gemstones each have their own slot.
+    /// The museum's slots, found or not: 100 in all. Everything but the moon rock has its own slot.
     var exhibits: [Exhibit] {
         let rocks = moonRocks
         let moon = (0..<max(rules.moonRockCount, rocks.count)).map {
             Exhibit(id: "moon.\($0)", wing: .moon, rock: $0 < rocks.count ? rocks[$0] : nil)
         }
+        func wing(_ wing: Exhibit.Wing, _ pieces: [MoonRock], found: [String]) -> [Exhibit] {
+            let found = Set(found)
+            return pieces.map { Exhibit(id: $0.id, wing: wing, rock: found.contains($0.id) ? $0 : nil) }
+        }
         return moon
-            + MoonRock.treasures.map { Exhibit(id: $0.id, wing: .treasure, rock: state.treasures.contains($0.id) ? $0 : nil) }
-            + MoonRock.gems.map { Exhibit(id: $0.id, wing: .gems, rock: state.gems.contains($0.id) ? $0 : nil) }
+            + wing(.treasure, MoonRock.treasures, found: state.treasures)
+            + wing(.gems, MoonRock.gems, found: state.gems)
+            + wing(.fossils, MoonRock.fossils, found: state.treasures)
+            + wing(.shells, MoonRock.shells, found: state.treasures)
     }
 
     var museumHasNews: Bool { collection.count > state.museumSeen }
@@ -470,7 +479,7 @@ final class GameStore {
         if ProcessInfo.processInfo.arguments.contains("-museum") {
             store.mutate { s in
                 s.moonRocks = ["starlight_opal"]
-                s.treasures = MoonRock.treasures.prefix(6).map(\.id)
+                s.treasures = MoonRock.diggable.enumerated().filter { $0.offset % 4 != 3 }.map(\.element.id)
                 s.gems = MoonRock.gems.enumerated().filter { $0.offset % 3 != 2 }.map(\.element.id)
             }
         }

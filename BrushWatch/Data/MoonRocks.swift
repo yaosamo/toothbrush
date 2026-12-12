@@ -10,7 +10,8 @@ struct MoonRock: Identifiable {
     /// Optional alternate facet colors for blinking/shimmering gemstones.
     var blink: [Character: Color] = [:]
 
-    static func find(_ id: String) -> MoonRock? { all.first { $0.id == id } ?? treasures.first { $0.id == id } ?? gems.first { $0.id == id } }
+    static func find(_ id: String) -> MoonRock? { byID[id] }
+    private static let byID = Dictionary(uniqueKeysWithValues: (all + diggable + gems).map { ($0.id, $0) })
 
     static let all: [MoonRock] = [
         MoonRock(id: "moon_pebble", name: "Moon Pebble", rarity: .rare,
