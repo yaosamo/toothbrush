@@ -633,3 +633,19 @@ final class LaserChargeUITests: XCTestCase {
         XCTAssertFalse(off.exists, "an empty laser came on")
     }
 }
+
+final class TractorBoomUITests: XCTestCase {
+    func testBrokenTractorBlowsUpAndANewOneComes() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-fast", "-tractorBooms"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        let tractor = any["tractor"]
+        XCTAssertTrue(tractor.waitForExistence(timeout: 12), "no tractor came")
+        let boom = NSPredicate(format: "value == 'boom'")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: boom, object: tractor)], timeout: 9), .completed, "it didn't blow up")
+        XCTAssertTrue(tractor.waitForNonExistence(timeout: 8), "the wreck stays")
+        XCTAssertTrue(tractor.waitForExistence(timeout: 25), "no new tractor")
+        XCTAssertNotEqual(tractor.value as? String, "boom")
+    }
+}

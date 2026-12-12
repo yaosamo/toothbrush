@@ -28,6 +28,8 @@ struct Rules {
     /// While the home screen is open, a blue tractor drives across the back of the room every so often (seconds).
     var tractorFirst: ClosedRange<TimeInterval> = 20...60
     var tractorEvery: ClosedRange<TimeInterval> = 60...180
+    /// How often a tractor breaks down on the way and blows up (a new one comes next time).
+    var tractorBoomChance = 0.35
 
     /// While the pet is in space, an alien flies by in a saucer every so often and beams down a candy (seconds).
     var alienFirst: ClosedRange<TimeInterval> = 15...40
@@ -88,6 +90,8 @@ struct Rules {
         var r: Rules = args.contains("-fast") ? .fast : .standard
         // `-laserSeconds N`: a shorter or longer laser, for UI tests.
         if let i = args.firstIndex(of: "-laserSeconds"), i + 1 < args.count, let s = Double(args[i + 1]) { r.laserSeconds = s }
+        // `-tractorBooms`: every tractor blows up.
+        if args.contains("-tractorBooms") { r.tractorBoomChance = 1 }
         return r
     }
 }

@@ -23,7 +23,7 @@ A simple 2D pixel-art pet game for kids, played on iPhone: brush your teeth to e
    **Hidden gemstones**: 20 gems turn up around the game, each spot at most once a day: in a laser hole after a few zaps, out of the toy piano when a song is finished, off the tractor when tapped, out of the kung fu dummy after 5 strikes, and from the last ship of a blasted wave. Tap one to send it to the museum.
    **Museum**: the little museum under the top bar (NEW! when something has arrived). Tap it and the pet shrinks, hops in and walks around the hall with a pad. Every moon rock, treasure and gem has its own slot on the tables; a missing one is a "?" with a hint where to look. LOOK (or tap a piece) shows it up close. Leave by the door or the X. Floor plan and collisions: `Data/Museum.swift`; drawing: `Views/MuseumView.swift`.
 
-Now and then a blue tractor drives across the back of the room (tap it and it pops a wheelie). In the drawers, food you've had before but ran out of shows faded with its name; only things you've never had are dark "???" silhouettes.
+Now and then a blue tractor drives across the back of the room (tap it and it pops a wheelie). About 1 in 3 breaks down on the way (`tractorBoomChance`): it coughs black smoke, shakes and blows up, wheels bouncing off; a new one comes next time. In the drawers, food you've had before but ran out of shows faded with its name; only things you've never had are dark "???" silhouettes.
 
 All timings and gift sizes live in `BrushWatch/Data/Rules.swift`.
 
@@ -88,7 +88,7 @@ open BrushWatch.xcodeproj     # pick your iPhone, ⌘R
 
 - Launch argument `-fast` sets brushing to 12 s, digestion to 1 s and anger to 20 s.
 - Debug builds have a 🐞 menu to finish brushing, add a gift, drop or age a poop, unlock (or re-lock) all tricks, or reset the game. It's hidden: tap the pet 5 times fast, then once, then once more (ta-ta-ta-ta-ta … ta … ta) to show or hide it.
-- Tests: `xcodebuild test -scheme BrushWatch -destination 'platform=iOS Simulator,name=iPhone 16'` runs the unit tests and the drawer UI tests (`BrushWatchUITests`), which drive real drags in the simulator. The app runs them with `-uiTesting`: an in-memory game with everything unlocked (`-museum` also fills part of the museum; `-laserSeconds N` changes the laser's charge).
+- Tests: `xcodebuild test -scheme BrushWatch -destination 'platform=iOS Simulator,name=iPhone 16'` runs the unit tests and the drawer UI tests (`BrushWatchUITests`), which drive real drags in the simulator. The app runs them with `-uiTesting`: an in-memory game with everything unlocked (`-museum` also fills part of the museum; `-laserSeconds N` changes the laser's charge; `-tractorBooms` blows up every tractor).
 - Drawer screenshots: add `TEST_RUNNER_SHOT_DIR=/some/dir` to that command and `testScreenshots` saves one PNG per drawer.
 
 The earlier 3D temple scene and Sonicare Bluetooth detection are in git history (`4e3d1c8`) if we want brush auto-detection back.

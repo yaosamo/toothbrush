@@ -81,6 +81,8 @@ struct HomeView: View {
 struct TractorTrip: Identifiable {
         let id = UUID()
         let leftToRight = Bool.random()
+        /// Seconds in when it blows up, if this one does.
+        let boomAt: Double?
     }
 
     struct Burst: Identifiable {
@@ -130,7 +132,7 @@ struct TractorTrip: Identifiable {
                     if let trip = tractor {
                         TractorDrive(leftToRight: trip.leftToRight, width: geo.size.width,
                                      groundY: Self.floorLine * fullHeight - insets.top + 14,
-                                     onWheelie: tractorGem) { tractor = nil }
+                                     onWheelie: tractorGem, boomAt: trip.boomAt, onBoom: { _ in startled() }) { tractor = nil }
                             .id(trip.id)
                     }
                     if piano, petFrame != .zero {
@@ -1050,7 +1052,14 @@ struct TractorTrip: Identifiable {
         guard now >= nextTractor else { return }
         nextTractor = now + .random(in: store.rules.tractorEvery)
         guard tractor == nil, !store.state.inSpace, !inMuseum, rewards == nil else { return }
-        tractor = TractorTrip()
+        // Some break down on the way and blow up: on one side of the pet or the other, where it can be seen.
+        tractor = TractorTrip(boomAt: Double.random(in: 0..<1) < store.rules.tractorBoomChance ? (Bool.random() ? 3.2 : 7.5) : nil)
+    }
+
+    /// The bang makes the pet jump (unless it's busy).
+    private func startled() {
+        guard !purring, !piano, !traveling, held == nil, kungFu == nil else { return }
+        run(.jump)
     }
 
     // MARK: Moon
