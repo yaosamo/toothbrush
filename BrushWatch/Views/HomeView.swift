@@ -13,6 +13,7 @@ struct HomeView: View {
     static let floorLine = 0.53, feetLine = 0.61, feetLineWithDrawer = 0.555
 
     @Environment(GameStore.self) private var store
+    @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var ble: BLEManager
     @State private var brushing = false
     @State private var showBrushSetup = false
@@ -46,11 +47,11 @@ struct HomeView: View {
     @State private var ships: ShipWave?
     @State private var nextShips = Date.now
     @State private var shipsShot = 0
-    /// The moon rock just found, shown big until it's put on the shelf; then it bounces onto the shelf.
+    /// The moon rock, treasure or gem just found, shown big until it's sent to the museum.
     @State private var moonReveal: MoonRock?
-    @State private var newRock: String?
-    /// A rock from the shelf, shown up close.
-    @State private var rockCloseUp: MoonRock?
+    /// The museum is open; the pet shrinks and hops in through its little entrance (at `entranceFrame`).
+    @State private var inMuseum = false
+    @State private var entranceFrame: CGRect = .zero
     /// Debug builds: the 🐞 menu is hidden until the pet is tapped in the secret rhythm (see `secretTap`).
     @AppStorage("debugMenuShown") private var debugShown = false
     @State private var petTaps: [Date] = []
@@ -161,17 +162,17 @@ struct TractorTrip: Identifiable {
 
                     VStack(spacing: 0) {
                         topBar(mood: mood, date: ctx.date).padding(.horizontal, 16)
-                        // The museum shelf of moon rocks: always there once you've found one.
-                        if !store.shelf.isEmpty {
-                            MuseumShelf(rocks: store.shelf,
-                                        slots: store.shelf.count + (store.moonRocks.count < store.rules.moonRockCount ? 1 : 0),
-                                        newest: newRock) { rock in
-                                Sounds.shared.play(.pop)
-                                withAnimation { rockCloseUp = rock }
-                            }
-                            .padding(.top, 8)
-                            .animation(.spring(response: 0.4, dampingFraction: 0.55), value: store.shelf.count)
+                        // The museum, home of every moon rock, treasure and gem. Out of the way of the laser and detector.
+                        HStack {
+                            MuseumEntrance(found: store.collection.count, total: store.exhibits.count,
+                                           news: store.museumHasNews, onTap: enterMuseum)
+                                .readFrame(in: Self.space) { entranceFrame = $0 }
+                                .opacity(laserOn || detecting ? 0.35 : 1)
+                                .allowsHitTesting(!laserOn && !detecting)
+                                .animation(.spring(response: 0.4, dampingFraction: 0.55), value: store.collection.count)
+                            Spacer()
                         }
+                        .padding(.horizontal, 16).padding(.top, 10)
                         Spacer()
                         HStack(spacing: 12) {
                             if store.state.inSpace, drawer == nil, !piano, !traveling {
@@ -194,7 +195,7 @@ struct TractorTrip: Identifiable {
                             }
                             if laserOn, drawer == nil, !piano {
                                 Button { laserOff() } label: {
-                                    Text("LASER OFF").font(.pixel(16)).padding(.horizontal, 8)
+                                    Text("LASER OFF \(Int(store.laserLeft.rounded(.up)))").font(.pixel(16)).monospacedDigit().padding(.horizontal, 8)
                                 }
                                 .buttonStyle(PixelButtonStyle(fill: Color(hex: "E83A2A"), compact: true))
                                 .padding(.bottom, 12)
@@ -255,19 +256,19 @@ struct TractorTrip: Identifiable {
                         .accessibilityLabel("\(store.state.mealsEaten + store.state.poopsEaten) meals")
                         .accessibilityIdentifier("meals")
 
-                    if let rock = rockCloseUp {
-                        MoonRockReveal(rock: rock, closeUp: true) { withAnimation { rockCloseUp = nil } }
-                            .transition(.opacity)
-                    }
                     if let rock = moonReveal {
                         MoonRockReveal(rock: rock) {
-                            withAnimation { moonReveal = nil; newRock = rock.id }
+                            withAnimation { moonReveal = nil }
                             Sounds.shared.play(.pop)
                         }
                         .transition(.opacity)
                     }
                     if let rewards {
                         GiftOverlay(rewards: rewards, rainbow: openedRainbow) { withAnimation { self.rewards = nil } }
+                            .transition(.opacity)
+                    }
+                    if inMuseum {
+                        MuseumView(exhibits: store.exhibits, mood: mood, onLeave: leaveMuseum)
                             .transition(.opacity)
                     }
                 }
@@ -299,6 +300,22 @@ struct TractorTrip: Identifiable {
                 maybeSendAlien()
                 maybeSendShips(size: lastSize)
                 try? await Task.sleep(for: .seconds(1))
+            }
+        }
+        // Laser Eyes runs down while it can fire, and switches off when it's empty.
+        .task(id: laserRunning) {
+            guard laserRunning else { return }
+            var last = Date.now
+            while !Task.isCancelled, laserOn {
+                try? await Task.sleep(for: .seconds(min(1, max(store.laserLeft, 0.05))))
+                // Also counts the last part of a second when it's interrupted.
+                store.useLaser(min(Date.now.timeIntervalSince(last), 1.5))
+                last = .now
+                if store.laserLeft <= 0.01, laserOn {
+                    store.useLaser(1)
+                    laserOff()
+                    say(Self.laserEmpty)
+                }
             }
         }
         .onChange(of: store.state.poops.count) { old, new in
@@ -433,7 +450,8 @@ struct TractorTrip: Identifiable {
                 .scaleEffect(speech == nil ? 0.8 : 1, anchor: .bottom)
                 .animation(.spring(duration: 0.3), value: speech)
                 .accessibilityIdentifier("speech")
-                .position(x: w / 2, y: feetY - petSize * 1.25 - 30)
+                // Over its head, but below the museum entrance.
+                .position(x: w / 2, y: max(feetY - petSize * 1.25 - 30, min(entranceFrame.maxY + 30, feetY - petSize * 1.1 - 20)))
         }
     }
 
@@ -647,6 +665,12 @@ struct TractorTrip: Identifiable {
     /// Opens the brushing screen. It follows the real brush when one is connected or running.
     private func startBrushing() {
         drawer = nil
+        if inMuseum {
+            motionTask?.cancel()
+            inMuseum = false
+            traveling = false
+            pose = PetPose()
+        }
         brushing = true
     }
 
@@ -699,14 +723,18 @@ struct TractorTrip: Identifiable {
                               onLocked: { _ in speak(.locked) })
         case .tricks:
             return ItemDrawer(kind: kind, tab: .constant(.action),
-                              entries: store.tricks.map { DrawerEntry(item: $0) }
+                              entries: store.tricks.map { trick in
+                                  // Laser Eyes waits, faded, for an evening brushing once it's used up.
+                                  let empty = trick.motion == "laser" && store.laserLeft <= 0
+                                  return DrawerEntry(item: trick, badge: empty ? "BRUSH" : nil, locked: empty, discovered: empty)
+                              }
                                 + store.catalog.items(in: .action).filter { !store.isUnlocked($0) }.map { DrawerEntry(item: $0, locked: true) },
                               emptyText: "No tricks yet.\nBrush to unlock some!",
                               counter: "\(store.tricks.count)/\(store.catalog.items(in: .action).count)",
                               liftedID: liftedID,
                               onClose: close, onTap: perform,
                               onDrag: dragFromDrawer, onDrop: dropFromDrawer, onCancel: cancelDrag,
-                              onLocked: { _ in speak(.locked) })
+                              onLocked: { store.isUnlocked($0) ? say(Self.laserEmpty) : speak(.locked) })
         case .places:
             let places = store.catalog.items(in: .location)
             // Places with real art first.
@@ -948,6 +976,8 @@ struct TractorTrip: Identifiable {
                 }
             }
             UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
+        case .recharging:
+            say(Self.laserEmpty)
         case .angry:
             speak(.notUntilClean)
             run(.shake)
@@ -1019,7 +1049,7 @@ struct TractorTrip: Identifiable {
     private func maybeSendTractor(now: Date = .now) {
         guard now >= nextTractor else { return }
         nextTractor = now + .random(in: store.rules.tractorEvery)
-        guard tractor == nil, !store.state.inSpace, rewards == nil else { return }
+        guard tractor == nil, !store.state.inSpace, !inMuseum, rewards == nil else { return }
         tractor = TractorTrip()
     }
 
@@ -1063,6 +1093,54 @@ struct TractorTrip: Identifiable {
     }
 
     private func laserOffIfOn() { if laserOn { laserOff() } }
+
+    // MARK: Museum
+
+    /// The pet's pose standing tiny at the museum's door.
+    private var atEntrance: PetPose {
+        PetPose(x: entranceFrame.midX - petFrame.midX, y: entranceFrame.maxY - 22 - petFrame.maxY, scaleX: 0.14, scaleY: 0.14)
+    }
+
+    /// The pet shrinks, hops over to the entrance, and goes in.
+    private func enterMuseum() {
+        guard !traveling, !inMuseum, rewards == nil, moonReveal == nil, petFrame != .zero else { return }
+        if piano { closePiano() }
+        if detecting { stopDetecting() }
+        laserOffIfOn()
+        stopPurring(silently: true)
+        traveling = true
+        drawer = nil
+        kungFu = nil
+        Sounds.shared.play(.whoosh)
+        motionTask?.cancel()
+        motionTask = Task {
+            // With a drawer closing, the pet is still stepping forward.
+            await play([.init(pose: PetPose(scaleX: 1.2, scaleY: 0.75), duration: 0.18),
+                        .init(pose: PetPose(y: -30, scaleX: 0.5, scaleY: 0.5), duration: 0.25),
+                        .init(pose: atEntrance, duration: 0.45)])
+            guard !Task.isCancelled else { return }
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            withAnimation(.easeInOut(duration: 0.3)) { inMuseum = true }
+            store.visitMuseum()
+        }
+    }
+
+    /// Out of the door and back to full size.
+    private func leaveMuseum() {
+        guard inMuseum else { return }
+        Sounds.shared.play(.whoosh)
+        motionTask?.cancel()
+        pose = atEntrance
+        withAnimation(.easeInOut(duration: 0.3)) { inMuseum = false }
+        motionTask = Task {
+            try? await Task.sleep(for: .seconds(0.3))
+            await play([.init(pose: PetPose(y: -20, scaleX: 0.6, scaleY: 0.6), duration: 0.4),
+                        .init(pose: PetPose(scaleX: 1.2, scaleY: 0.8), duration: 0.2),
+                        .init(pose: PetPose(), duration: 0.2)])
+            guard !Task.isCancelled else { return }
+            traveling = false
+        }
+    }
 
     // MARK: Hidden gems
 
@@ -1221,6 +1299,13 @@ struct TractorTrip: Identifiable {
     }
 
     // MARK: Laser
+
+    private static let laserEmpty = "Laser is empty! Brush in the evening to charge it."
+
+    /// On and able to fire: nothing is covering the scene.
+    private var laserRunning: Bool {
+        laserOn && drawer == nil && rewards == nil && moonReveal == nil && !traveling && !brushing && scenePhase == .active
+    }
 
     /// The pet's eyes, from its pixel grid (fitted by height, 22 wide, eyes on rows ~8-9), following its motion.
     private var eyes: [CGPoint] {
@@ -1389,6 +1474,7 @@ struct TractorTrip: Identifiable {
             Button("Next mealtime (hungry)") { store.debugMakeHungry() }
             Button("Make poops old (angry)") { store.debugAgePoops() }
             Button("Unlock all tricks") { store.debugUnlockAll(.action) }
+            Button("Charge laser") { store.debugChargeLaser() }
             Button("Lock tricks again") { store.debugLockTricks() }
             Button("Hide this menu (tap the pet: 5 fast, ta, ta)") { debugShown = false }
             Button("Tractor now") { nextTractor = .distantPast; maybeSendTractor() }

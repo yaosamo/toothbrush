@@ -447,7 +447,7 @@ struct GameStoreTests {
         let s = makeStore()
         #expect(s.treasureBuried, "the first one is waiting from the start")
         let first = try #require(s.digUpTreasure())
-        #expect(s.shelf.map(\.id).contains(first.id))
+        #expect(s.collection.map(\.id).contains(first.id))
         #expect(!s.treasureBuried)
         #expect(s.digUpTreasure() == nil, "only one until the next brushing")
         s.completeBrushing()
@@ -469,7 +469,7 @@ struct GameStoreTests {
         #expect(GemSpot.allCases.allSatisfy(s.gemWaiting(at:)))
         let gem = try #require(s.pickGem())
         s.collectGem(gem.id, from: .laser)
-        #expect(s.shelf.last?.id == gem.id)
+        #expect(s.collection.last?.id == gem.id)
         #expect(!s.gemWaiting(at: .laser), "one a day from the laser")
         #expect(s.gemWaiting(at: .piano))
         #expect(s.pickGem().map(\.id) != gem.id)
@@ -826,5 +826,96 @@ extension Rules {
         let r = RewardEngine.rollRainbow(catalog: .bundled, state: GameState(), rules: .standard, rng: &rng)
         #expect(r.contains { $0.item.category == .location })
         #expect(r.contains { $0.item.category == .action })
+    }
+}
+
+@MainActor
+struct LaserAndMuseumTests {
+    let clock = Clock()
+
+    func makeStore() -> GameStore {
+        let s = GameStore(catalog: .bundled, rules: .standard, persistence: nil, seed: 42, now: { [clock] in clock.now })
+        s.debugUnlockAll(.action)
+        return s
+    }
+
+    func today(at hour: Int, plusDays d: Int = 0) -> Date {
+        let cal = Calendar.current
+        let day = cal.date(byAdding: .day, value: d, to: cal.startOfDay(for: Date(timeIntervalSince1970: 1_790_000_000)))!
+        return cal.date(bySettingHour: hour, minute: 0, second: 0, of: day)!
+    }
+
+    @Test func laserLastsFifteenSecondsThenWaitsForAnEveningBrushing() {
+        clock.now = today(at: 20)
+        let s = makeStore()
+        #expect(s.laserLeft == 15)
+        #expect(s.perform("act_laser") == .performed)
+        s.useLaser(6)
+        #expect(s.perform("act_laser") == .performed, "still 9 seconds left")
+        s.useLaser(20)
+        #expect(s.laserLeft == 0)
+        #expect(s.perform("act_laser") == .recharging)
+        #expect(s.perform("act_jump") == .performed, "only the laser is locked")
+        // Waiting doesn't help, nor does a morning brushing.
+        clock.now = today(at: 8, plusDays: 1)
+        #expect(s.perform("act_laser") == .recharging)
+        s.completeBrushing()
+        #expect(s.perform("act_laser") == .recharging)
+        // The evening one does.
+        clock.now = today(at: 19, plusDays: 1)
+        s.completeBrushing()
+        #expect(s.laserLeft == 15)
+        #expect(s.perform("act_laser") == .performed)
+    }
+
+    @Test func everyPieceHasItsOwnMuseumSlot() throws {
+        let s = makeStore()
+        #expect(s.exhibits.count == 1 + MoonRock.treasures.count + MoonRock.gems.count)
+        #expect(s.exhibits.allSatisfy { $0.rock == nil })
+        #expect(!s.museumHasNews)
+        s.collectGem(MoonRock.gems[7].id, from: .laser)
+        #expect(s.museumHasNews)
+        #expect(s.exhibits.filter { $0.rock != nil }.map(\.id) == [MoonRock.gems[7].id])
+        s.visitMuseum()
+        #expect(!s.museumHasNews)
+        // On tables of up to 5, none lost.
+        let layout = MuseumLayout(exhibits: s.exhibits)
+        #expect(layout.tables.flatMap(\.slots).map(\.id) == s.exhibits.map(\.id))
+        #expect(layout.tables.allSatisfy { (1...MuseumLayout.perTable).contains($0.slots.count) })
+        for (i, a) in layout.tables.enumerated() {
+            #expect(a.frame.minX >= 0 && a.frame.maxX <= layout.size.width)
+            for b in layout.tables.dropFirst(i + 1) { #expect(!a.frame.intersects(b.frame), "tables \(a.id) and \(b.id) overlap") }
+        }
+    }
+
+    @Test func thePandaCanWalkToEverySlotAndOut() {
+        let layout = MuseumLayout(exhibits: makeStore().exhibits)
+        #expect(layout.isFree(layout.entrance))
+        // Flood-fill the floor from the door in small steps.
+        let step: CGFloat = 6
+        var seen: Set<[Int]> = [[0, 0]], queue = [[0, 0]], reached: Set<String> = [], out = false
+        while let c = queue.popLast() {
+            let p = CGPoint(x: layout.entrance.x + CGFloat(c[0]) * step, y: layout.entrance.y + CGFloat(c[1]) * step)
+            if let e = layout.exhibit(near: p) { reached.insert(e.id) }
+            if layout.atDoor(p) { out = true }
+            for d in [[1, 0], [-1, 0], [0, 1], [0, -1]] {
+                let n = [c[0] + d[0], c[1] + d[1]]
+                let q = CGPoint(x: layout.entrance.x + CGFloat(n[0]) * step, y: layout.entrance.y + CGFloat(n[1]) * step)
+                if !seen.contains(n), layout.isFree(q) { seen.insert(n); queue.append(n) }
+            }
+        }
+        #expect(reached.count == layout.tables.flatMap(\.slots).count, "some slots can't be reached")
+        #expect(out, "can't get back to the door")
+        // Tables block the way.
+        let t = layout.tables[1]
+        #expect(!layout.isFree(CGPoint(x: t.frame.midX, y: t.frame.maxY - 10)))
+    }
+
+    @Test func padSnapsToEightDirections() {
+        #expect(WalkPad.direction(CGVector(dx: 3, dy: 2)) == .zero)
+        #expect(WalkPad.direction(CGVector(dx: 50, dy: 4)) == CGVector(dx: 1, dy: 0))
+        #expect(WalkPad.direction(CGVector(dx: -3, dy: -50)) == CGVector(dx: 0, dy: -1))
+        let d = WalkPad.direction(CGVector(dx: 40, dy: 45))
+        #expect(d.dx > 0.6 && d.dy > 0.6)
     }
 }

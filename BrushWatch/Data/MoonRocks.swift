@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A rare rock found in a gift on the Moon. Kept on the museum shelf. Drawn from a 12×12 grid ("K" is the outline).
+/// A rare rock found in a gift on the Moon. Kept in the museum. Drawn from a 12×12 grid ("K" is the outline).
 struct MoonRock: Identifiable {
     let id: String
     let name: String

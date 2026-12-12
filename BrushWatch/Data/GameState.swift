@@ -42,18 +42,22 @@ struct GameState: Codable, Equatable {
     var discovered: Set<String> = []
     /// Tapped the moon while in space: standing on the Moon (only while `inSpace`).
     var onMoon = false
-    /// Moon rocks found, in the order they go on the museum shelf.
+    /// Moon rocks found, in the order found (shown in the museum).
     var moonRocks: [String] = []
     /// A moon gift is sitting on the Moon waiting to be opened.
     var moonGiftReady = false
-    /// Treasures dug up with the Treasure Detector, in the order found (on the shelf after the moon rocks).
+    /// Treasures dug up with the Treasure Detector, in the order found (shown in the museum).
     var treasures: [String] = []
     /// A treasure is buried, waiting for the detector (a new one after every brushing).
     var treasureBuried = true
-    /// Hidden gemstones found, in the order found (on the shelf after the treasures).
+    /// Hidden gemstones found, in the order found (shown in the museum).
     var gems: [String] = []
     /// When each `GemSpot` last gave a gem (one a day each).
     var gemSpotsUsed: [String: Date] = [:]
+    /// Seconds of Laser Eyes used since it was last charged (an evening brushing charges it).
+    var laserUsed = 0.0
+    /// How many pieces the museum had at the last visit (more now = something new to see).
+    var museumSeen = 0
 
     init() {}
 
@@ -86,6 +90,8 @@ struct GameState: Codable, Equatable {
         treasureBuried = try c.decodeIfPresent(Bool.self, forKey: .treasureBuried) ?? d.treasureBuried
         gems = try c.decodeIfPresent([String].self, forKey: .gems) ?? d.gems
         gemSpotsUsed = try c.decodeIfPresent([String: Date].self, forKey: .gemSpotsUsed) ?? d.gemSpotsUsed
+        laserUsed = try c.decodeIfPresent(Double.self, forKey: .laserUsed) ?? d.laserUsed
+        museumSeen = try c.decodeIfPresent(Int.self, forKey: .museumSeen) ?? d.museumSeen
         // Older saves didn't track this: start from what they have now.
         discovered = try c.decodeIfPresent(Set<String>.self, forKey: .discovered)
             ?? unlocked.union(food.keys)

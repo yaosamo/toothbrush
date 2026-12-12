@@ -177,7 +177,7 @@ final class PurrAndRocketUITests: XCTestCase {
 }
 
 final class MoonUITests: XCTestCase {
-    func testMoonTripFindsARockForTheShelf() {
+    func testMoonTripFindsARockForTheMuseum() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting"]
         app.launch()
@@ -209,25 +209,16 @@ final class MoonUITests: XCTestCase {
         RunLoop.current.run(until: Date().addingTimeInterval(0.8))
         shot("moon-rock")
         place.tap()
-        let shelf = app.descendants(matching: .any).matching(NSPredicate(format: "identifier BEGINSWITH 'shelf.'"))
         RunLoop.current.run(until: Date().addingTimeInterval(1))
-        XCTAssertEqual(shelf.count, 1, "rock isn't on the shelf")
-        shot("moon-shelf")
-        // Tap it on the shelf for a close-up, spin it, put it back.
-        shelf.firstMatch.tap()
-        let closeUp = any["rock.closeup"]
-        XCTAssertTrue(closeUp.waitForExistence(timeout: 2), "no close-up")
-        closeUp.tap()
-        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
-        shot("moon-closeup")
-        any["rock.close"].tap()
-        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
-        XCTAssertFalse(closeUp.exists, "close-up didn't close")
-        // Home again: the shelf stays.
+        let museum = any["museum.entrance"]
+        XCTAssertTrue(museum.label.contains("1 of"), "rock isn't in the museum: \(museum.label)")
+        XCTAssertEqual(museum.value as? String, "new")
+        shot("moon-museum")
+        // Home again: the museum stays.
         any["space.return"].tap()
         RunLoop.current.run(until: Date().addingTimeInterval(3.5))
         XCTAssertFalse(any["moon.surface"].exists)
-        XCTAssertEqual(shelf.count, 1, "shelf gone at home")
+        XCTAssertTrue(museum.label.contains("1 of"), "museum lost it at home")
         shot("moon-home")
     }
 }
@@ -287,7 +278,7 @@ final class PianoUITests: XCTestCase {
 }
 
 final class TreasureUITests: XCTestCase {
-    func testDetectorDigsUpTreasureForTheShelf() {
+    func testDetectorDigsUpTreasureForTheMuseum() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting"]
         app.launch()
@@ -314,9 +305,8 @@ final class TreasureUITests: XCTestCase {
         XCTAssertTrue(any["moon.place"].waitForExistence(timeout: 4), "no treasure dug up")
         shot("1-found")
         any["moon.place"].tap()
-        let shelf = any["shelf"]
-        XCTAssertTrue(shelf.waitForExistence(timeout: 3))
-        shot("2-shelf")
+        XCTAssertTrue(any["museum.entrance"].label.contains("1 of"), any["museum.entrance"].label)
+        shot("2-museum")
         XCTAssertFalse(any["detector.off"].exists, "detector stays on after digging")
     }
 }
@@ -324,7 +314,7 @@ final class TreasureUITests: XCTestCase {
 final class HiddenGemUITests: XCTestCase {
     func testLaserHoleHidesAGemToPickUp() {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting", "-fast"]
+        app.launchArguments = ["-uiTesting", "-fast", "-laserSeconds", "120"]
         app.launch()
         let any = app.descendants(matching: .any)
         XCTAssertTrue(any["pet"].waitForExistence(timeout: 5))
@@ -346,7 +336,8 @@ final class HiddenGemUITests: XCTestCase {
         gem.tap()
         XCTAssertTrue(any["moon.place"].waitForExistence(timeout: 3), "no gem reveal")
         any["moon.place"].tap()
-        XCTAssertTrue(any["shelf.\(id)"].waitForExistence(timeout: 3), "gem not on the shelf")
+        XCTAssertFalse(id.isEmpty)
+        XCTAssertTrue(any["museum.entrance"].label.contains("1 of"), "gem not in the museum")
         // One a day from the laser: more zaps don't bring another.
         for dx in [0.15, 0.25, 0.35, 0.45] {
             app.coordinate(withNormalizedOffset: CGVector(dx: dx, dy: 0.32)).tap()
@@ -359,7 +350,7 @@ final class HiddenGemUITests: XCTestCase {
 final class ShipsUITests: XCTestCase {
     func testLaserBringsShipsToBlast() {
         let app = XCUIApplication()
-        app.launchArguments = ["-uiTesting"]
+        app.launchArguments = ["-uiTesting", "-laserSeconds", "120"]
         app.launch()
         let any = app.descendants(matching: .any)
         func shot(_ name: String) {
@@ -531,5 +522,114 @@ final class TummyUITests: XCTestCase {
         // Pooped: back to normal size, but it's had its fill until the next mealtime.
         XCTAssertTrue(tummy.label.contains("100%") && tummy.label.contains("satisfied"), tummy.label)
         shot("tummy-pooped")
+    }
+}
+
+final class MuseumUITests: XCTestCase {
+    private func shot(_ app: XCUIApplication, _ n: String) {
+        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("\(n).png"))
+        }
+    }
+
+    func testPandaWalksTheMuseumAndLeavesByTheDoor() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-museum"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        XCTAssertTrue(any["museum.entrance"].waitForExistence(timeout: 5))
+        RunLoop.current.run(until: Date().addingTimeInterval(2.5))
+        shot(app, "museum-entrance")
+        any["museum.entrance"].tap()
+        let pad = any["museum.pad"], panda = any["museum.panda"]
+        XCTAssertTrue(pad.waitForExistence(timeout: 4), "didn't get in")
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        shot(app, "museum-inside")
+        func at() -> CGPoint {
+            let p = (panda.value as? String ?? "0,0").split(separator: ",").compactMap { Double($0) }
+            return CGPoint(x: p[0], y: p[1])
+        }
+        func go(_ dx: Double, _ dy: Double, _ t: Double) {
+            pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5 + dx * 0.35, dy: 0.5 + dy * 0.35)).press(forDuration: t)
+        }
+        let start = at()
+        go(0, -1, 0.5)
+        XCTAssertLessThan(at().y, start.y - 30, "didn't walk up")
+        XCTAssertEqual(at().x, start.x, accuracy: 2)
+        // Left, to the front of the first gem table, until something is under its nose.
+        go(-1, 0, 0.6)
+        go(0, -1, 1)
+        let look = any["museum.look"]
+        for _ in 0..<6 where !look.isEnabled { go(-1, 0, 0.15) }
+        XCTAssertTrue(look.isEnabled, "nothing to look at \(at())")
+        shot(app, "museum-table")
+        look.tap()
+        XCTAssertTrue(any["rock.closeup"].waitForExistence(timeout: 2), "no close-up")
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        shot(app, "museum-closeup")
+        any["rock.close"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        // Up through the hall to the moon rock at the far end.
+        for _ in 0..<12 where at().x < start.x - 3 { go(1, 0, 0.1) }
+        go(0, -1, 4)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.3))
+        shot(app, "museum-far-end")
+        // Back down the carpet and out of the door.
+        for _ in 0..<8 where pad.exists { go(0, 1, 1.2) }
+        XCTAssertTrue(pad.waitForNonExistence(timeout: 3), "didn't leave by the door \(at())")
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        XCTAssertNotEqual(any["museum.entrance"].value as? String, "new", "seen it all now")
+        shot(app, "museum-left")
+        // The pet is itself again: drawers and tricks work.
+        any["open.tricks"].tap()
+        XCTAssertTrue(any["tile.act_jump"].waitForExistence(timeout: 3))
+    }
+
+    func testEmptyMuseumHintsWhereToLook() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-freshGame"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        XCTAssertTrue(any["museum.entrance"].waitForExistence(timeout: 5))
+        any["museum.entrance"].tap()
+        XCTAssertTrue(any["museum.pad"].waitForExistence(timeout: 4))
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        shot(app, "museum-empty")
+        any["museum.close"].tap()
+        XCTAssertTrue(any["museum.pad"].waitForNonExistence(timeout: 3))
+    }
+}
+
+final class LaserChargeUITests: XCTestCase {
+    func testLaserRunsOutAndLocks() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-laserSeconds", "4"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        XCTAssertTrue(any["pet"].waitForExistence(timeout: 5))
+        any["open.tricks"].tap()
+        let laser = any["tile.act_laser"]
+        XCTAssertTrue(laser.waitForExistence(timeout: 3))
+        laser.tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(5))
+        any["drawer.close"].tap()
+        let off = any["laser.off"]
+        XCTAssertTrue(off.waitForExistence(timeout: 2), "it ran down behind the drawer")
+        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("laser-on.png"))
+        }
+        XCTAssertTrue(off.waitForNonExistence(timeout: 8), "the laser never ran out")
+        any["open.tricks"].tap()
+        XCTAssertTrue(laser.waitForExistence(timeout: 3))
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        laser.tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("laser-empty.png"))
+        }
+        XCTAssertTrue(any["speech"].label.contains("empty"), any["speech"].label)
+        any["drawer.close"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        XCTAssertFalse(off.exists, "an empty laser came on")
     }
 }

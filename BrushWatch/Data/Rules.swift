@@ -34,11 +34,15 @@ struct Rules {
     var alienEvery: ClosedRange<TimeInterval> = 45...120
     var alienCandies = ["food_candy", "food_lollipop", "food_gummy_bears", "food_chocolate_bar", "food_cotton_candy", "food_star_candy"]
 
+    /// Laser Eyes runs this long in all (only while it can fire), then it's locked until the next evening
+    /// brushing (after 2 pm) charges it up again.
+    var laserSeconds: TimeInterval = 15
+
     /// With Laser Eyes on, waves of alien ships keep swooping in to be blasted: a new one this long after the last.
     var shipsGap: TimeInterval = 2
 
     /// How many moon rocks there are to find. The first landing finds a gift with one (a random design);
-    /// once they're all found, the Moon has no more gifts. The museum shelf has this many spots.
+    /// once they're all found, the Moon has no more gifts. The museum keeps this many slots for them.
     var moonRockCount = 1
 
     /// Hidden gemstones: a laser gem shows up in a hole after this many zaps, the tractor drops one this often
@@ -80,6 +84,10 @@ struct Rules {
     }()
 
     static var current: Rules {
-        ProcessInfo.processInfo.arguments.contains("-fast") ? .fast : .standard
+        let args = ProcessInfo.processInfo.arguments
+        var r: Rules = args.contains("-fast") ? .fast : .standard
+        // `-laserSeconds N`: a shorter or longer laser, for UI tests.
+        if let i = args.firstIndex(of: "-laserSeconds"), i + 1 < args.count, let s = Double(args[i + 1]) { r.laserSeconds = s }
+        return r
     }
 }

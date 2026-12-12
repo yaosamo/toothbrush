@@ -11,6 +11,8 @@ struct PetView: View {
     var accessory: Item?
     /// In the air (jumping/flipping): tucks the legs up.
     var airborne = false
+    /// Seen from behind (walking away in the museum).
+    var facingAway = false
     /// Laser Eyes is on: the eyes glow red.
     var laserEyes = false
     /// A kung fu pose held for a moment (palm out, or leg kicked out).
@@ -62,7 +64,7 @@ struct PetView: View {
                         if let headgear, lifted != .headgear {
                             wornOverlay(for: headgear, px: px, ox: ox, oy: oy, bob: bob)
                         }
-                        if let accessory, !Self.backAccessories.contains(accessory.id), lifted != .accessory {
+                        if let accessory, !facingAway, !Self.backAccessories.contains(accessory.id), lifted != .accessory {
                             wornOverlay(for: accessory, px: px, ox: ox, oy: oy, bob: bob)
                         }
                     }
@@ -141,7 +143,7 @@ struct PetView: View {
             GeometryReader { g in
                 let px = g.size.height / CGFloat(Panda.height)
                 PixelLayers(width: Panda.canvasWidth, height: Panda.height, palette: palette,
-                            layers: Panda.layers(head: cheering ? Panda.headHappy : Panda.head(for: mood),
+                            layers: Panda.layers(head: facingAway ? Panda.headBack : cheering ? Panda.headHappy : Panda.head(for: mood),
                                                  airborne: airborne, bob: bob, fat: fat, move: move))
                     .frame(width: px * CGFloat(Panda.canvasWidth), height: g.size.height)
                     .position(x: g.size.width / 2, y: g.size.height / 2)
@@ -335,6 +337,27 @@ enum Panda {
         ".KQQQQQQQQQQQQQQQQQQQQQQQQQQQQQQK.",
         "..KKKqqqqqKKKKKKKKKKKKKKqqqqqKKK..",
         ".....KKKKKK............KKKKKK.....",
+    ]
+
+    /// The back of the head: no face.
+    static let headBack = [
+        "..KKKK..........KKKK..",
+        ".KBBBBK........KBBBBK.",
+        ".KBbBBKKKKKKKKKKBBbBK.",
+        ".KBBBKWWWWWWWWWWKBBBK.",
+        "..KKWWWWWWWWWWWWWWKK..",
+        ".KWWWWWWWWWWWWWWWWWWK.",
+        "KWWWWWWWWWWWWWWWWWWWWK",
+        "KWWWWWWWWWWWWWWWWWWWWK",
+        "KWWWWWWWWWWWWWWWWWWWWK",
+        "KWWWWWWWWWWWWWWWWWWWWK",
+        "KWWWWWWWWWWWWWWWWWWWWK",
+        "KWWWWWWWWWWWWWWWWWWWWK",
+        "KwWWWWWWWWWWWWWWWWWWwK",
+        ".KwWWWWWWWWWWWWWWWWwK.",
+        "..KsWWWWWWWWWWWWWWsK..",
+        "...KKssWWWWWWWWssKK...",
+        ".....KKKKKKKKKKKK.....",
     ]
 
     static let headSparkly = [

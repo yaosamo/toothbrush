@@ -8,6 +8,8 @@ enum PetMood: String, CaseIterable {
 enum TrickResult: Equatable {
     case performed
     case locked
+    /// Laser Eyes is used up until the next evening brushing.
+    case recharging
     /// Sulks instead of performing until the mess is cleaned.
     case angry
 }
@@ -181,6 +183,8 @@ final class GameStore {
         mutate { s in
             s.brushCount += 1
             s.brushLog.append(now())
+            // An evening brushing charges Laser Eyes.
+            if Calendar.current.component(.hour, from: now()) >= BrushHistory.morningEndsAtHour { s.laserUsed = 0 }
             if s.brushCount % rules.rainbowEvery == 0 { s.pendingRainbowGifts += 1 } else { s.pendingGifts += 1 }
             if s.treasures.count < MoonRock.treasures.count { s.treasureBuried = true }
         }
@@ -273,8 +277,17 @@ final class GameStore {
     func perform(_ trickID: String) -> TrickResult {
         guard let item = catalog[trickID], item.category == .action, isUnlocked(item) else { return .locked }
         if mood == .angry { return .angry }
+        if item.motion == "laser", laserLeft <= 0 { return .recharging }
         mutate { $0.tricksPerformed += 1 }
         return .performed
+    }
+
+    /// Seconds of Laser Eyes left until the next evening brushing.
+    var laserLeft: TimeInterval { max(0, rules.laserSeconds - state.laserUsed) }
+
+    func useLaser(_ seconds: TimeInterval) {
+        guard seconds > 0 else { return }
+        mutate { $0.laserUsed = min(rules.laserSeconds, $0.laserUsed + seconds) }
     }
 
     /// The Rocket trick takes the pet to space; it stays there (even after the app closes) until sent back.
@@ -294,7 +307,7 @@ final class GameStore {
     /// Back up into space from the Moon.
     func leaveMoon() { mutate { $0.onMoon = false } }
 
-    /// Opens the moon gift: a rock design not found yet (rarer ones less often). It goes on the shelf.
+    /// Opens the moon gift: a rock design not found yet (rarer ones less often). It goes to the museum.
     func openMoonGift() -> MoonRock? {
         guard state.moonGiftReady else { return nil }
         let left = MoonRock.all.filter { !state.moonRocks.contains($0.id) }
@@ -314,7 +327,7 @@ final class GameStore {
     /// Whether the detector has something to find right now.
     var treasureBuried: Bool { state.treasureBuried && state.treasures.count < MoonRock.treasures.count }
 
-    /// Digs up the buried treasure: one not found yet (rarer ones less often). It goes on the shelf, and the
+    /// Digs up the buried treasure: one not found yet (rarer ones less often). It goes to the museum, and the
     /// next one is buried at the next brushing.
     func digUpTreasure() -> MoonRock? {
         guard treasureBuried else { return nil }
@@ -328,10 +341,26 @@ final class GameStore {
         return found
     }
 
-    /// Everything on the museum shelf: moon rocks, treasures, then gemstones.
-    var shelf: [MoonRock] {
+    // MARK: Museum
+
+    /// Everything in the museum: moon rocks, treasures, then gemstones.
+    var collection: [MoonRock] {
         moonRocks + state.treasures.compactMap(MoonRock.find) + state.gems.compactMap(MoonRock.find)
     }
+
+    /// The museum's slots, found or not. Treasures and gemstones each have their own slot.
+    var exhibits: [Exhibit] {
+        let rocks = moonRocks
+        let moon = (0..<max(rules.moonRockCount, rocks.count)).map {
+            Exhibit(id: "moon.\($0)", wing: .moon, rock: $0 < rocks.count ? rocks[$0] : nil)
+        }
+        return moon
+            + MoonRock.treasures.map { Exhibit(id: $0.id, wing: .treasure, rock: state.treasures.contains($0.id) ? $0 : nil) }
+            + MoonRock.gems.map { Exhibit(id: $0.id, wing: .gems, rock: state.gems.contains($0.id) ? $0 : nil) }
+    }
+
+    var museumHasNews: Bool { collection.count > state.museumSeen }
+    func visitMuseum() { mutate { $0.museumSeen = collection.count } }
 
     // MARK: Hidden gems
 
@@ -349,7 +378,7 @@ final class GameStore {
         return left.first { roll -= $0.rarity.weight; return roll < 0 } ?? left.last
     }
 
-    /// Picked up: onto the shelf, and that spot is done for today.
+    /// Picked up: off to the museum, and that spot is done for today.
     func collectGem(_ id: String, from spot: GemSpot) {
         mutate { s in
             if !s.gems.contains(id) { s.gems.append(id) }
@@ -437,8 +466,17 @@ final class GameStore {
             let count = args.contains("-fewItems") ? 2 : args.contains("-allItems") ? Int.max : 40
             for i in store.catalog.items(in: .food).prefix(count) { s.food[i.id] = 3 }
         }
+        // -museum: part of the collection already found.
+        if ProcessInfo.processInfo.arguments.contains("-museum") {
+            store.mutate { s in
+                s.moonRocks = ["starlight_opal"]
+                s.treasures = MoonRock.treasures.prefix(6).map(\.id)
+                s.gems = MoonRock.gems.enumerated().filter { $0.offset % 3 != 2 }.map(\.element.id)
+            }
+        }
         return store
     }
 
+    func debugChargeLaser() { mutate { $0.laserUsed = 0 } }
     func reset() { mutate { $0 = GameStore.newGame(rules) } }
 }

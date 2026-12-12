@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Buried treasure for the Treasure Detector trick: coins and gems, kept on the museum shelf next to the moon
+/// Buried treasure for the Treasure Detector trick: coins and gems, kept in the museum next to the moon
 /// rocks (same 12×12 pixel grids). A new one is buried after every brushing until all have been found.
 extension MoonRock {
     var isTreasure: Bool { Self.treasures.contains { $0.id == id } }
@@ -80,7 +80,7 @@ extension MoonRock {
     ]
 
     /// 20 gemstones hidden around the game (see `GemSpot`): in a laser hole, out of the toy piano, the tractor,
-    /// the kung fu dummy, a blasted ship wave. Tap one to put it on the shelf. Some twinkle (`blink`).
+    /// the kung fu dummy, a blasted ship wave. Tap one to send it to the museum. Some twinkle (`blink`).
     static let gems: [MoonRock] = [
         MoonRock(id: "gem_gold_bullion", name: "Gold Brick", rarity: .rare,
                  palette: ["a": Color(hex: "B87A14"), "b": Color(hex: "F2BD2E"), "c": Color(hex: "FFF099"), "W": Color(hex: "FFFFFF")],

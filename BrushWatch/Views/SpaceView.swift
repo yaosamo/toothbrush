@@ -403,72 +403,7 @@ struct MoonSurfaceBackground: View {
     }
 }
 
-/// The museum shelf of moon rocks, always on screen once there's one: a slot per rock, empty ones dotted.
-struct MuseumShelf: View {
-    let rocks: [MoonRock]
-    /// Spots on the shelf (how many rocks there are to find).
-    var slots = 1
-    /// The rock just placed: it bounces in.
-    var newest: String?
-    let onTap: (MoonRock) -> Void
-
-    /// Spots per shelf; more pieces wrap onto another shelf below.
-    static let perShelf = 10
-
-    var body: some View {
-        let n = max(slots, rocks.count)
-        let cell: CGFloat = n > 8 ? 26 : 34
-        let shelves = (n + Self.perShelf - 1) / Self.perShelf
-        VStack(spacing: 2) {
-            ForEach(0..<shelves, id: \.self) { r in
-                shelf(Array(r * Self.perShelf..<min(n, (r + 1) * Self.perShelf)), cell: cell)
-            }
-        }
-        .fixedSize()
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("shelf")
-    }
-
-    private func shelf(_ spots: [Int], cell: CGFloat) -> some View {
-        VStack(spacing: 0) {
-            HStack(spacing: 4) {
-                ForEach(spots, id: \.self) { i in
-                    ZStack {
-                        if i < rocks.count {
-                            let rock = rocks[i]
-                            MoonRockView(rock: rock, size: cell - 6)
-                                .transition(.scale(scale: 0.1).combined(with: .opacity))
-                                .id(rock.id + (rock.id == newest ? "-new" : ""))
-                                .onTapGesture { onTap(rock) }
-                                .accessibilityElement()
-                                .accessibilityIdentifier("shelf.\(rock.id)")
-                        } else {
-                            Rectangle().strokeBorder(Color.ink.opacity(0.35), style: StrokeStyle(lineWidth: 1.5, dash: [3, 3]))
-                                .frame(width: cell - 8, height: cell - 12)
-                        }
-                    }
-                    .frame(width: cell, height: cell - 2, alignment: .bottom)
-                }
-            }
-            .padding(.horizontal, 8)
-            .padding(.top, 4)
-            // A pale backing board so the shelf reads on any background, even space.
-            .background(Color(hex: "FFF6E0").opacity(0.8))
-            // The plank and its two brackets.
-            Rectangle().fill(Color(hex: "A86A3A"))
-                .frame(height: 7)
-                .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
-            HStack {
-                Rectangle().fill(Color(hex: "7A4A26")).frame(width: 6, height: 8)
-                Spacer()
-                Rectangle().fill(Color(hex: "7A4A26")).frame(width: 6, height: 8)
-            }
-            .padding(.horizontal, 22)
-        }
-    }
-}
-
-/// A moon rock shown big: when the moon gift opens ("Put on shelf"), or up close from the shelf (it slowly turns
+/// A moon rock shown big: when it's found ("To the museum"), or up close in the museum (it slowly turns
 /// in the light; tap it to spin it, tap outside or Back to put it back).
 struct MoonRockReveal: View {
     let rock: MoonRock
@@ -507,7 +442,7 @@ struct MoonRockReveal: View {
                 Text(rock.rarity.rawValue.uppercased()).font(.pixel(12)).foregroundStyle(.white)
                     .padding(.horizontal, 6).padding(.vertical, 2)
                     .background(Rectangle().fill(rock.rarity.color))
-                Button(closeUp ? "Back" : "Put on shelf", action: onPlace).buttonStyle(PixelButtonStyle())
+                Button(closeUp ? "Back" : "To the museum", action: onPlace).buttonStyle(PixelButtonStyle())
                     .accessibilityIdentifier(closeUp ? "rock.close" : "moon.place")
             }
             .padding(20)
