@@ -901,24 +901,31 @@ struct LaserAndMuseumTests {
         s.visitMuseum()
         #expect(!s.museumHasNews)
         // On tables of up to 5, none lost.
-        let layout = MuseumLayout(exhibits: s.exhibits)
-        #expect(layout.tables.flatMap(\.slots).map(\.id) == s.exhibits.map(\.id))
+        let rooms = Exhibit.Wing.allCases.map { MuseumLayout.room($0, s.exhibits) }
+        #expect(rooms.flatMap(\.tables).flatMap(\.slots).map(\.id) == s.exhibits.map(\.id))
+        #expect(MuseumLayout.lobby(s.exhibits).doors.map(\.total) == [1, 20, 30, 25, 24])
+        for layout in rooms {
         #expect(layout.tables.allSatisfy { (1...MuseumLayout.perTable).contains($0.slots.count) })
         for (i, a) in layout.tables.enumerated() {
             #expect(a.frame.minX >= 0 && a.frame.maxX <= layout.size.width)
+            if let d = layout.display { #expect(!a.frame.intersects(d)) }
             for b in layout.tables.dropFirst(i + 1) { #expect(!a.frame.intersects(b.frame), "tables \(a.id) and \(b.id) overlap") }
+        }
         }
     }
 
-    @Test func thePandaCanWalkToEverySlotAndOut() {
-        let layout = MuseumLayout(exhibits: makeStore().exhibits)
+    @Test(arguments: [nil] + Exhibit.Wing.allCases.map(Optional.some))
+    func thePandaCanWalkToEverythingAndOut(of room: Exhibit.Wing?) {
+        let exhibits = makeStore().exhibits
+        let layout = room.map { MuseumLayout.room($0, exhibits) } ?? .lobby(exhibits)
         #expect(layout.isFree(layout.entrance))
         // Flood-fill the floor from the door in small steps.
         let step: CGFloat = 6
-        var seen: Set<[Int]> = [[0, 0]], queue = [[0, 0]], reached: Set<String> = [], out = false
+        var seen: Set<[Int]> = [[0, 0]], queue = [[0, 0]], reached: Set<String> = [], doors: Set<Exhibit.Wing> = [], out = false
         while let c = queue.popLast() {
             let p = CGPoint(x: layout.entrance.x + CGFloat(c[0]) * step, y: layout.entrance.y + CGFloat(c[1]) * step)
             if let e = layout.exhibit(near: p) { reached.insert(e.id) }
+            if let d = layout.door(entering: p) { doors.insert(d.wing) }
             if layout.atDoor(p) { out = true }
             for d in [[1, 0], [-1, 0], [0, 1], [0, -1]] {
                 let n = [c[0] + d[0], c[1] + d[1]]
@@ -926,15 +933,31 @@ struct LaserAndMuseumTests {
                 if !seen.contains(n), layout.isFree(q) { seen.insert(n); queue.append(n) }
             }
         }
-        #expect(reached.count == layout.tables.flatMap(\.slots).count, "some slots can't be reached")
+        #expect(reached.count == exhibits.filter { $0.wing == room }.count, "some slots can't be reached")
+        #expect(doors.count == (room == nil ? Exhibit.Wing.allCases.count : 0))
         #expect(out, "can't get back to the door")
-        // Tables block the way.
-        let t = layout.tables[1]
-        #expect(!layout.isFree(CGPoint(x: t.frame.midX, y: t.frame.maxY - 10)))
+        // Tables and displays block the way.
+        for f in layout.tables.map(\.frame) + (layout.display.map { [$0] } ?? []) {
+            #expect(!layout.isFree(CGPoint(x: f.midX, y: f.maxY - 10)))
+        }
+    }
+
+    @Test func roomsOpenOffTheLobby() {
+        let walk = MuseumWalk(exhibits: makeStore().exhibits)
+        #expect(walk.layout.room == nil)
+        for wing in Exhibit.Wing.allCases {
+            walk.place(in: wing)
+            #expect(walk.layout.room == wing && walk.feet == walk.layout.entrance)
+            // Back out in front of the same door, not already going in again.
+            walk.place(in: nil)
+            #expect(walk.nearDoor == wing)
+            #expect(walk.layout.isFree(walk.feet) && walk.layout.door(entering: walk.feet) == nil)
+        }
     }
 
     @Test func aTapOnThePadIsOneStepAndHoldingKeepsWalking() {
-        let walk = MuseumWalk(layout: MuseumLayout(exhibits: makeStore().exhibits))
+        let walk = MuseumWalk(exhibits: makeStore().exhibits)
+        walk.place(in: .gems)
         func frames(_ n: Int) { for _ in 0..<n { walk.advance(1.0 / 60) } }
         let start = walk.feet
         // Let go before even one frame: still a whole step, then it stops.

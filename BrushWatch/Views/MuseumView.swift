@@ -5,7 +5,11 @@ import UIKit
 @MainActor
 @Observable
 final class MuseumWalk {
-    let layout: MuseumLayout
+    /// The part of the museum the panda is in.
+    private(set) var layout: MuseumLayout
+    /// Between rooms: the view fades out and in, and nothing moves.
+    private(set) var passing = false
+    private(set) var nearDoor: Exhibit.Wing?
     private(set) var feet: CGPoint
     /// Changes only when the panda passes a table, so it's drawn behind or in front of it.
     private(set) var depth: Double
@@ -30,7 +34,13 @@ final class MuseumWalk {
     @ObservationIgnored private var pushedFor: TimeInterval = 0
     @ObservationIgnored private var finishingStep = false
 
-    init(layout: MuseumLayout) {
+    private let lobby: MuseumLayout
+    private let rooms: [Exhibit.Wing: MuseumLayout]
+
+    init(exhibits: [Exhibit]) {
+        let layout = MuseumLayout.lobby(exhibits)
+        lobby = layout
+        rooms = Dictionary(uniqueKeysWithValues: Exhibit.Wing.allCases.map { ($0, .room($0, exhibits)) })
         self.layout = layout
         feet = layout.entrance
         depth = layout.entrance.y
@@ -38,6 +48,41 @@ final class MuseumWalk {
     }
 
     var walking: Bool { push != .zero }
+
+    /// Through a door, with a quick fade. Going in, a held pad keeps walking; coming out it has to be pressed again,
+    /// so holding down doesn't run straight on out of the museum.
+    func go(to room: Exhibit.Wing?) {
+        guard !passing, room != layout.room else { return }
+        passing = true
+        if room == nil { push = .zero }
+        Task {
+            try? await Task.sleep(for: .seconds(0.22))
+            place(in: room)
+            try? await Task.sleep(for: .seconds(0.06))
+            passing = false
+        }
+    }
+
+    /// Puts the panda in a room, just inside its door, or back in the lobby in front of the door it came out of.
+    func place(in room: Exhibit.Wing?) {
+        let from = layout.room
+        layout = room.flatMap { rooms[$0] } ?? lobby
+        feet = room == nil ? from.map(layout.outside) ?? layout.entrance : layout.entrance
+        facingAway = room != nil
+        look()
+    }
+
+    /// Works out what depends on where the panda is.
+    private func look() {
+        let z = Double(layout.tables.map(\.frame.maxY).filter { $0 <= feet.y + 4 }.max() ?? 0) + 0.5
+        if z != depth { depth = z }
+        let zn = Int(feet.y / Self.zoneHeight)
+        if zn != zone { zone = zn }
+        let e = layout.exhibit(near: feet)
+        if e != near { near = e }
+        let d = layout.door(near: feet)?.wing
+        if d != nearDoor { nearDoor = d }
+    }
 
     /// The pad was pressed, slid to another direction, or let go (zero).
     func steer(_ v: CGVector) {
@@ -66,7 +111,7 @@ final class MuseumWalk {
     }
 
     func advance(_ dt: TimeInterval) {
-        guard walking else { return }
+        guard walking, !passing else { return }
         pushedFor += dt
         defer {
             if finishingStep, pushedFor >= Self.shortestStep { finishingStep = false; push = .zero }
@@ -79,13 +124,12 @@ final class MuseumWalk {
         if to != feet { feet = to }
         let s = Int(walked / 18)
         if s != step { step = s }
-        let z = Double(layout.tables.map(\.frame.maxY).filter { $0 <= to.y + 4 }.max() ?? 0) + 0.5
-        if z != depth { depth = z }
-        let zn = Int(to.y / Self.zoneHeight)
-        if zn != zone { zone = zn }
-        let e = layout.exhibit(near: to)
-        if e != near { near = e }
-        if push.dy > 0, layout.atDoor(to) { push = .zero; onExit() }
+        look()
+        if push.dy > 0, layout.atDoor(to) {
+            if layout.room == nil { push = .zero; onExit() } else { go(to: nil) }
+        } else if push.dy < 0, let door = layout.door(entering: to) {
+            go(to: door.wing)
+        }
     }
 
     /// Keeps the display link from holding on to the walk.
@@ -101,7 +145,7 @@ final class MuseumWalk {
     }
 }
 
-/// The museum: the panda, small now, walks between tables holding every moon rock, treasure, gem, fossil and shell.
+/// The museum: the panda, small now, walks from the lobby into a room for each kind of piece, with tables holding every moon rock, treasure, gem, fossil and shell.
 /// Pad to walk, LOOK (or tap a piece) for a close-up, out through the door or the X to leave.
 struct MuseumView: View {
     let mood: PetMood
@@ -114,7 +158,7 @@ struct MuseumView: View {
     init(exhibits: [Exhibit], mood: PetMood, onLeave: @escaping () -> Void) {
         self.mood = mood
         self.onLeave = onLeave
-        _walk = State(initialValue: MuseumWalk(layout: MuseumLayout(exhibits: exhibits)))
+        _walk = State(initialValue: MuseumWalk(exhibits: exhibits))
     }
 
     var body: some View {
@@ -128,6 +172,7 @@ struct MuseumView: View {
                 }
                 .background(Color(hex: "241A2C"))
                 .clipped()
+                .overlay { Color.black.opacity(walk.passing ? 1 : 0).animation(.easeInOut(duration: 0.18), value: walk.passing) }
                 .contentShape(Rectangle())
                 controls.zIndex(1)
             }
@@ -163,12 +208,17 @@ struct MuseumView: View {
             .buttonStyle(.plain)
             .accessibilityIdentifier("museum.close")
             Spacer()
-            Text("\(store.collection.count)/\(store.exhibits.count)").font(.pixel(18))
+            let here = store.exhibits.filter { walk.layout.room == nil || $0.wing == walk.layout.room }
+            Text("\(here.count { $0.rock != nil })/\(here.count)").font(.pixel(18))
                 .padding(.horizontal, 10).frame(height: 40).pixelPanel()
                 .accessibilityIdentifier("museum.count")
         }
         .padding(.horizontal, 16).padding(.top, 6).padding(.bottom, 14)
-        .overlay { Text("MUSEUM").font(.pixel(22)).foregroundStyle(Color(hex: "F0CC6A")).padding(.bottom, 8) }
+        .overlay {
+            Text(walk.layout.room?.roomName ?? "MUSEUM").font(.pixel(walk.layout.room == nil ? 22 : 17))
+                .foregroundStyle(Color(hex: "F0CC6A")).padding(.bottom, 8)
+                .accessibilityIdentifier("museum.room")
+        }
     }
 
     private var controls: some View {
@@ -215,6 +265,11 @@ struct MuseumView: View {
             } else if let e {
                 Text("???").font(.pixel(17))
                 Text(e.wing.hint).font(.pixel(11)).opacity(0.7)
+            } else if let door = walk.layout.doors.first(where: { $0.wing == walk.nearDoor }) {
+                Text(door.wing.roomName).font(.pixel(17))
+                Text("\(door.found) of \(door.total) found").font(.pixel(11)).opacity(0.7)
+            } else if walk.layout.room == nil {
+                Text("Walk into a room").font(.pixel(14)).opacity(0.6)
             } else {
                 Text("Walk up to a table").font(.pixel(14)).opacity(0.6)
             }
@@ -251,6 +306,13 @@ private struct MuseumHall: View {
         let layout = walk.layout, here = (CGFloat(walk.zone) + 0.5) * MuseumWalk.zoneHeight
         ZStack(alignment: .topLeading) {
             MuseumRoom(layout: layout).zIndex(-1)
+            if let room = layout.room { MuseumAmbience(room: room, size: layout.size).zIndex(-0.5) }
+            ForEach(layout.doors) { d in
+                MuseumDoor(door: d, near: walk.nearDoor == d.wing) { walk.go(to: d.wing) }
+                    .frame(width: 76, height: MuseumLayout.wall)
+                    .offset(x: d.x - 38)
+                    .zIndex(-0.5)
+            }
             ForEach(layout.tables.filter { abs($0.frame.midY - here) < reach }) { t in
                 MuseumTable(table: t, nearID: t.slots.contains { $0.id == walk.near?.id } ? walk.near?.id : nil, onTap: onTap)
                     .frame(width: t.frame.width, height: t.frame.height)
@@ -292,31 +354,29 @@ private struct MuseumPanda: View {
     }
 }
 
-/// A wooden table with a velvet top and a cushion per slot. Missing pieces are a "?".
+/// A table in its room's style, with a cushion per slot. Missing pieces are a "?".
 private struct MuseumTable: View {
     let table: MuseumLayout.Table
     let nearID: String?
     let onTap: (Exhibit) -> Void
 
-    private static let velvet: [Exhibit.Wing: String] = [.moon: "3A4A8C", .treasure: "8C2438", .gems: "5A2C82",
-                                                       .fossils: "4E6B3A", .shells: "1E6E8C"]
-
     var body: some View {
+        let style = RoomStyle.of(table.wing)
         VStack(spacing: 0) {
             HStack(spacing: 0) {
                 ForEach(table.slots) { e in slot(e).frame(maxWidth: .infinity) }
             }
             .padding(.horizontal, 4)
             .frame(height: 50)
-            .background(Rectangle().fill(Color(hex: Self.velvet[table.wing] ?? "5A2C82")))
-            .overlay(Rectangle().strokeBorder(Color(hex: "C89A3C"), lineWidth: 3))
+            .background(Rectangle().fill(Color(hex: style.velvet)))
+            .overlay(Rectangle().strokeBorder(Color(hex: style.trim), lineWidth: 3))
             // The front, with its brass plate.
             Text(table.wing.title).font(.pixel(11)).foregroundStyle(Color.ink)
                 .padding(.horizontal, 5).padding(.vertical, 2)
                 .background(Rectangle().fill(Color(hex: "F0CC6A")))
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Rectangle().fill(Color(hex: "8A5630")))
-                .overlay(alignment: .top) { Rectangle().fill(Color(hex: "5E3A20")).frame(height: 4) }
+                .background(Rectangle().fill(Color(hex: style.table)))
+                .overlay(alignment: .top) { Rectangle().fill(Color(hex: style.tableDark)).frame(height: 4) }
         }
         .overlay(Rectangle().stroke(Color.ink, lineWidth: 3))
     }
@@ -343,71 +403,6 @@ private struct MuseumTable: View {
         .accessibilityElement()
         .accessibilityLabel(e.rock?.name ?? "Not found yet")
         .accessibilityIdentifier(e.rock == nil ? "museum.empty.\(e.id)" : "museum.slot.\(e.id)")
-    }
-}
-
-/// The hall: a red wall with paintings of the game's places, marble floor, carpet, and the door.
-private struct MuseumRoom: View {
-    let layout: MuseumLayout
-
-    var body: some View {
-        let w = layout.size.width, wall = MuseumLayout.wallHeight
-        ZStack(alignment: .topLeading) {
-            Canvas { c, size in
-                func fill(_ r: CGRect, _ hex: String) { c.fill(Path(r), with: .color(Color(hex: hex))) }
-                // Marble floor.
-                let tile: CGFloat = 26
-                for (j, y) in stride(from: wall, to: size.height, by: tile).enumerated() {
-                    for (i, x) in stride(from: 0, to: w, by: tile).enumerated() {
-                        fill(CGRect(x: x, y: y, width: tile, height: tile), (i + j) % 2 == 0 ? "EFE6D2" : "DDD0B6")
-                    }
-                }
-                // Carpet from the door to the far wall.
-                fill(CGRect(x: w / 2 - 29, y: wall + 10, width: 58, height: size.height), "D8A83C")
-                fill(CGRect(x: w / 2 - 25, y: wall + 14, width: 50, height: size.height), "B8303C")
-                // Wall, with stripes, a gold rail and a wooden skirting.
-                fill(CGRect(x: 0, y: 0, width: w, height: wall), "7A2C40")
-                for x in stride(from: 0, to: w, by: 32) { fill(CGRect(x: x, y: 0, width: 16, height: wall), "843449") }
-                fill(CGRect(x: 0, y: wall - 22, width: w, height: 4), "D8A83C")
-                fill(CGRect(x: 0, y: wall - 18, width: w, height: 18), "6A4226")
-                fill(CGRect(x: 0, y: wall - 3, width: w, height: 3), "1B1B2A")
-                // Pillars.
-                for x in [CGFloat(4), w - 30] {
-                    fill(CGRect(x: x, y: 0, width: 26, height: wall + 8), "1B1B2A")
-                    fill(CGRect(x: x + 3, y: 0, width: 20, height: wall + 5), "F4EEE0")
-                    fill(CGRect(x: x + 8, y: 12, width: 3, height: wall - 20), "CFC4AC")
-                    fill(CGRect(x: x + 15, y: 12, width: 3, height: wall - 20), "CFC4AC")
-                }
-                // The way out: a bright doormat.
-                let mat = CGRect(x: w / 2 - MuseumLayout.doorHalfWidth, y: size.height - 24, width: MuseumLayout.doorHalfWidth * 2, height: 24)
-                fill(mat, "1B1B2A")
-                fill(mat.insetBy(dx: 3, dy: 3), "FFE7A8")
-            }
-            Text("EXIT").font(.pixel(13))
-                .frame(width: MuseumLayout.doorHalfWidth * 2, height: 24)
-                .offset(x: w / 2 - MuseumLayout.doorHalfWidth, y: layout.size.height - 24)
-            painting(x: 46) { Image("bg_beach").interpolation(.none).resizable().scaledToFill() }
-            painting(x: 136) { Image("bg_temple").interpolation(.none).resizable().scaledToFill() }
-            painting(x: w - 46 - 74) { Image("bg_forest").interpolation(.none).resizable().scaledToFill() }
-            painting(x: w - 136 - 74) { Image("bg_underwater").interpolation(.none).resizable().scaledToFill() }
-            // The portrait in the middle.
-            PixelSprite(rows: Panda.headHappy, palette: Panda.palette)
-                .padding(6).frame(width: 68, height: 62)
-                .background(Color(hex: "9AD8F2"))
-                .overlay(Rectangle().stroke(Color(hex: "F0CC6A"), lineWidth: 5))
-                .overlay(Rectangle().inset(by: -3).stroke(Color.ink, lineWidth: 2))
-                .offset(x: w / 2 - 34, y: 28)
-        }
-        .frame(width: w, height: layout.size.height, alignment: .topLeading)
-        .accessibilityHidden(true)
-    }
-
-    private func painting(x: CGFloat, @ViewBuilder _ picture: () -> some View) -> some View {
-        picture()
-            .frame(width: 74, height: 48).clipped()
-            .overlay(Rectangle().stroke(Color(hex: "D8A83C"), lineWidth: 5))
-            .overlay(Rectangle().inset(by: -3).stroke(Color.ink, lineWidth: 2))
-            .offset(x: x, y: 36)
     }
 }
 

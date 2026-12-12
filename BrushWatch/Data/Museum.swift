@@ -16,6 +16,17 @@ struct Exhibit: Identifiable, Equatable {
             }
         }
 
+        /// The room's name on its door and over its tables.
+        var roomName: String {
+            switch self {
+            case .moon: "MOON ROOM"
+            case .treasure: "TREASURE VAULT"
+            case .gems: "CRYSTAL CAVE"
+            case .fossils: "DINO DIG"
+            case .shells: "UNDER THE SEA"
+            }
+        }
+
         /// Where to look for a missing piece.
         var hint: String {
             switch self {
@@ -35,8 +46,9 @@ struct Exhibit: Identifiable, Equatable {
     static func == (a: Exhibit, b: Exhibit) -> Bool { a.id == b.id && a.rock?.id == b.rock?.id }
 }
 
-/// The museum's floor plan, in points: a hall bigger than the screen with rows of tables, seen from the front
-/// and a little above. Positions are where things touch the floor. The door is at the bottom.
+/// The floor plan of one part of the museum, in points: the lobby, with a door to each room in its far wall, or a
+/// room with rows of tables. Seen from the front and a little above; positions are where things touch the floor.
+/// The way out is at the bottom: from a room back to the lobby, from the lobby back home.
 struct MuseumLayout {
     struct Table: Identifiable {
         let id: Int
@@ -51,45 +63,71 @@ struct MuseumLayout {
         func slotX(_ i: Int) -> CGFloat { frame.minX + frame.width * (CGFloat(i) + 0.5) / CGFloat(slots.count) }
     }
 
+    /// A door in the lobby's far wall.
+    struct Door: Identifiable {
+        let wing: Exhibit.Wing
+        let found: Int, total: Int
+        let x: CGFloat
+        var id: Exhibit.Wing { wing }
+        static let size = CGSize(width: 62, height: 104)
+    }
+
     static let perTable = 5
     static let slotWidth: CGFloat = 38, tableHeight: CGFloat = 76
-    static let width: CGFloat = 520, wallHeight: CGFloat = 130, rowPitch: CGFloat = 165
-    static let doorHalfWidth: CGFloat = 34
+    static let wall: CGFloat = 190, rowPitch: CGFloat = 165
+    static let doorHalfWidth: CGFloat = 48
     /// Half the panda's feet.
     static let footHalf: CGFloat = 13
 
+    /// Which room this is (nil: the lobby).
+    let room: Exhibit.Wing?
     let tables: [Table]
+    let doors: [Door]
+    /// Where there's no second table: something to look at instead, which blocks the way like a table.
+    let display: CGRect?
     let size: CGSize
 
     var doorX: CGFloat { size.width / 2 }
     /// Just inside the door.
     var entrance: CGPoint { CGPoint(x: doorX, y: size.height - 46) }
 
-    init(exhibits: [Exhibit]) {
-        var tables: [Table] = []
-        var bottom = Self.wallHeight + 100
-        for wing in Exhibit.Wing.allCases {
+    static func lobby(_ exhibits: [Exhibit]) -> MuseumLayout {
+        // Narrow enough to see every door at once.
+        let width: CGFloat = 396, pitch: CGFloat = 76
+        let doors = Exhibit.Wing.allCases.enumerated().map { i, wing in
             let all = exhibits.filter { $0.wing == wing }
-            let groups = stride(from: 0, to: all.count, by: Self.perTable).map { Array(all[$0..<min($0 + Self.perTable, all.count)]) }
-            // Two tables a row, either side of the carpet, which stays clear up to the moon rock at the far end.
-            for row in stride(from: 0, to: groups.count, by: 2) {
-                let pair = Array(groups[row..<min(row + 2, groups.count)])
-                for (i, slots) in pair.enumerated() {
-                    let w = max(CGFloat(slots.count) * Self.slotWidth + 8, 92)
-                    let center = wing == .moon && pair.count == 1 ? Self.width / 2 : Self.width * (i == 0 ? 0.25 : 0.75)
-                    tables.append(Table(id: tables.count, wing: wing, slots: slots,
-                                        frame: CGRect(x: center - w / 2, y: bottom - Self.tableHeight, width: w, height: Self.tableHeight)))
-                }
-                bottom += Self.rowPitch
-            }
+            return Door(wing: wing, found: all.count { $0.rock != nil }, total: all.count,
+                        x: width / 2 + (CGFloat(i) - 2) * pitch)
         }
-        self.tables = tables
-        size = CGSize(width: Self.width, height: bottom - Self.rowPitch + 150)
+        return MuseumLayout(room: nil, tables: [], doors: doors, display: nil, size: CGSize(width: width, height: wall + 310))
+    }
+
+    static func room(_ wing: Exhibit.Wing, _ exhibits: [Exhibit]) -> MuseumLayout {
+        let all = exhibits.filter { $0.wing == wing }
+        let groups = stride(from: 0, to: all.count, by: perTable).map { Array(all[$0..<min($0 + perTable, all.count)]) }
+        // A single table (the moon rock's) stands in the middle of a small room. Otherwise two tables a row, either
+        // side of the path.
+        let single = groups.count == 1, width: CGFloat = single ? 396 : 520
+        var tables: [Table] = [], display: CGRect?, bottom = wall + (single ? 125 : 105)
+        for row in stride(from: 0, to: groups.count, by: 2) {
+            for (i, slots) in groups[row..<min(row + 2, groups.count)].enumerated() {
+                let w = max(CGFloat(slots.count) * slotWidth + 8, 92)
+                tables.append(Table(id: tables.count, wing: wing, slots: slots,
+                                    frame: CGRect(x: width * (single ? 0.5 : i == 0 ? 0.25 : 0.75) - w / 2, y: bottom - tableHeight, width: w, height: tableHeight)))
+            }
+            if !single, row + 1 == groups.count {
+                display = CGRect(x: width * 0.75 - 90, y: bottom - 90, width: 180, height: 90)
+            }
+            bottom += rowPitch
+        }
+        return MuseumLayout(room: wing, tables: tables, doors: [], display: display,
+                            size: CGSize(width: width, height: bottom - rowPitch + (single ? 185 : 150)))
     }
 
     func isFree(_ p: CGPoint) -> Bool {
         guard p.x >= Self.footHalf + 6, p.x <= size.width - Self.footHalf - 6,
-              p.y >= Self.wallHeight + 14, p.y <= size.height - 4 else { return false }
+              p.y >= Self.wall + 14, p.y <= size.height - 4 else { return false }
+        if let d = display, CGRect(x: d.minX, y: d.maxY - 46, width: d.width, height: 50).insetBy(dx: -Self.footHalf, dy: -4).contains(p) { return false }
         return !tables.contains { $0.footprint.insetBy(dx: -Self.footHalf, dy: -4).contains(p) }
     }
 
@@ -101,8 +139,19 @@ struct MuseumLayout {
         return p
     }
 
-    /// Standing in the doorway.
-    func atDoor(_ p: CGPoint) -> Bool { p.y > size.height - 16 && abs(p.x - doorX) < Self.doorHalfWidth }
+    /// The lobby door the panda is standing in front of.
+    func door(near p: CGPoint) -> Door? {
+        p.y < Self.wall + 60 ? doors.first { abs($0.x - p.x) < Door.size.width / 2 + 4 } : nil
+    }
+    /// Up against a lobby door: walking on goes through it.
+    func door(entering p: CGPoint) -> Door? { p.y < Self.wall + 20 ? door(near: p) : nil }
+    /// Just outside a room's door, in the lobby.
+    func outside(_ wing: Exhibit.Wing) -> CGPoint {
+        CGPoint(x: doors.first { $0.wing == wing }?.x ?? doorX, y: Self.wall + 44)
+    }
+
+    /// Standing on the mat at the way out, or near enough beside it.
+    func atDoor(_ p: CGPoint) -> Bool { p.y > size.height - 16 && abs(p.x - doorX) < Self.doorHalfWidth + 22 }
 
     /// The slot the panda is standing at, in front of the table or behind it.
     func exhibit(near p: CGPoint) -> Exhibit? {

@@ -557,6 +557,28 @@ final class MuseumUITests: XCTestCase {
         pad.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.15)).tap()
         RunLoop.current.run(until: Date().addingTimeInterval(0.4))
         XCTAssertLessThan(at().y, door.y - 20, "a tap didn't take a step")
+        // Every door leads to its own room.
+        let room = any["museum.room"]
+        for (wing, name) in [("moon", "MOON ROOM"), ("treasure", "TREASURE VAULT"), ("gems", "CRYSTAL CAVE"), ("fossils", "DINO DIG"), ("shells", "UNDER THE SEA")] {
+            any["museum.door.\(wing)"].tap()
+            RunLoop.current.run(until: Date().addingTimeInterval(0.8))
+            XCTAssertEqual(room.label, name)
+            shot(app, "room-\(wing)")
+            if wing != "shells" {
+                go(0, -1, 0.5)
+                RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+                shot(app, "room-\(wing)-in")
+                let tour = ProcessInfo.processInfo.environment["SHOT_DIR"] != nil
+                if tour {
+                    go(0, -1, 4)
+                    shot(app, "room-\(wing)-far")
+                }
+                go(0, 1, tour ? 5 : 2)
+                RunLoop.current.run(until: Date().addingTimeInterval(0.8))
+                XCTAssertEqual(room.label, "MUSEUM", "holding down left the museum, or didn't leave the room")
+            }
+        }
+        // Now in the seashell room.
         let start = at()
         go(0, -1, 0.3)
         XCTAssertLessThan(at().y, start.y - 30, "didn't walk up")
@@ -574,12 +596,22 @@ final class MuseumUITests: XCTestCase {
         shot(app, "museum-closeup")
         any["rock.close"].tap()
         RunLoop.current.run(until: Date().addingTimeInterval(0.6))
-        // Up through the hall to the moon rock at the far end.
+        // Up to the far wall, back out to the lobby, and walk in through the same door.
         for _ in 0..<12 where at().x < start.x - 3 { go(1, 0, 0.1) }
-        go(0, -1, 13)
+        go(0, -1, 4)
         RunLoop.current.run(until: Date().addingTimeInterval(0.3))
         shot(app, "museum-far-end")
-        // Back down the carpet and out of the door.
+        for _ in 0..<8 where room.label != "MUSEUM" { go(0, 1, 1.5); RunLoop.current.run(until: Date().addingTimeInterval(0.6)) }
+        XCTAssertEqual(room.label, "MUSEUM")
+        shot(app, "museum-lobby")
+        go(0, -1, 0.6)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        XCTAssertEqual(room.label, "UNDER THE SEA", "didn't walk in")
+        go(0, 1, 2)
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        // To the middle of the lobby and out of the front door.
+        go(0, 1, 0.3)
+        for _ in 0..<20 where at().x > 206 { go(-1, 0, 0.1) }
         for _ in 0..<8 where pad.exists { go(0, 1, 2) }
         XCTAssertTrue(pad.waitForNonExistence(timeout: 3), "didn't leave by the door \(at())")
         RunLoop.current.run(until: Date().addingTimeInterval(1.5))
