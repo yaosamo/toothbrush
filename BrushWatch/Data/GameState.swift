@@ -34,6 +34,13 @@ struct GameState: Codable, Equatable {
     var fullnessAt: Date?
     /// When the pet last ate its fill: it's satisfied until the next mealtime.
     var satisfiedAt: Date?
+    /// The tummy meter is rainbow: how many bites the pet has had, growing with each (see `Rules.rainbowTummyMeals`).
+    var rainbowTummy = false
+    var rainbowBites = 0
+    /// The mealtime it was last decided for, so it's decided once each.
+    var rainbowRolledFor: Date?
+    /// Finished drawings from the Art trick, by lesson (the latest of each).
+    var artworks: [String: Artwork] = [:]
     var poopsEaten = 0
     /// Blasted off with the Rocket trick: the pet floats in space until it's sent back to Earth.
     var inSpace = false
@@ -81,6 +88,10 @@ struct GameState: Codable, Equatable {
         fullness = try c.decodeIfPresent(Double.self, forKey: .fullness) ?? d.fullness
         fullnessAt = try c.decodeIfPresent(Date.self, forKey: .fullnessAt)
         satisfiedAt = try c.decodeIfPresent(Date.self, forKey: .satisfiedAt)
+        rainbowTummy = try c.decodeIfPresent(Bool.self, forKey: .rainbowTummy) ?? d.rainbowTummy
+        rainbowBites = try c.decodeIfPresent(Int.self, forKey: .rainbowBites) ?? d.rainbowBites
+        rainbowRolledFor = try c.decodeIfPresent(Date.self, forKey: .rainbowRolledFor)
+        artworks = try c.decodeIfPresent([String: Artwork].self, forKey: .artworks) ?? d.artworks
         poopsEaten = try c.decodeIfPresent(Int.self, forKey: .poopsEaten) ?? d.poopsEaten
         inSpace = try c.decodeIfPresent(Bool.self, forKey: .inSpace) ?? d.inSpace
         onMoon = try c.decodeIfPresent(Bool.self, forKey: .onMoon) ?? d.onMoon

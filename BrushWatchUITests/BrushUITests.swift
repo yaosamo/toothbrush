@@ -73,6 +73,34 @@ final class BrushPromptUITests: XCTestCase {
         XCTAssertFalse(prompt.exists)
     }
 
+    func testTeethFirstThenEverythingOpens() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-fast", "-brushFirst"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        let first = any["brush.first"], tile = any.matching(NSPredicate(format: "identifier BEGINSWITH 'tile.'")).firstMatch
+        XCTAssertTrue(first.waitForExistence(timeout: 5))
+        for b in ["open.feed", "open.tricks"] {
+            any[b].tap()
+            XCTAssertFalse(tile.waitForExistence(timeout: 1), "\(b) opened before brushing")
+        }
+        if let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] {
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("teeth-first.png"))
+        }
+        any["open.brush"].tap()
+        XCTAssertTrue(any["brushing.startManual"].waitForExistence(timeout: 10))
+        any["brushing.startManual"].tap()
+        // Twelve seconds of brushing, then the gift.
+        let gift = app.buttons["Get my gift"]
+        XCTAssertTrue(gift.waitForExistence(timeout: 40))
+        gift.tap()
+        XCTAssertTrue(any["open.feed"].waitForExistence(timeout: 5))
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        XCTAssertFalse(first.exists)
+        any["open.feed"].tap()
+        XCTAssertTrue(tile.waitForExistence(timeout: 4), "still waiting after brushing")
+    }
+
     func testStreakShowsBrushCount() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting"]

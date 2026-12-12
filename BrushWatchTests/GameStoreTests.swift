@@ -24,7 +24,7 @@ struct GameStoreTests {
         let c = Catalog.bundled
         #expect(c.items(in: .food).count >= 200)
         let tricks = c.items(in: .action)
-        #expect(tricks.map(\.id) == ["act_jump", "act_rocket", "act_palm_strike", "act_high_kick", "act_flying_kick", "act_laser", "act_piano", "act_detector"])
+        #expect(tricks.map(\.id) == ["act_jump", "act_rocket", "act_palm_strike", "act_high_kick", "act_flying_kick", "act_laser", "act_piano", "act_art", "act_detector"])
         // Only places with real art.
         for p in c.items(in: .location) { #expect(p.sprite != nil, "\(p.id) has no art") }
         for t in tricks { #expect(PetMotion(rawValue: t.motion ?? "") != nil, "\(t.id) has unknown motion") }
@@ -158,7 +158,7 @@ struct GameStoreTests {
 
     @Test func tricksUnlockAndPerform() {
         let s = makeStore()
-        #expect(s.tricks.map(\.id) == ["act_jump"])
+        #expect(s.tricks.map(\.id) == ["act_jump", "act_art"])
         #expect(s.perform("act_jump") == .performed)
         #expect(s.perform("act_rocket") == .locked)
         #expect(s.perform("food_apple") == .locked)
@@ -235,6 +235,7 @@ struct GameStoreTests {
         #expect(Catalog.bundled["act_rocket"]?.sound == "whoosh")
         #expect(Bundle.main.url(forResource: "music_flowerbed_fields", withExtension: "m4a") != nil)
         #expect(Bundle.main.url(forResource: "music_jump_brushing", withExtension: "m4a") != nil)
+        #expect(Bundle.main.url(forResource: "music_crystal_cave", withExtension: "m4a") != nil)
     }
 
     @Test func everyFifthBrushIsARainbowBoxWithANewPlaceAndTrick() throws {
@@ -482,6 +483,77 @@ struct GameStoreTests {
         #expect(flow.target == nil)
     }
 
+    @Test func aRainbowTummyGrowsThePetToAGiantThenItsSmallAgain() throws {
+        var rules = Rules.standard
+        rules.rainbowTummyChance = 1
+        rules.starterFood = ["food_apple": 1]
+        let s = makeStore(rules: rules)
+        #expect(s.maybeStartRainbowTummy())
+        #expect(!s.maybeStartRainbowTummy(), "already on")
+        var sizes: [Double] = []
+        for _ in 0..<rules.rainbowTummyMeals {
+            #expect(!s.giantReady)
+            #expect(s.feed("food_apple") == .ate, "keeps eating, past full")
+            sizes.append(s.petScale)
+        }
+        #expect(s.state.food["food_apple"] == 1, "rainbow bites are free")
+        #expect(sizes == sizes.sorted() && sizes[3] == 1 && sizes[8] > 2 && sizes[9] > sizes[8], "fat first, then bigger and bigger")
+        #expect(s.giantReady && s.feed("food_apple") == .full)
+        #expect(s.state.digesting.isEmpty, "no poop while it grows")
+        s.finishGiant()
+        #expect(s.petScale == 1 && !s.giantReady && s.isSatisfied)
+        clock.advance(60)
+        s.tick()
+        #expect(!s.state.poops.isEmpty && s.fullness == 0)
+        // Decided once a mealtime, and only while hungry.
+        #expect(!s.maybeStartRainbowTummy())
+        clock.advance(24 * 3600)
+        for _ in 0..<5 { if let p = s.state.poops.first { s.clean(p.id) } }
+        #expect(s.maybeStartRainbowTummy())
+        // Usually it doesn't happen.
+        var never = Rules.standard
+        never.rainbowTummyChance = 0
+        #expect(!makeStore(rules: never).maybeStartRainbowTummy())
+    }
+
+    @Test(arguments: ArtLesson.all.map(\.id)) func lessonsCanBeTraced(_ id: String) throws {
+        let lesson = try #require(ArtLesson.find(id))
+        #expect((4...8).contains(lesson.steps.count))
+        let all = lesson.steps.flatMap(\.lines)
+        #expect(all.joined().allSatisfy { (3...97).contains($0.x) && (3...97).contains($0.y) }, "off the paper")
+        let s = ArtSession(lesson)
+        for (i, step) in lesson.steps.enumerated() {
+            #expect(s.step == i && !s.coloring)
+            for (k, line) in step.lines.enumerated() {
+                // A shaky hand.
+                for (n, p) in line.enumerated() { s.draw(to: CGPoint(x: p.x + sin(Double(n)) * 3, y: p.y + cos(Double(n) * 1.7) * 3)) }
+                #expect(s.lift() == (k == step.lines.count - 1) || s.step == i + 1, "\(step.hint), line \(k)")
+            }
+        }
+        #expect(s.coloring)
+        // Kept small, and the same after saving.
+        s.draw(to: CGPoint(x: 50, y: 50)); s.lift()
+        let data = try JSONEncoder().encode(s.art)
+        #expect(data.count < 12_000)
+        #expect(try JSONDecoder().decode(Artwork.self, from: data) == s.art)
+    }
+
+    @Test func tracingNeedsTheWholeLineAndUndoTakesItBack() throws {
+        let s = ArtSession(ArtLesson.find("cube"))
+        s.draw(to: CGPoint(x: 14, y: 37)); s.draw(to: CGPoint(x: 62, y: 37)); s.lift()
+        #expect(s.step == 0, "one side isn't a square")
+        let covered = s.covered[0].count { $0 }
+        #expect(covered > 10)
+        s.undo()
+        #expect(s.covered[0].allSatisfy { !$0 } && s.art.lines.isEmpty && !s.canUndo)
+        // Free drawing goes straight to the paints.
+        let free = ArtSession(nil)
+        #expect(free.coloring)
+        free.paint = 3
+        free.draw(to: .zero); free.lift()
+        #expect(free.art.lines.map(\.paint) == [3])
+    }
+
     @Test func aTreasureIsBuriedAfterEveryBrushing() throws {
         let s = makeStore()
         #expect(s.treasureBuried, "the first one is waiting from the start")
@@ -547,7 +619,7 @@ struct GameStoreTests {
         s.debugUnlockAll(.action)
         #expect(s.tricks.count == s.catalog.items(in: .action).count)
         s.debugLockTricks()
-        #expect(s.tricks.map(\.id) == ["act_jump"])
+        #expect(s.tricks.map(\.id) == ["act_jump", "act_art"])
     }
 
     @Test func secretKnockOpensTheDebugMenu() {
@@ -822,7 +894,7 @@ struct PandaSpriteTests {
 
         #expect(wearables.count == 200)
         #expect(foods.count >= 200)
-        #expect(tricks.count == 8)  // Jump, Rocket, three kung fu moves, Laser Eyes, Piano and Treasure Detector
+        #expect(tricks.count == 9)  // Art, Jump, Rocket, three kung fu moves, Laser Eyes, Piano and Treasure Detector
 
         for item in wearables + foods + tricks {
             let name = item.sprite ?? ""
@@ -903,6 +975,24 @@ struct LaserAndMuseumTests {
         let cal = Calendar.current
         let day = cal.date(byAdding: .day, value: d, to: cal.startOfDay(for: Date(timeIntervalSince1970: 1_790_000_000)))!
         return cal.date(bySettingHour: hour, minute: 0, second: 0, of: day)!
+    }
+
+    @Test func teethComeFirstInTheMorningAndEvening() {
+        let s = makeStore()
+        clock.now = today(at: 3)
+        #expect(!s.mustBrushFirst, "night")
+        clock.now = today(at: 8)
+        #expect(s.mustBrushFirst)
+        s.completeBrushing()
+        #expect(!s.mustBrushFirst)
+        clock.now = today(at: 15)
+        #expect(!s.mustBrushFirst, "afternoon")
+        clock.now = today(at: 19)
+        #expect(s.mustBrushFirst, "the morning's doesn't count for the evening")
+        s.completeBrushing()
+        #expect(!s.mustBrushFirst)
+        clock.now = today(at: 8, plusDays: 1)
+        #expect(s.mustBrushFirst)
     }
 
     @Test func laserLastsFifteenSecondsThenWaitsForAnEveningBrushing() {

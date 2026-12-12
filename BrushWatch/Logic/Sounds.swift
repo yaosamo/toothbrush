@@ -43,6 +43,8 @@ final class Sounds {
         case brushing = "music_jump_brushing.m4a"
         /// Original ambient loop (generated for the game): plays while the pet is in space.
         case space = "music_space.m4a"
+        /// "Crystal Cave" by cynicmusic (CC0): plays in the museum.
+        case museum = "music_crystal_cave.m4a"
     }
     /// What plays on the home screen: home music, or space music while the pet is in space.
     private(set) var homeTrack: Track = .home

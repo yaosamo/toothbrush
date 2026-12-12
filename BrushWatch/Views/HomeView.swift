@@ -64,6 +64,14 @@ struct HomeView: View {
     @State private var laserZaps = 0
     @State private var laserGemAfter = 6
     @State private var dummyStrikes = 0
+    /// Time to brush: everything else waits (see `Rules.brushFirst`). Checked every second.
+    @State private var brushFirst = false
+    /// The BRUSH TEETH button hops when something else was tapped first.
+    @State private var brushNudge = false
+    /// The giant pet is standing on the Earth (the end of a rainbow tummy).
+    @State private var giant = false
+    /// The Art trick's drawing lessons are open.
+    @State private var art = false
     /// The Piano trick's keyboard is out.
     @State private var piano = false
     /// Kung fu tricks bring out a wooden training dummy next to the pet to strike (hidden again after a while).
@@ -269,6 +277,13 @@ struct TractorTrip: Identifiable {
                         GiftOverlay(rewards: rewards, rainbow: openedRainbow) { withAnimation { self.rewards = nil } }
                             .transition(.opacity)
                     }
+                    if giant {
+                        GiantView(mood: mood, onDone: smallAgain).transition(.opacity)
+                    }
+                    if art {
+                        ArtView(mood: mood) { withAnimation(.easeInOut(duration: 0.3)) { art = false } }
+                            .transition(.move(edge: .bottom))
+                    }
                     if inMuseum {
                         MuseumView(exhibits: store.exhibits, mood: mood, onLeave: leaveMuseum)
                             .transition(.opacity)
@@ -285,20 +300,31 @@ struct TractorTrip: Identifiable {
                 // The drawer's bottom row sits over the home indicator: make iOS wait before
                 // treating an upward drag there as "go home", so items can be dragged out.
                 // In the museum, the pad is by the edges too: without this its touches arrive late.
-                .defersSystemGestures(on: inMuseum ? .all : drawer == nil ? [] : .bottom)
+                .defersSystemGestures(on: inMuseum || art ? .all : drawer == nil ? [] : .bottom)
             }
         }
         .foregroundStyle(Color.ink)
-        // Space music while the pet is up there (the Moon included).
-        .onChange(of: store.state.inSpace, initial: true) { _, inSpace in
-            Sounds.shared.setHomeTrack(inSpace ? .space : .home)
+        .onChange(of: store.giantReady, initial: true) { _, ready in if ready { becomeGiant() } }
+        // Space music while the pet is up there (the Moon included, and as a giant); the museum has its own.
+        .onChange(of: inMuseum ? Sounds.Track.museum : store.state.inSpace || giant ? .space : .home, initial: true) { _, track in
+            Sounds.shared.setHomeTrack(track)
         }
         .task {
             // A hello with how the pet feels, then the bubble goes away.
+            brushFirst = store.mustBrushFirst
             try? await Task.sleep(for: .seconds(0.6))
             if speech == nil { speak(greeting) }
             while !Task.isCancelled {
                 store.tick()
+                if brushFirst != store.mustBrushFirst {
+                    withAnimation { brushFirst = store.mustBrushFirst }
+                    // It just got to be brushing time.
+                    if brushFirst, rewards == nil, !traveling, !inMuseum, !art, !brushing { speak(.brushPrompt) }
+                }
+                if rewards == nil, !brushFirst, !traveling, !inMuseum, !art, store.maybeStartRainbowTummy() {
+                    Sounds.shared.play(.boing)
+                    say("My tummy went RAINBOW! Feed me lots!")
+                }
                 maybeSendTractor()
                 maybeSendAlien()
                 maybeSendShips(size: lastSize)
@@ -347,7 +373,10 @@ struct TractorTrip: Identifiable {
             }
         }
         .fullScreenCover(isPresented: $brushing) {
-            BrushingView(plan: BrushingPlan(duration: store.rules.brushDuration)) { store.completeBrushing() }
+            BrushingView(plan: BrushingPlan(duration: store.rules.brushDuration)) {
+                store.completeBrushing()
+                brushFirst = store.mustBrushFirst
+            }
                 .environmentObject(ble)
         }
         .sheet(isPresented: $showCalendar) {
@@ -402,7 +431,9 @@ struct TractorTrip: Identifiable {
     /// The held item is over the pet (and would be eaten, worn or performed if dropped).
     private var overPet: Bool {
         guard let h = held, h.landing == nil, h.item.category != .location else { return false }
-        let zone = petFrame.insetBy(dx: -28, dy: -28)
+        let s = store.petScale
+        let zone = CGRect(x: petFrame.midX - petFrame.width * s / 2, y: petFrame.maxY - petFrame.height * s,
+                          width: petFrame.width * s, height: petFrame.height * s).insetBy(dx: -28, dy: -28)
         return zone.contains(h.at) || zone.contains(h.visual)
     }
 
@@ -429,6 +460,9 @@ struct TractorTrip: Identifiable {
                 .contentShape(Rectangle())
                 // Read the resting frame before any motion so things placed around the pet stay put.
                 .readFrame(in: Self.space) { petFrame = $0 }
+                // Rainbow tummy: bigger with every bite.
+                .scaleEffect(store.petScale, anchor: .bottom)
+                .animation(.spring(response: 0.5, dampingFraction: 0.45), value: store.petScale)
                 .scaleEffect(x: pose.scaleX * (overPet ? 1.1 : 1), y: pose.scaleY * (overPet ? 1.1 : 1), anchor: .bottom)
                 .rotationEffect(.degrees(pose.rotation))
                 .offset(x: pose.x, y: pose.y)
@@ -566,6 +600,32 @@ struct TractorTrip: Identifiable {
         .accessibilityIdentifier("tummy")
     }
 
+    /// The tummy meter gone rainbow: stripes run along it, and it fills on the way to giant.
+    private func rainbowMeter(_ f: Double) -> some View {
+        HStack(spacing: 6) {
+            Image("item_food_apple").interpolation(.none).resizable().frame(width: 16, height: 16)
+            TimelineView(.periodic(from: .now, by: 0.1)) { ctx in
+                let shift = Int(ctx.date.timeIntervalSinceReferenceDate * 10) % 12
+                Canvas { c, size in
+                    let colors = ["E84A5A", "FF9A3D", "F7D23E", "5CC870", "3C8CE0", "A65CF0"]
+                    for i in 0..<Int(size.width / 4) + 1 {
+                        let x = CGFloat(i) * 4, on = x < max(size.width * f, 6)
+                        c.fill(Path(CGRect(x: x, y: 0, width: 4, height: size.height)),
+                               with: .color(Color(hex: colors[((i + 12 - shift) / 2) % 6]).opacity(on ? 1 : 0.3)))
+                    }
+                }
+            }
+            .frame(width: 64, height: 12)
+            .background(Rectangle().fill(Color.white))
+            .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
+        }
+        .padding(.horizontal, 8).padding(.vertical, 9)
+        .pixelPanel(Color(hex: "FFF3B0"))
+        .accessibilityElement()
+        .accessibilityLabel("Rainbow tummy \(Int((f * 100).rounded()))%")
+        .accessibilityIdentifier("tummy")
+    }
+
     private func topBar(mood: PetMood, date: Date) -> some View {
         HStack(spacing: 8) {
             // Who's playing; tap to switch or add a player.
@@ -594,7 +654,11 @@ struct TractorTrip: Identifiable {
             #if DEBUG
             if debugShown || ProcessInfo.processInfo.arguments.contains("-uiTesting") { debugMenu }
             #endif
-            tummyMeter(store.tummy(at: date), satisfied: store.isSatisfied(at: date))
+            if store.state.rainbowTummy {
+                rainbowMeter(Double(store.state.rainbowBites) / Double(store.rules.rainbowTummyMeals))
+            } else {
+                tummyMeter(store.tummy(at: date), satisfied: store.isSatisfied(at: date))
+            }
         }
     }
 
@@ -654,11 +718,21 @@ struct TractorTrip: Identifiable {
                 }
                 .buttonStyle(PixelButtonStyle())
                 .accessibilityIdentifier("open.brush")
+                .scaleEffect(brushNudge ? 1.1 : 1)
+                .overlay(alignment: .top) {
+                    if brushFirst {
+                        Text("TEETH FIRST, PLEASE!").font(.pixel(11))
+                            .padding(.horizontal, 8).padding(.vertical, 4).pixelPanel(Color(hex: "FFF3B0"))
+                            .fixedSize().offset(y: -19).allowsHitTesting(false)
+                            .accessibilityIdentifier("brush.first")
+                    }
+                }
             }
             HStack(spacing: 8) {
                 ForEach(DrawerKind.allCases) { kind in
                     Button { openDrawer(kind) } label: { Text(kind.title).frame(maxWidth: .infinity) }
                         .buttonStyle(PixelButtonStyle(fill: kind.color, compact: true))
+                        .opacity(brushFirst ? 0.5 : 1)
                         .accessibilityIdentifier("open.\(kind.rawValue)")
                 }
             }
@@ -677,10 +751,28 @@ struct TractorTrip: Identifiable {
         brushing = true
     }
 
+    // MARK: Brushing first
+
+    /// If it's time to brush, the pet asks for that and shows the button. True when it did.
+    private func askToBrushFirst() -> Bool {
+        brushFirst = store.mustBrushFirst
+        guard brushFirst else { return false }
+        speak(.brushPrompt)
+        run(.shake)
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        withAnimation(.spring(response: 0.18, dampingFraction: 0.5)) { brushNudge = true }
+        Task {
+            try? await Task.sleep(for: .seconds(0.22))
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.3)) { brushNudge = false }
+        }
+        return true
+    }
+
     // MARK: Drawers
 
     /// Opens a drawer; the pet asks for food (if it hasn't eaten in a while) or to be dressed.
     private func openDrawer(_ kind: DrawerKind) {
+        guard !askToBrushFirst() else { return }
         drawer = kind
         guard speech == nil, store.mood != .angry else { return }
         switch kind {
@@ -796,7 +888,9 @@ struct TractorTrip: Identifiable {
                 // Chews first, then says thank you.
                 // Full now: it says so (and will poop); otherwise thank you.
                 // The meal that fills the tummy gets no words: the poop (and its line) comes right after.
-                if store.fullness < 1 {
+                if store.state.rainbowTummy {
+                    rainbowBite()
+                } else if store.fullness < 1 {
                     Task { try? await Task.sleep(for: .seconds(0.9)); speak(.foodThanks) }
                 }
             case .angry: speak(.cleanFirst); run(.shake)
@@ -822,6 +916,45 @@ struct TractorTrip: Identifiable {
         } else {
             flyHome()
         }
+    }
+
+    // MARK: Rainbow tummy
+
+    /// The pet grew a bit more.
+    private func rainbowBite() {
+        let left = store.rules.rainbowTummyMeals - store.state.rainbowBites
+        if petFrame != .zero {
+            for i in 0..<3 { burst(i == 1 ? .star : .sparkle, at: CGPoint(x: petFrame.midX + CGFloat(i - 1) * petFrame.width * 0.5, y: petFrame.minY + 20)) }
+        }
+        guard store.petScale > 1 else { return }
+        Sounds.shared.play(.boing)
+        UIImpactFeedbackGenerator(style: .heavy).impactOccurred()
+        guard left > 0 else { return }
+        say(left == 1 ? "One more bite..." : ["I'm growing!", "Bigger! More!", "I feel HUGE!", "Where did the ceiling go?"][max(0, 5 - left) % 4])
+    }
+
+    /// Too big for the room: up through the roof, and there it is, standing on the Earth.
+    private func becomeGiant() {
+        guard !giant else { return }
+        if piano { closePiano() }
+        if detecting { stopDetecting() }
+        laserOffIfOn()
+        traveling = true
+        drawer = nil
+        Task {
+            try? await Task.sleep(for: .seconds(0.7))
+            Sounds.shared.play(.boom)
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
+            withAnimation(.easeIn(duration: 0.35)) { giant = true }
+        }
+    }
+
+    private func smallAgain() {
+        store.finishGiant()
+        withAnimation(.easeOut(duration: 0.4)) { giant = false }
+        traveling = false
+        run(.bounce)
+        say("I'm small again!")
     }
 
     private func cancelDrag(_ item: Item) { flyHome() }
@@ -947,6 +1080,10 @@ struct TractorTrip: Identifiable {
                 startDetecting()
             } else if trick.motion == "piano" {
                 openPiano()
+            } else if trick.motion == "art" {
+                laserOffIfOn()
+                if detecting { stopDetecting() }
+                withAnimation(.easeInOut(duration: 0.3)) { drawer = nil; art = true }
             } else if trick.motion == "laser" {
                 run(.laser)
                 if detecting { stopDetecting() }
@@ -1052,7 +1189,7 @@ struct TractorTrip: Identifiable {
     private func maybeSendTractor(now: Date = .now) {
         guard now >= nextTractor else { return }
         nextTractor = now + .random(in: store.rules.tractorEvery)
-        guard tractor == nil, !store.state.inSpace, !inMuseum, rewards == nil else { return }
+        guard tractor == nil, !store.state.inSpace, !inMuseum, !art, !giant, rewards == nil else { return }
         // Some break down on the way and blow up: on one side of the pet or the other, where it can be seen.
         tractor = TractorTrip(boomAt: Double.random(in: 0..<1) < store.rules.tractorBoomChance ? (Bool.random() ? 3.2 : 7.5) : nil)
     }
@@ -1113,7 +1250,7 @@ struct TractorTrip: Identifiable {
 
     /// The pet shrinks, hops over to the entrance, and goes in.
     private func enterMuseum() {
-        guard !traveling, !inMuseum, rewards == nil, moonReveal == nil, petFrame != .zero else { return }
+        guard !traveling, !inMuseum, rewards == nil, moonReveal == nil, petFrame != .zero, !askToBrushFirst() else { return }
         if piano { closePiano() }
         if detecting { stopDetecting() }
         laserOffIfOn()
@@ -1483,6 +1620,7 @@ struct TractorTrip: Identifiable {
             Button("Next mealtime (hungry)") { store.debugMakeHungry() }
             Button("Make poops old (angry)") { store.debugAgePoops() }
             Button("Unlock all tricks") { store.debugUnlockAll(.action) }
+            Button("Rainbow tummy") { store.debugRainbowTummy() }
             Button("Charge laser") { store.debugChargeLaser() }
             Button("Lock tricks again") { store.debugLockTricks() }
             Button("Hide this menu (tap the pet: 5 fast, ta, ta)") { debugShown = false }
@@ -1518,7 +1656,8 @@ struct TractorTrip: Identifiable {
         case .angry: return .poopAngry
         case .uneasy: return .poopUneasy
         default:
-            return store.isHungry ? .hungry : .brushPrompt
+            // Clean teeth come before food.
+            return store.isHungry && !store.mustBrushFirst ? .hungry : .brushPrompt
         }
     }
 

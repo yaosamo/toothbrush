@@ -704,3 +704,94 @@ final class TractorBoomUITests: XCTestCase {
         XCTAssertNotEqual(tractor.value as? String, "boom")
     }
 }
+
+final class RainbowTummyUITests: XCTestCase {
+    func testFeedingARainbowTummyMakesAGiantSeenFromSpace() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-rainbowTummy"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        func shot(_ n: String) {
+            guard let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] else { return }
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("rainbow-\(n).png"))
+        }
+        let tummy = any["tummy"]
+        XCTAssertTrue(tummy.waitForExistence(timeout: 5))
+        let rainbow = NSPredicate(format: "label BEGINSWITH 'Rainbow'")
+        XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: rainbow, object: tummy)], timeout: 5), .completed)
+        shot("start")
+        any["open.feed"].tap()
+        RunLoop.current.run(until: Date().addingTimeInterval(0.8))
+        // A point on its tummy, which stays put as it grows.
+        let pet = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.49))
+        let tiles = any.matching(NSPredicate(format: "identifier BEGINSWITH 'tile.'"))
+        for i in 1...10 {
+            tiles.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.05, thenDragTo: pet, withVelocity: .slow, thenHoldForDuration: 0.1)
+            RunLoop.current.run(until: Date().addingTimeInterval(0.7))
+            if i == 6 || i == 9 { shot("\(i)") }
+        }
+        let shrink = any["giant.shrink"]
+        XCTAssertTrue(any["giant"].waitForExistence(timeout: 5), "no giant: \(tummy.label)")
+        shot("zoom")
+        XCTAssertTrue(shrink.waitForExistence(timeout: 8))
+        RunLoop.current.run(until: Date().addingTimeInterval(4))
+        shot("giant")
+        any["giant"].tap()
+        shrink.tap()
+        XCTAssertTrue(any["giant"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(tummy.label.hasPrefix("Tummy"), "still rainbow")
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        shot("after")
+        XCTAssertTrue(any["open.tricks"].waitForExistence(timeout: 3))
+    }
+}
+
+final class ArtUITests: XCTestCase {
+    func testDrawingColoringAndKeepingACube() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        func shot(_ n: String) {
+            guard let dir = ProcessInfo.processInfo.environment["SHOT_DIR"] else { return }
+            try? app.screenshot().pngRepresentation.write(to: URL(fileURLWithPath: dir).appendingPathComponent("art-\(n).png"))
+        }
+        XCTAssertTrue(any["open.tricks"].waitForExistence(timeout: 5))
+        any["open.tricks"].tap()
+        any["tile.act_art"].tap()
+        let cube = any["art.lesson.cube"]
+        XCTAssertTrue(cube.waitForExistence(timeout: 4))
+        RunLoop.current.run(until: Date().addingTimeInterval(0.5))
+        shot("picker")
+        cube.tap()
+        let paper = any["art.canvas"]
+        XCTAssertTrue(paper.waitForExistence(timeout: 3))
+        RunLoop.current.run(until: Date().addingTimeInterval(0.6))
+        func at(_ x: Double, _ y: Double) -> XCUICoordinate { paper.coordinate(withNormalizedOffset: CGVector(dx: x / 100, dy: y / 100)) }
+        func line(_ a: (Double, Double), _ b: (Double, Double)) { at(a.0, a.1).press(forDuration: 0.02, thenDragTo: at(b.0, b.1), withVelocity: .default, thenHoldForDuration: 0.05) }
+        line((14, 37), (62, 37)); line((62, 37), (62, 85))
+        XCTAssertEqual(paper.value as? String, "step 0")
+        shot("square")
+        line((62, 85), (14, 85)); line((14, 85), (14, 37))
+        XCTAssertEqual(paper.value as? String, "step 1")
+        line((14, 37), (37, 14)); line((62, 37), (85, 14)); line((62, 85), (85, 62))
+        XCTAssertEqual(paper.value as? String, "step 2")
+        shot("join")
+        line((37, 14), (85, 14)); line((85, 14), (85, 62))
+        line((68, 74), (68, 36)); line((74, 68), (74, 30)); line((80, 62), (80, 24))
+        XCTAssertEqual(paper.value as? String, "color")
+        any["art.paint.5"].tap()
+        for y in stride(from: 43.0, to: 84, by: 12) { line((19, y), (57, y)) }
+        shot("color")
+        any["art.done"].tap()
+        XCTAssertTrue(any["art.more"].waitForExistence(timeout: 3))
+        RunLoop.current.run(until: Date().addingTimeInterval(1.5))
+        shot("done")
+        any["art.more"].tap()
+        XCTAssertTrue(cube.waitForExistence(timeout: 3))
+        XCTAssertEqual(cube.value as? String, "drawn")
+        any["art.close"].tap()
+        XCTAssertTrue(any["open.tricks"].waitForExistence(timeout: 3))
+    }
+}

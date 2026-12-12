@@ -21,6 +21,8 @@ enum PetMotion: String {
     case piano
     /// Treasure Detector: looks left and right (HomeView turns detector mode on).
     case detector
+    /// Art Class: a happy hop (HomeView opens the drawing lessons).
+    case art
 
     struct Step {
         var pose: PetPose
@@ -85,6 +87,8 @@ enum PetMotion: String {
                     st(0.3, x: s * 0.4, y: -s * 0.35, r: -12), st(0.3), st(0.08, sx: 1.15, sy: 0.85), rest]
         case .laser:
             return [st(0.12, sx: 1.06, sy: 0.94), st(0.06, x: -3), st(0.06, x: 3), st(0.06, x: -2), st(0.06, x: 2), st(0.15)]
+        case .art:
+            return [st(0.12, y: -s * 0.08, sx: 0.96, sy: 1.06), st(0.12)]
         case .detector:
             return [st(0.3, r: -10), st(0.35, r: 10), st(0.25)]
         case .piano:

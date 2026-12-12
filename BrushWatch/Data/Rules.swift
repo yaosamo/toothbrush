@@ -16,6 +16,17 @@ struct Rules {
     /// At or above this (and no mess) the pet is happy.
     var happyFrom = 0.3
 
+    /// When it's time to brush (hours of the day). Until that brushing is done the pet wants clean teeth first:
+    /// the drawers and the museum wait. Outside these hours, or with `brushFirst` off, nothing waits.
+    var brushFirst = true
+    var morningBrushHours = 5..<14
+    var eveningBrushHours = 18..<24
+
+    /// Once in a while (this often, rolled once a mealtime) the tummy meter goes rainbow: then the pet can eat past
+    /// full, growing with every bite, and after this many it's so big it stands on the Earth, seen from space.
+    var rainbowTummyChance = 0.2
+    var rainbowTummyMeals = 10
+
     /// How long after the tummy gets full the pet poops (a beat so you see it get huge first).
     var digestDelay: TimeInterval = 2
     /// Chance the pet eats a poop you offer it (it refuses otherwise, and always when angry).
@@ -64,7 +75,7 @@ struct Rules {
 
     /// What a brand new player starts with.
     var starterFood: [String: Int] = ["food_apple": 2, "food_carrot": 1]
-    var starterUnlocked: [String] = ["loc_bathroom", "act_jump"]
+    var starterUnlocked: [String] = ["loc_bathroom", "act_jump", "act_art"]
     var starterEquipped: [ItemCategory: String] = [.location: "loc_bathroom"]
 
     static let standard = Rules()
@@ -92,6 +103,12 @@ struct Rules {
         if let i = args.firstIndex(of: "-laserSeconds"), i + 1 < args.count, let s = Double(args[i + 1]) { r.laserSeconds = s }
         // `-tractorBooms`: every tractor blows up.
         if args.contains("-tractorBooms") { r.tractorBoomChance = 1 }
+        // UI tests play at any hour; `-brushFirst` makes it always time to brush (until it's done).
+        if args.contains("-uiTesting") { r.brushFirst = false }
+        if args.contains("-brushFirst") { r.brushFirst = true; r.morningBrushHours = 0..<14; r.eveningBrushHours = 14..<24 }
+        // Not at random in UI tests; `-rainbowTummy` makes it happen.
+        if args.contains("-uiTesting") { r.rainbowTummyChance = 0 }
+        if args.contains("-rainbowTummy") { r.rainbowTummyChance = 1 }
         return r
     }
 }

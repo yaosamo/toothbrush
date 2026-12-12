@@ -158,6 +158,7 @@ final class GameStore {
     /// How much is in the belly (0 empty ... 1 full): what the panda's size shows. Meals add to it; a full
     /// belly stays full until it poops, then it's empty. Each new mealtime starts empty.
     func fullness(at t: Date) -> Double {
+        if state.rainbowTummy { return min(1, Double(state.rainbowBites) * rules.fullnessPerMeal) }
         if !state.digesting.isEmpty { return 1 }
         guard let at = state.fullnessAt, mealtime(of: at) == mealtime(of: t) else { return 0 }
         return state.fullness
@@ -176,7 +177,64 @@ final class GameStore {
     var isSatisfied: Bool { isSatisfied(at: now()) }
     var isHungry: Bool { !isSatisfied && fullness < rules.hungryBelow }
 
+    // MARK: Rainbow tummy
+
+    /// Decides, once each mealtime while the pet is hungry, whether this is a rainbow one. True when it starts.
+    func maybeStartRainbowTummy() -> Bool {
+        let meal = mealtime(of: now())
+        guard !state.rainbowTummy, state.rainbowRolledFor != meal, canFeed() == .ate else { return false }
+        let yes = Double.random(in: 0..<1, using: &rng) < rules.rainbowTummyChance
+        mutate { s in
+            s.rainbowRolledFor = meal
+            if yes { Self.startRainbow(&s, bites: Int((fullness / rules.fullnessPerMeal).rounded())) }
+        }
+        return yes
+    }
+
+    private static func startRainbow(_ s: inout GameState, bites: Int) {
+        s.rainbowTummy = true
+        s.rainbowBites = bites
+    }
+
+    /// Had the last bite: time to burst out of the room and stand on the Earth.
+    var giantReady: Bool { state.rainbowTummy && state.rainbowBites >= rules.rainbowTummyMeals }
+
+    /// How many times its size the pet is. It gets fat first, then all of it grows.
+    var petScale: Double {
+        guard state.rainbowTummy else { return 1 }
+        let full = (1 / rules.fullnessPerMeal).rounded(), bites = Double(state.rainbowBites)
+        guard bites > full else { return 1 }
+        if giantReady { return 5 }
+        return pow(2.6, (bites - full) / max(1, Double(rules.rainbowTummyMeals) - full - 1))
+    }
+
+    /// Small again after being a giant: just a very full pet, which poops in a moment like after any big meal.
+    func finishGiant() {
+        guard state.rainbowTummy else { return }
+        let t = now()
+        mutate { s in
+            s.rainbowTummy = false
+            s.rainbowBites = 0
+            s.fullness = 1
+            s.fullnessAt = t
+            s.satisfiedAt = t
+            s.digesting.append(t.addingTimeInterval(rules.digestDelay))
+        }
+    }
+
+    // MARK: Art
+
+    func saveArtwork(_ art: Artwork, for lesson: String) { mutate { $0.artworks[lesson] = art } }
+
     // MARK: Brushing
+
+    /// It's morning or evening and that brushing hasn't been done yet.
+    var mustBrushFirst: Bool {
+        guard rules.brushFirst else { return false }
+        let t = now(), hour = Calendar.current.component(.hour, from: t)
+        let today = BrushHistory(log: state.brushLog).day(t)
+        return rules.morningBrushHours.contains(hour) && !today.morning || rules.eveningBrushHours.contains(hour) && !today.night
+    }
 
     /// Counts a finished brushing session and earns a gift.
     func completeBrushing() {
@@ -228,6 +286,7 @@ final class GameStore {
 
     func canFeed() -> FeedResult {
         if mood == .angry { return .angry }
+        if state.rainbowTummy { return giantReady ? .full : .ate }
         if fullness >= 1 || isSatisfied { return .full }
         return .ate
     }
@@ -238,6 +297,15 @@ final class GameStore {
         let check = canFeed()
         guard check == .ate else { return check }
         let t = now()
+        if state.rainbowTummy {
+            // Rainbow bites don't use up the food, so the pantry can't run out halfway.
+            mutate { s in
+                s.rainbowBites += 1
+                s.lastFedAt = t
+                s.mealsEaten += 1
+            }
+            return .ate
+        }
         mutate { s in
             s.food[foodID]! -= 1
             if s.food[foodID] == 0 { s.food[foodID] = nil }
@@ -498,6 +566,7 @@ final class GameStore {
         return store
     }
 
+    func debugRainbowTummy() { mutate { $0.satisfiedAt = nil; $0.digesting = []; Self.startRainbow(&$0, bites: 0) } }
     func debugChargeLaser() { mutate { $0.laserUsed = 0 } }
     func reset() { mutate { $0 = GameStore.newGame(rules) } }
 }

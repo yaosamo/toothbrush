@@ -2213,6 +2213,14 @@
    "sprite": "item_act_piano"
   },
   {
+   "id": "act_art",
+   "name": "Art Class",
+   "category": "action",
+   "rarity": "rare",
+   "motion": "art",
+   "sprite": "item_act_art"
+  },
+  {
    "id": "act_detector",
    "name": "Treasure Detector",
    "category": "action",
