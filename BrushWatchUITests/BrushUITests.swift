@@ -101,6 +101,31 @@ final class BrushPromptUITests: XCTestCase {
         XCTAssertTrue(tile.waitForExistence(timeout: 4), "still waiting after brushing")
     }
 
+    /// Even angry about poop, the pet asks for clean teeth while it's time to brush.
+    func testAsksForTeethBeforePoop() {
+        let app = XCUIApplication()
+        app.launchArguments = ["-uiTesting", "-brushFirst"]
+        app.launch()
+        let any = app.descendants(matching: .any)
+        XCTAssertTrue(any["brush.first"].waitForExistence(timeout: 5))
+        app.buttons["ladybug"].tap()
+        app.buttons["Feed (poop now)"].tap()
+        XCTAssertTrue(any.matching(identifier: "poop").firstMatch.waitForExistence(timeout: 4))
+        // Let what it says about pooping finish.
+        RunLoop.current.run(until: Date().addingTimeInterval(8))
+        app.buttons["ladybug"].tap()
+        app.buttons["Make poops old (angry)"].tap()
+        var heard: Set<String> = []
+        let end = Date().addingTimeInterval(5)
+        while Date() < end {
+            let t = any["speech"].label.trimmingCharacters(in: .whitespaces)
+            if !t.isEmpty { heard.insert(t) }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.2))
+        }
+        XCTAssertTrue(heard.contains { $0.contains("зуб") }, "\(heard)")
+        XCTAssertFalse(heard.contains { $0.lowercased().contains("убра") || $0.contains("бери") }, "\(heard)")
+    }
+
     func testStreakShowsBrushCount() {
         let app = XCUIApplication()
         app.launchArguments = ["-uiTesting"]

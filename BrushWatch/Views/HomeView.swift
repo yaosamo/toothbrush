@@ -295,7 +295,7 @@ struct TractorTrip: Identifiable {
                 // The pet says how it feels when its mood changes (unless it's mid-sentence).
                 .onChange(of: mood) { _, new in
                     // Complains when there's poop around; otherwise the mood shows on its face.
-                    if speech == nil, new == .uneasy || new == .angry { speak(new == .angry ? .poopAngry : .poopUneasy) }
+                    if speech == nil, new == .uneasy || new == .angry { speak(greeting) }
                 }
                 // The drawer's bottom row sits over the home indicator: make iOS wait before
                 // treating an upward drag there as "go home", so items can be dragged out.
@@ -981,7 +981,7 @@ struct TractorTrip: Identifiable {
             Sounds.shared.play(.chew)
             land(at: CGPoint(x: petFrame.midX, y: petFrame.midY), scale: 0.2)
         case .refused:
-            speak(store.mood == .angry ? .cleanFirst : .refusePoop)
+            speak(store.mood == .angry && !store.mustBrushFirst ? .cleanFirst : .refusePoop)
             run(.shake)
             flyHome()
         }
@@ -1652,12 +1652,12 @@ struct TractorTrip: Identifiable {
     /// Hello when the home screen opens: about the poop if there is some, hungry if it hasn't eaten
     /// for a while, otherwise time to brush.
     private var greeting: VoiceLine {
+        // Teeth come before everything else: cleaning up and food too.
+        if store.mustBrushFirst { return .brushPrompt }
         switch store.mood {
         case .angry: return .poopAngry
         case .uneasy: return .poopUneasy
-        default:
-            // Clean teeth come before food.
-            return store.isHungry && !store.mustBrushFirst ? .hungry : .brushPrompt
+        default: return store.isHungry ? .hungry : .brushPrompt
         }
     }
 
