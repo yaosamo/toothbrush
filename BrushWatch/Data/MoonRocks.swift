@@ -183,6 +183,7 @@ enum MoonRockStack {
     static let bufferSize = 48
 
     private static var cache: [String: [UInt32]] = [:]
+    private static var frameCache: [String: CGImage] = [:]
     private static let colorSpace = CGColorSpaceCreateDeviceRGB()
 
     static func hasStack(_ id: String) -> Bool { builders[id] != nil }
@@ -307,8 +308,20 @@ enum MoonRockStack {
         return vol
     }
 
+    /// Cached discrete turntable frame (24 angles) for lightweight 3D spinning on museum tables.
+    static func cachedFrame(rock: MoonRock, step: Int, steps: Int = 24, blinking: Bool = false, showShadow: Bool = false) -> CGImage? {
+        let s = ((step % steps) + steps) % steps
+        let blinkKey = blinking && !rock.blink.isEmpty ? "1" : "0"
+        let key = "\(rock.id)|\(s)|\(blinkKey)|\(showShadow ? 1 : 0)"
+        if let hit = frameCache[key] { return hit }
+        let angle = (Double(s) / Double(steps)) * .pi * 2
+        guard let img = render(rock: rock, angle: angle, bob: 0, blinking: blinking, showShadow: showShadow) else { return nil }
+        frameCache[key] = img
+        return img
+    }
+
     /// Renders one 48×48 pixel-art frame of the sprite stack at `angle` (radians).
-    static func render(rock: MoonRock, angle: Double, bob: Double = 0, blinking: Bool = false, squashY: Double = 0.68) -> CGImage? {
+    static func render(rock: MoonRock, angle: Double, bob: Double = 0, blinking: Bool = false, squashY: Double = 0.68, showShadow: Bool = true) -> CGImage? {
         let vol = slices(for: rock, blinking: blinking)
         let buf = bufferSize
         var data = [UInt8](repeating: 0, count: buf * buf * 4)
@@ -319,14 +332,16 @@ enum MoonRockStack {
         let halfS = Double(size - 1) / 2.0
 
         // Soft pixel ground shadow
-        for py in 0..<buf {
-            let dy = (Double(py) - (cyBuf + 4.0)) / (9.5 * squashY)
-            if abs(dy) > 1.0 { continue }
-            for px in 0..<buf {
-                let dx = (Double(px) - cxBuf) / 9.5
-                if dx * dx + dy * dy <= 1.0 {
-                    let off = (py * buf + px) * 4
-                    data[off] = 18; data[off + 1] = 10; data[off + 2] = 32; data[off + 3] = 95
+        if showShadow {
+            for py in 0..<buf {
+                let dy = (Double(py) - (cyBuf + 4.0)) / (9.5 * squashY)
+                if abs(dy) > 1.0 { continue }
+                for px in 0..<buf {
+                    let dx = (Double(px) - cxBuf) / 9.5
+                    if dx * dx + dy * dy <= 1.0 {
+                        let off = (py * buf + px) * 4
+                        data[off] = 18; data[off + 1] = 10; data[off + 2] = 32; data[off + 3] = 95
+                    }
                 }
             }
         }
@@ -711,6 +726,44 @@ struct MoonRockStackView: View {
                     PixelIconView(icon: .sparkle, size: size * 0.24)
                         .opacity(on ? 1 : 0.2)
                         .offset(x: -size * 0.06, y: size * 0.04)
+                }
+            }
+        }
+    }
+}
+
+/// Lightweight cached 3D spinning piece for museum display tables.
+struct SpinningMuseumPiece: View {
+    let rock: MoonRock
+    var size: CGFloat = 46
+
+    private var phase: Int {
+        var h = 0
+        for b in rock.id.utf8 { h = (h &* 31 &+ Int(b)) & 0xFFFF }
+        return h % 24
+    }
+
+    var body: some View {
+        TimelineView(.animation(minimumInterval: 1 / 10)) { ctx in
+            let t = ctx.date.timeIntervalSinceReferenceDate
+            let step = (Int(t * 7.5) + phase) % 24
+            let blinking = !rock.blink.isEmpty && Int(t / 0.45) % 2 == 1
+            ZStack {
+                if let img = MoonRockStack.cachedFrame(rock: rock, step: step, steps: 24, blinking: blinking, showShadow: false) {
+                    Image(decorative: img, scale: 1)
+                        .interpolation(.none)
+                        .resizable()
+                        .frame(width: size, height: size)
+                } else {
+                    MoonRockView(rock: rock, size: 30, sparkle: false)
+                }
+            }
+            .overlay(alignment: .topTrailing) {
+                if rock.rarity >= .epic {
+                    let on = Int(t / 0.45) % 3 != 0
+                    PixelIconView(icon: .sparkle, size: 11)
+                        .opacity(on ? 1 : 0.2)
+                        .offset(x: -5, y: 6)
                 }
             }
         }

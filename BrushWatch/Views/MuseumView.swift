@@ -399,7 +399,7 @@ private struct MuseumTable: View {
                 .overlay(Rectangle().stroke(Color.ink.opacity(e.rock == nil ? 0.4 : 1), lineWidth: 2))
                 .offset(y: -5)
             if let rock = e.rock {
-                MoonRockView(rock: rock, size: 30).offset(y: -11)
+                SpinningMuseumPiece(rock: rock).offset(y: -4)
             } else {
                 Text("?").font(.pixel(18)).foregroundStyle(Color.white.opacity(0.55)).offset(y: -20)
             }
