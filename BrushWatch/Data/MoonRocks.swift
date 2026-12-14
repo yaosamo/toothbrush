@@ -190,6 +190,7 @@ enum MoonRockStack {
         let ao: [Float]
     }
 
+    private static let lock = NSLock()
     private static var cache: [String: Volume] = [:]
     private static var frameCache: [String: CGImage] = [:]
     private static let colorSpace = CGColorSpaceCreateDeviceRGB()
@@ -212,10 +213,14 @@ enum MoonRockStack {
 
     static func volume(for rock: MoonRock, blinking: Bool = false) -> Volume {
         let key = blinking && !rock.blink.isEmpty ? "\(rock.id)#blink" : rock.id
-        if let cached = cache[key] { return cached }
+        lock.lock()
+        if let cached = cache[key] { lock.unlock(); return cached }
+        lock.unlock()
         let cells = builders[rock.id].map(buildCells) ?? sculptCells(for: rock, blinking: blinking)
         let vol = computeLighting(cells)
+        lock.lock()
         cache[key] = vol
+        lock.unlock()
         return vol
     }
 
@@ -360,15 +365,30 @@ enum MoonRockStack {
         return cells
     }
 
+    /// Non-blocking cache lookup for a discrete turntable frame.
+    static func peekCachedFrame(rock: MoonRock, step: Int, steps: Int = 24, blinking: Bool = false, showShadow: Bool = false) -> CGImage? {
+        let s = ((step % steps) + steps) % steps
+        let blinkKey = blinking && !rock.blink.isEmpty ? "1" : "0"
+        let key = "\(rock.id)|\(s)|\(blinkKey)|\(showShadow ? 1 : 0)"
+        lock.lock()
+        let hit = frameCache[key]
+        lock.unlock()
+        return hit
+    }
+
     /// Cached discrete turntable frame (24 angles) for lightweight 3D spinning on museum tables.
     static func cachedFrame(rock: MoonRock, step: Int, steps: Int = 24, blinking: Bool = false, showShadow: Bool = false) -> CGImage? {
         let s = ((step % steps) + steps) % steps
         let blinkKey = blinking && !rock.blink.isEmpty ? "1" : "0"
         let key = "\(rock.id)|\(s)|\(blinkKey)|\(showShadow ? 1 : 0)"
-        if let hit = frameCache[key] { return hit }
+        lock.lock()
+        if let hit = frameCache[key] { lock.unlock(); return hit }
+        lock.unlock()
         let angle = (Double(s) / Double(steps)) * .pi * 2
         guard let img = render(rock: rock, angle: angle, bob: 0, blinking: blinking, showShadow: showShadow) else { return nil }
+        lock.lock()
         frameCache[key] = img
+        lock.unlock()
         return img
     }
 
@@ -721,10 +741,13 @@ struct MoonRockStackView: View {
     }
 }
 
-/// Lightweight cached 3D spinning piece for museum display tables.
+/// 3D museum display piece: renders a static cached frame off the main thread when idle,
+/// and spins smoothly in 3D when the pet approaches (`spinning == true`).
 struct SpinningMuseumPiece: View {
     let rock: MoonRock
     var size: CGFloat = 54
+    var spinning = false
+    @State private var staticImage: CGImage?
 
     private var phase: Int {
         var h = 0
@@ -733,28 +756,57 @@ struct SpinningMuseumPiece: View {
     }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1 / 10)) { ctx in
-            let t = ctx.date.timeIntervalSinceReferenceDate
-            let step = (Int(t * 7.5) + phase) % 24
-            let blinking = !rock.blink.isEmpty && Int(t / 0.45) % 2 == 1
-            ZStack {
-                if let img = MoonRockStack.cachedFrame(rock: rock, step: step, steps: 24, blinking: blinking, showShadow: false) {
-                    Image(decorative: img, scale: 1)
-                        .interpolation(.none)
-                        .resizable()
-                        .frame(width: size, height: size)
-                } else {
-                    MoonRockView(rock: rock, size: 34, sparkle: false)
+        Group {
+            if spinning {
+                TimelineView(.animation(minimumInterval: 1 / 12)) { ctx in
+                    let t = ctx.date.timeIntervalSinceReferenceDate
+                    let step = (Int(t * 9.0) + phase) % 24
+                    let blinking = !rock.blink.isEmpty && Int(t / 0.45) % 2 == 1
+                    frameView(MoonRockStack.cachedFrame(rock: rock, step: step, steps: 24, blinking: blinking, showShadow: false))
+                        .overlay(alignment: .topTrailing) {
+                            if rock.rarity >= .epic {
+                                let on = Int(t / 0.45) % 3 != 0
+                                PixelIconView(icon: .sparkle, size: 11)
+                                    .opacity(on ? 1 : 0.2)
+                                    .offset(x: -4, y: 5)
+                            }
+                        }
                 }
+            } else {
+                frameView(staticImage ?? MoonRockStack.peekCachedFrame(rock: rock, step: phase, steps: 24, blinking: false, showShadow: false))
+                    .overlay(alignment: .topTrailing) {
+                        if rock.rarity >= .epic {
+                            PixelIconView(icon: .sparkle, size: 11)
+                                .opacity(0.85)
+                                .offset(x: -4, y: 5)
+                        }
+                    }
+                    .task(id: rock.id) {
+                        if staticImage != nil { return }
+                        if let cached = MoonRockStack.peekCachedFrame(rock: rock, step: phase, steps: 24, blinking: false, showShadow: false) {
+                            staticImage = cached
+                            return
+                        }
+                        let rockCopy = rock
+                        let restStep = phase
+                        let rendered = await Task.detached(priority: .userInitiated) {
+                            MoonRockStack.cachedFrame(rock: rockCopy, step: restStep, steps: 24, blinking: false, showShadow: false)
+                        }.value
+                        staticImage = rendered
+                    }
             }
-            .overlay(alignment: .topTrailing) {
-                if rock.rarity >= .epic {
-                    let on = Int(t / 0.45) % 3 != 0
-                    PixelIconView(icon: .sparkle, size: 11)
-                        .opacity(on ? 1 : 0.2)
-                        .offset(x: -4, y: 5)
-                }
-            }
+        }
+    }
+
+    @ViewBuilder
+    private func frameView(_ img: CGImage?) -> some View {
+        if let img {
+            Image(decorative: img, scale: 1)
+                .interpolation(.none)
+                .resizable()
+                .frame(width: size, height: size)
+        } else {
+            MoonRockView(rock: rock, size: 34, sparkle: false)
         }
     }
 }
