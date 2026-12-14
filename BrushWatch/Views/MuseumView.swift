@@ -191,7 +191,10 @@ struct MuseumView: View {
             walk.start()
         }
         .onDisappear { walk.stop() }
-        .onChange(of: walk.layout.room) { _, room in if let room { store.visitRoom(room) } }
+        .onChange(of: walk.layout.room) { _, room in
+            Sounds.shared.setHomeTrack(.museumTrack(for: room))
+            if let room { store.visitRoom(room) }
+        }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("museum")
     }

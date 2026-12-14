@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 import Testing
 import SwiftUI
@@ -236,6 +237,18 @@ struct GameStoreTests {
         #expect(Bundle.main.url(forResource: "music_flowerbed_fields", withExtension: "m4a") != nil)
         #expect(Bundle.main.url(forResource: "music_jump_brushing", withExtension: "m4a") != nil)
         #expect(Bundle.main.url(forResource: "music_crystal_cave", withExtension: "m4a") != nil)
+        // Each room (and the lobby) ships a distinct, playable theme.
+        let rooms: [Exhibit.Wing?] = [nil] + Exhibit.Wing.allCases.map { Optional($0) }
+        let tracks = rooms.map { Sounds.Track.museumTrack(for: $0) }
+        #expect(Set(tracks).count == rooms.count)
+        #expect(Sounds.Track.museumTrack(for: .shells).rawValue == "music_crystal_cave.m4a")
+        for track in tracks {
+            let name = (track.rawValue as NSString).deletingPathExtension
+            let url = try #require(Bundle.main.url(forResource: name, withExtension: "m4a"))
+            let player = try AVAudioPlayer(contentsOf: url)
+            #expect(player.duration > 10)
+            #expect(player.prepareToPlay())
+        }
     }
 
     @Test func everyFifthBrushIsARainbowBoxWithANewPlaceAndTrick() throws {

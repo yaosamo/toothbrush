@@ -43,10 +43,26 @@ final class Sounds {
         case brushing = "music_jump_brushing.m4a"
         /// Original ambient loop (generated for the game): plays while the pet is in space.
         case space = "music_space.m4a"
-        /// "Crystal Cave" by cynicmusic (CC0): plays in the museum.
-        case museum = "music_crystal_cave.m4a"
+        /// Museum themes (CC0); sources and credits are in README.md.
+        case museum = "music_museum_lobby.m4a"
+        case museumMoon = "music_museum_moon.m4a"
+        case museumTreasure = "music_museum_treasure.m4a"
+        case museumGems = "music_museum_gems.m4a"
+        case museumFossils = "music_museum_fossils.m4a"
+        case museumSea = "music_crystal_cave.m4a"
+
+        static func museumTrack(for room: Exhibit.Wing?) -> Track {
+            switch room {
+            case nil: .museum
+            case .moon: .museumMoon
+            case .treasure: .museumTreasure
+            case .gems: .museumGems
+            case .fossils: .museumFossils
+            case .shells: .museumSea
+            }
+        }
     }
-    /// What plays on the home screen: home music, or space music while the pet is in space.
+    /// The current home, space or museum theme to return to after brushing.
     private(set) var homeTrack: Track = .home
 
     /// The home screen's music changed (into space or back). Switches now unless brushing music is on.
@@ -184,14 +200,15 @@ final class Sounds {
         p.setVolume(Self.musicVolume, fadeDuration: 0.6)
     }
 
-    /// Crossfades to another track (home <-> brushing). The new track starts from the top.
+    /// Crossfades to another track. The new track starts from the top.
     func switchMusic(to t: Track) {
         guard t != track else { return }
-        let old = music[track]
+        let oldTrack = track
+        let old = music[oldTrack]
         track = t
         old?.setVolume(0, fadeDuration: 0.6)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) { [weak self] in
-            if self?.track != t { return }
+            guard let self, self.track != oldTrack else { return }
             old?.stop()
         }
         startMusic()
