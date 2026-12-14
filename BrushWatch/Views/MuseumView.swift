@@ -14,6 +14,9 @@ final class MuseumWalk {
     /// Changes only when the panda passes a table, so it's drawn behind or in front of it.
     private(set) var depth: Double
     private(set) var near: Exhibit?
+    /// Found pieces close enough to the panda to spin in 3D as it walks past.
+    private(set) var spinIDs: Set<String> = []
+    static let spinRadius: CGFloat = 150
     /// Which stretch of the hall the panda is in. Changes rarely, so tables can come and go with it.
     private(set) var zone: Int
     static let zoneHeight: CGFloat = 160
@@ -80,6 +83,17 @@ final class MuseumWalk {
         if zn != zone { zone = zn }
         let e = layout.exhibit(near: feet)
         if e != near { near = e }
+        var nearby: Set<String> = []
+        let r2 = Self.spinRadius * Self.spinRadius
+        for t in layout.tables {
+            let dy = (t.frame.minY + 25) - feet.y
+            if dy * dy > r2 { continue }
+            for (i, slot) in t.slots.enumerated() where slot.rock != nil {
+                let dx = t.slotX(i) - feet.x
+                if dx * dx + dy * dy <= r2 { nearby.insert(slot.id) }
+            }
+        }
+        if nearby != spinIDs { spinIDs = nearby }
         let d = layout.door(near: feet)?.wing
         if d != nearDoor { nearDoor = d }
     }
@@ -323,7 +337,10 @@ private struct MuseumHall: View {
                     .zIndex(-0.5)
             }
             ForEach(layout.tables.filter { abs($0.frame.midY - here) < reach }) { t in
-                MuseumTable(table: t, nearID: t.slots.contains { $0.id == walk.near?.id } ? walk.near?.id : nil, fresh: fresh, onTap: onTap)
+                MuseumTable(table: t,
+                            nearID: t.slots.contains { $0.id == walk.near?.id } ? walk.near?.id : nil,
+                            spinningIDs: Set(t.slots.map(\.id)).intersection(walk.spinIDs),
+                            fresh: fresh, onTap: onTap)
                     .frame(width: t.frame.width, height: t.frame.height)
                     .offset(x: t.frame.minX, y: t.frame.minY)
                     .zIndex(Double(t.frame.maxY))
@@ -367,6 +384,7 @@ private struct MuseumPanda: View {
 private struct MuseumTable: View {
     let table: MuseumLayout.Table
     let nearID: String?
+    let spinningIDs: Set<String>
     let fresh: Set<String>
     let onTap: (Exhibit) -> Void
 
@@ -399,7 +417,7 @@ private struct MuseumTable: View {
                 .overlay(Rectangle().stroke(Color.ink.opacity(e.rock == nil ? 0.4 : 1), lineWidth: 2))
                 .offset(y: -5)
             if let rock = e.rock {
-                SpinningMuseumPiece(rock: rock, size: 54, spinning: e.id == nearID).offset(y: -4)
+                SpinningMuseumPiece(rock: rock, size: 54, spinning: spinningIDs.contains(e.id)).offset(y: -4)
             } else {
                 Text("?").font(.pixel(18)).foregroundStyle(Color.white.opacity(0.55)).offset(y: -20)
             }
