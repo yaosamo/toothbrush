@@ -682,27 +682,44 @@ struct GameStoreTests {
         }
     }
 
-    @Test func theMoonHasOneRockToFind() throws {
+    @Test func theMoonHasARockAfterEachBrushing() throws {
         let s = makeStore()
         s.landOnMoon()
         #expect(!s.state.onMoon, "can't land on the Moon from Earth")
         s.setInSpace(true)
         s.landOnMoon()
-        #expect(s.state.onMoon && s.state.moonGiftReady)
-        let rock = try #require(s.openMoonGift())
+        #expect(s.state.onMoon && s.moonGiftReady)
+        let first = try #require(s.openMoonGift())
         #expect(s.openMoonGift() == nil, "one rock per gift")
-        #expect(s.state.moonRocks == [rock.id])
-        // Back again (even much later): no more gifts, the one rock was all there was.
+        #expect(s.state.moonRocks == [first.id])
+        // Back again without brushing: no gift yet.
         s.leaveMoon()
         clock.advance(7 * 24 * 3600)
         s.landOnMoon()
-        #expect(!s.state.moonGiftReady)
+        #expect(!s.moonGiftReady)
+        // Brushing unlocks the next moon rock until all 20 are found.
+        for _ in 1..<s.rules.moonRockCount {
+            s.completeBrushing()
+            #expect(s.moonGiftReady)
+            #expect(s.openMoonGift() != nil)
+        }
         #expect(s.moonRocks.count == s.rules.moonRockCount)
+        #expect(Set(s.state.moonRocks) == Set(MoonRock.all.map(\.id)))
+        // Once all are found, brushing doesn't spawn more moon gifts.
+        s.completeBrushing()
+        #expect(!s.moonGiftReady)
         // Going home leaves the Moon too.
         s.setInSpace(false)
         #expect(!s.state.onMoon)
-        // Every rock design is a 12x12 grid.
-        for r in MoonRock.all { #expect(r.rows.count == 12 && r.rows.allSatisfy { $0.count == 12 }, "\(r.id)") }
+        // Every rock design is a 12x12 grid, 20 in all, and every museum piece renders in 3D.
+        #expect(MoonRock.all.count == 20)
+        for r in MoonRock.all {
+            #expect(r.rows.count == 12 && r.rows.allSatisfy { $0.count == 12 }, "\(r.id)")
+            #expect(MoonRockStack.hasStack(r.id), "\(r.id) custom 3D stack")
+        }
+        for r in MoonRock.all + MoonRock.diggable + MoonRock.gems {
+            #expect(MoonRockStack.render(rock: r, angle: 0.5) != nil, "\(r.id) 3D render")
+        }
     }
 
     @Test func eatenUpFoodStaysDiscovered() throws {
@@ -1043,8 +1060,8 @@ struct LaserAndMuseumTests {
 
     @Test func everyPieceHasItsOwnMuseumSlot() throws {
         let s = makeStore()
-        #expect(s.exhibits.count == 100)
-        #expect(Set(s.exhibits.map(\.id)).count == 100)
+        #expect(s.exhibits.count == 119)
+        #expect(Set(s.exhibits.map(\.id)).count == 119)
         #expect(s.exhibits.allSatisfy { $0.rock == nil })
         #expect(!s.museumHasNews)
         s.collectGem(MoonRock.gems[7].id, from: .laser)
@@ -1068,7 +1085,7 @@ struct LaserAndMuseumTests {
         // On tables of up to 5, none lost.
         let rooms = Exhibit.Wing.allCases.map { MuseumLayout.room($0, s.exhibits) }
         #expect(rooms.flatMap(\.tables).flatMap(\.slots).map(\.id) == s.exhibits.map(\.id))
-        #expect(MuseumLayout.lobby(s.exhibits).doors.map(\.total) == [1, 20, 30, 25, 24])
+        #expect(MuseumLayout.lobby(s.exhibits).doors.map(\.total) == [20, 20, 30, 25, 24])
         for layout in rooms {
         #expect(layout.tables.allSatisfy { (1...MuseumLayout.perTable).contains($0.slots.count) })
         for (i, a) in layout.tables.enumerated() {

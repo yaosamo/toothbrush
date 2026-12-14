@@ -524,7 +524,7 @@ struct TractorTrip: Identifiable {
                     .transition(.scale(scale: 0.2, anchor: .bottom).combined(with: .opacity))
             }
 
-            if store.state.moonGiftReady, store.state.onMoon, store.state.inSpace, !traveling, moonReveal == nil {
+            if store.moonGiftReady, store.state.onMoon, store.state.inSpace, !traveling, moonReveal == nil {
                 DroppingGift(fallFrom: petFrame.maxY + 160, count: 1, onTap: openMoonGift)
                     .position(x: min(petFrame.maxX + 20, bounds.width - 50), y: petFrame.maxY - 18)
                     .accessibilityIdentifier("gift.moon")

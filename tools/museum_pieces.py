@@ -824,7 +824,148 @@ bbbcaaabba
 """),
 ]
 
-WINGS = [("newTreasures", "Dug up with the Treasure Detector.", TREASURE),
+MOON_ROCKS = [
+ ("lunar_cheese_rock", "Moon Cheese Rock", R, dict(a="C88A1A", b="F4C838", c="FFF08A", d="8C5A0E"), """
+..cccccc..
+.ccbbdbbc.
+cbbdbbbbbc
+cbbbbbddbc
+bbdbbbbbba
+bbbbddbbba
+bbdbbbbbba
+abbbbbdbba
+.abbbddba.
+..aaaaaa..
+"""),
+ ("eclipse_stone", "Eclipse Stone", E, dict(a="1E1A30", b="322C4E", y="FFE25A", o="FF8A3D", W="FFFFFF"), """
+..Wyy|
+.yoaa|
+yoaaa|
+yaaab|
+yaabb|
+yaabb|
+oaaba|
+oaaaa|
+.yoaa|
+..oyy|
+"""),
+ ("nebula_orb", "Nebula Orb", E, dict(a="3A1C6E", b="8A3CE8", p="FF6BC8", c="5CE8FF", W="FFFFFF"), """
+..abbbba..
+.abppWcca.
+abpppcccca
+bppWbbccca
+bppbWWbcca
+abbbWWppba
+acccbbppba
+acccWppbba
+.accppppa.
+..aabbaa..
+"""),
+ ("saturn_pebble", "Ringed Asteroid", R, dict(a="8C5236", b="C47A52", c="E8A87C", y="FFE28A", g="D4A44C"), """
+...ccbb...
+..ccbbbb..
+.cbbbbba.y
+.bbbbbbyy.
+.bbbbgyy..
+..bgyyaa..
+.gyybaa...
+yy.aaaa...
+g.........
+"""),
+ ("alien_egg_rock", "Alien Egg Rock", E, dict(a="2E7838", b="5CD85A", c="B8FF8A", W="FFFFFF", s="5A586A", t="828096"), """
+...cb|
+..cWb|
+.cbcb|
+.bbab|
+.babb|
+.baba|
+tbaab|
+tssss|
+.ssss|
+"""),
+ ("meteor_iron", "Iron Meteorite", R, dict(a="4E5262", b="7C8296", c="B4BAC8", o="FF7A2E", y="FFE05A"), """
+....bb....
+...bccb...
+..bbccbb..
+.abbbbbb..
+abbbabbb.o
+abbbabboyy
+aabbbboyo.
+.aaaboyo..
+..aaaoo...
+"""),
+ ("solar_flare_shard", "Solar Flare Rock", L, dict(r="D82E2E", o="FF7A24", y="FFE24A", W="FFFFFF"), """
+....y.....
+...yWy....
+..yoWoy...
+.ryoWoyr..
+.roWWWor..
+.roWWWor..
+..roWor...
+..rroor...
+...ror....
+....r.....
+"""),
+ ("void_basalt", "Lunar Basalt", R, dict(a="2E3042", b="4E526A", c="868CA8", d="B8C0D8"), """
+....cc....
+...cdcb...
+.ccbbba...
+cdcbba.cc.
+bbbaaa.dcb
+bbbaaa.bba
+bbbaaa.bba
+aaaaaa.baa
+aaaaaa.aaa
+"""),
+ ("stardust_cluster", "Stardust Cluster", L, dict(a="262248", b="423C74", y="FFD83A", c="FFF6A8", W="FFFFFF"), """
+....y|
+...yW|
+.yyyW|
+..yWW|
+..yWc|
+.yyaa|
+bbaaa|
+aaaaa|
+.aaaa|
+"""),
+ ("frozen_comet_ice", "Glacier Comet", R, dict(a="3C8EC8", b="7CD0FA", c="C8F2FF", W="FFFFFF"), """
+....c.....
+...cWc....
+..cbWbc...
+.cWbbbbc..
+.cbbWWbb..
+abbbWWbba.
+abbbbbbaa.
+.aabbbba..
+..aaaaa...
+"""),
+ ("plasma_core", "Plasma Core", E, dict(a="2E2440", b="4E4068", c="4AF0FF", p="FF62D8", W="FFFFFF"), """
+..bbccbb..
+.bbacWabb.
+bbacWWpabb
+bacWppWcab
+acWppWWcba
+bcWWppWbaa
+.baappcab.
+.bapaccab.
+..bbabbb..
+"""),
+ ("galaxy_fossil", "Galaxy Spiral", L, dict(a="28245E", b="5842B8", p="E858C8", c="58D8FF", y="FFE66A", W="FFFFFF"), """
+..aaccca..
+.accbbcca.
+acbbppbcca
+abppWWbbca
+abpWWWWpba
+abpWWWWpba
+acbbWWppba
+accbppbcca
+.accbbcca.
+..aaccca..
+"""),
+]
+
+WINGS = [("newMoonRocks", "Found in gifts on the Moon.", MOON_ROCKS),
+         ("newTreasures", "Dug up with the Treasure Detector.", TREASURE),
          ("newGems", "More hidden gemstones.", GEMS),
          ("fossils", "Dug up in wild places.", FOSSILS),
          ("shells", "Dug up by the sea.", SHELLS)]

@@ -245,6 +245,7 @@ final class GameStore {
             if Calendar.current.component(.hour, from: now()) >= BrushHistory.morningEndsAtHour { s.laserUsed = 0 }
             if s.brushCount % rules.rainbowEvery == 0 { s.pendingRainbowGifts += 1 } else { s.pendingGifts += 1 }
             if s.treasures.count < MoonRock.diggable.count { s.treasureBuried = true }
+            if s.moonRocks.count < min(rules.moonRockCount, MoonRock.all.count) { s.moonGiftReady = true }
         }
     }
 
@@ -363,22 +364,26 @@ final class GameStore {
 
     // MARK: Moon
 
-    /// Lands on the Moon (from space). A moon gift is waiting while there are rocks left to find.
+    /// Lands on the Moon (from space).
     func landOnMoon() {
         mutate { s in
             guard s.inSpace else { return }
             s.onMoon = true
-            if s.moonRocks.count < min(rules.moonRockCount, MoonRock.all.count) { s.moonGiftReady = true }
         }
     }
 
     /// Back up into space from the Moon.
     func leaveMoon() { mutate { $0.onMoon = false } }
 
-    /// Opens the moon gift: a rock design not found yet (rarer ones less often). It goes to the museum.
+    /// Whether a moon gift is waiting on the Moon right now.
+    var moonGiftReady: Bool { state.moonGiftReady && state.moonRocks.count < min(rules.moonRockCount, MoonRock.all.count) }
+
+    /// Opens the moon gift: a rock design not found yet (rarer ones less often). It goes to the museum,
+    /// and the next one appears after the next brushing.
     func openMoonGift() -> MoonRock? {
-        guard state.moonGiftReady else { return nil }
-        let left = MoonRock.all.filter { !state.moonRocks.contains($0.id) }
+        guard moonGiftReady else { return nil }
+        let pool = MoonRock.all.prefix(rules.moonRockCount)
+        let left = pool.filter { !state.moonRocks.contains($0.id) }
         var roll = Double.random(in: 0..<max(left.reduce(0) { $0 + $1.rarity.weight }, 0.001), using: &rng)
         let rock = left.first { roll -= $0.rarity.weight; return roll < 0 } ?? left.last
         mutate { s in
@@ -419,17 +424,13 @@ final class GameStore {
         moonRocks + state.treasures.compactMap(MoonRock.find) + state.gems.compactMap(MoonRock.find)
     }
 
-    /// The museum's slots, found or not: 100 in all. Everything but the moon rock has its own slot.
+    /// The museum's slots, found or not: every piece has its own slot.
     var exhibits: [Exhibit] {
-        let rocks = moonRocks
-        let moon = (0..<max(rules.moonRockCount, rocks.count)).map {
-            Exhibit(id: "moon.\($0)", wing: .moon, rock: $0 < rocks.count ? rocks[$0] : nil)
-        }
         func wing(_ wing: Exhibit.Wing, _ pieces: [MoonRock], found: [String]) -> [Exhibit] {
             let found = Set(found)
             return pieces.map { Exhibit(id: $0.id, wing: wing, rock: found.contains($0.id) ? $0 : nil) }
         }
-        return moon
+        return wing(.moon, Array(MoonRock.all.prefix(rules.moonRockCount)), found: state.moonRocks)
             + wing(.treasure, MoonRock.treasures, found: state.treasures)
             + wing(.gems, MoonRock.gems, found: state.gems)
             + wing(.fossils, MoonRock.fossils, found: state.treasures)
@@ -558,7 +559,7 @@ final class GameStore {
         // -museum: part of the collection already found.
         if ProcessInfo.processInfo.arguments.contains("-museum") {
             store.mutate { s in
-                s.moonRocks = ["starlight_opal"]
+                s.moonRocks = MoonRock.all.enumerated().filter { $0.offset % 4 != 3 }.map(\.element.id)
                 s.treasures = MoonRock.diggable.enumerated().filter { $0.offset % 4 != 3 }.map(\.element.id)
                 s.gems = MoonRock.gems.enumerated().filter { $0.offset % 3 != 2 }.map(\.element.id)
             }

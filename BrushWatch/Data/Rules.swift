@@ -54,9 +54,9 @@ struct Rules {
     /// With Laser Eyes on, waves of alien ships keep swooping in to be blasted: a new one this long after the last.
     var shipsGap: TimeInterval = 2
 
-    /// How many moon rocks there are to find. The first landing finds a gift with one (a random design);
-    /// once they're all found, the Moon has no more gifts. The museum keeps this many slots for them.
-    var moonRockCount = 1
+    /// How many moon rocks there are to find. One gift is ready at the start and a new one appears after each
+    /// brushing until they're all found. The museum keeps a slot for each one.
+    var moonRockCount = 20
 
     /// Hidden gemstones: a laser gem shows up in a hole after this many zaps, the tractor drops one this often
     /// when tapped, the dummy after this many strikes.
