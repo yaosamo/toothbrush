@@ -195,7 +195,41 @@ struct ArtLesson: Identifiable {
             Step(hint: "Spots, the same on both sides", lines: both(arc(24, 31, 6, 6)) + both(arc(30, 70, 4, 4))),
         ]),
 
-        // MARK: Level 3 — Masterpieces (Famous Art!)
+        // MARK: Level 3 — Masterpieces (Famous Art & Fine Studies!)
+        ArtLesson(id: "hand", name: "Hand", level: .master, steps: [
+            Step(hint: "Start with the wrist and a soft palm shape", lines: [
+                curve((36, 94), (37, 78), (31, 60), (35, 48), (65, 46), (71, 62), (64, 78), (64, 94)),
+            ]),
+            Step(hint: "The thumb curving out to the side", lines: [
+                curve((33, 66), (22, 60), (14, 48), (16, 40), (24, 42), (33, 52)),
+            ]),
+            Step(hint: "Index and middle fingers reaching tall", lines: [
+                curve((34, 48), (32, 26), (34, 15), (41, 15), (43, 26), (44, 46)),
+                curve((44, 46), (45, 20), (47, 9), (54, 9), (56, 20), (55, 46)),
+            ]),
+            Step(hint: "Ring finger and little pinky stepping down", lines: [
+                curve((55, 46), (58, 24), (60, 14), (66, 15), (67, 25), (64, 47)),
+                curve((64, 47), (70, 32), (73, 25), (79, 26), (79, 34), (71, 56)),
+            ]),
+            Step(hint: "Zoom in! Draw neat fingernails on each tip", lines: [
+                curve((16, 45), (17, 42), (21, 43)),
+                curve((35, 19), (37.5, 16.5), (40, 19)),
+                curve((48, 13), (50.5, 10.5), (53, 13)),
+                curve((61, 18), (63, 15.8), (65.5, 18.5)),
+                curve((74, 29), (76, 27), (78, 29.5)),
+            ]),
+            Step(hint: "Tiny knuckle creases where the fingers bend", lines: [
+                line((35, 31), (41, 31)),
+                line((47, 27), (54, 27)),
+                line((59, 30), (65, 30)),
+                line((70, 39), (75, 40)),
+                line((22, 50), (26, 47)),
+            ]),
+            Step(hint: "Curved lines across the palm", lines: [
+                curve((35, 58), (44, 65), (46, 78)),
+                curve((65, 58), (54, 60), (44, 56)),
+            ]),
+        ]),
         ArtLesson(id: "mona_lisa", name: "Mona Lisa", level: .master, steps: [
             Step(hint: "Draw a soft egg shape for her face — narrower at the chin", lines: [
                 curve((35, 28), (35, 39), (41, 49), (50, 53), (59, 49), (65, 39), (65, 28)),
@@ -205,38 +239,49 @@ struct ArtLesson: Identifiable {
                 curve((50, 17), (59, 19), (65, 28), (67, 40), (65, 52)),
                 curve((50, 10), (34, 12), (26, 26), (24, 44), (27, 60)),
                 curve((50, 10), (66, 12), (74, 26), (76, 44), (73, 60)),
+                curve((30, 22), (28, 36), (30, 50)),
+                curve((70, 22), (72, 36), (70, 50)),
             ]),
-            Step(hint: "Gentle almond eyes right across the middle of her face", lines: [
+            Step(hint: "Zoom in! Almond eyes, eyelids, irises, and soft brows", lines: [
                 curve((38, 33), (42, 30.5), (46, 33)),
                 curve((38, 33), (42, 35), (46, 33)),
+                curve((38.5, 29.8), (42, 28.5), (45.5, 29.8)),
                 arc(42, 33, 1.8, 1.8),
                 curve((54, 33), (58, 30.5), (62, 33)),
                 curve((54, 33), (58, 35), (62, 33)),
+                curve((54.5, 29.8), (58, 28.5), (61.5, 29.8)),
                 arc(58, 33, 1.8, 1.8),
-                curve((37, 27.5), (42, 26), (47, 27.5)),
-                curve((53, 27.5), (58, 26), (63, 27.5)),
+                curve((37, 26.8), (42, 25.4), (47, 26.8)),
+                curve((53, 26.8), (58, 25.4), (63, 26.8)),
             ]),
-            Step(hint: "A delicate nose and that famous mysterious little smile", lines: [
-                curve((50, 33), (48.5, 39), (50.5, 41), (52.5, 40)),
-                curve((44, 45.5), (47, 46.2), (50, 46), (53, 46.2), (56, 45.5)),
-                curve((47.5, 48.2), (50, 48.8), (52.5, 48.2)),
+            Step(hint: "Zoom in! Delicate nose and her famous Cupid's-bow smile", lines: [
+                curve((50, 33), (48.6, 39), (50.5, 41), (52.5, 40)),
+                curve((48.2, 40.5), (49.2, 41.2)),
+                curve((44, 45.2), (47.5, 44.6), (50, 45.2), (52.5, 44.6), (56, 45.2)),
+                curve((44, 45.5), (47.5, 46.4), (50, 46.1), (52.5, 46.4), (56, 45.5)),
+                curve((46.8, 48.2), (50, 49.0), (53.2, 48.2)),
             ]),
-            Step(hint: "Her neck, sloping shoulders, and Renaissance dress", lines: [
+            Step(hint: "Her neck, sloping shoulders, and pleated Renaissance dress", lines: [
                 curve((43, 51), (42, 59)),
                 curve((57, 51), (58, 59)),
                 curve((27, 60), (16, 72), (14, 93)),
                 curve((73, 60), (84, 72), (86, 93)),
                 curve((36, 59), (50, 69), (64, 59)),
+                curve((38, 63), (50, 72), (62, 63)),
             ]),
-            Step(hint: "Her hands folded peacefully in front of her", lines: [
+            Step(hint: "Zoom in! Her folded hands with resting fingers", lines: [
                 curve((25, 84), (39, 77), (56, 79), (68, 86)),
                 curve((34, 91), (48, 85), (64, 88), (74, 93)),
+                curve((54, 79), (62, 82), (67, 86)),
+                curve((51, 82), (59, 85), (64, 88)),
+                curve((47, 84), (55, 87), (60, 90)),
             ]),
-            Step(hint: "A balcony line and distant Tuscan hills behind her", lines: [
+            Step(hint: "A balcony railing and winding Tuscan hills behind her", lines: [
                 line((6, 55), (24, 55)),
                 line((76, 55), (94, 55)),
                 curve((6, 42), (14, 34), (24, 41)),
                 curve((76, 40), (85, 32), (94, 42)),
+                curve((10, 54), (16, 49), (12, 45), (18, 41)),
             ]),
         ]),
         ArtLesson(id: "starry_night", name: "Starry Night", level: .master, steps: [

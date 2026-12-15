@@ -346,52 +346,147 @@ struct ArtworkView: View, Equatable {
 }
 
 /// The sheet of paper: the drawing so far, the dotted lines to trace, and a pencil showing how.
+/// Automatically zooms in smoothly on fine-detail steps, with a 1-tap zoom button and pinch-to-zoom.
 private struct ArtBoard: View {
     let session: ArtSession
     let onStep: () -> Void
     @State private var touching = false
+    @State private var zoom: CGFloat = 1.0
+    @State private var focus = CGPoint(x: 50, y: 50)
+    @State private var pinchBase: CGFloat?
+
+    /// Computes a smart zoom & clamped center for a step's lines (zooms in automatically when span < 48).
+    private static func stepCamera(for step: ArtLesson.Step?, forceZoom: Bool = false) -> (zoom: CGFloat, center: CGPoint) {
+        guard let pts = step?.lines.flatMap({ $0 }), !pts.isEmpty else {
+            return (forceZoom ? 2.0 : 1.0, CGPoint(x: 50, y: 50))
+        }
+        let xs = pts.map(\.x), ys = pts.map(\.y)
+        guard let minX = xs.min(), let maxX = xs.max(), let minY = ys.min(), let maxY = ys.max() else {
+            return (1.0, CGPoint(x: 50, y: 50))
+        }
+        let span = max(maxX - minX, maxY - minY)
+        let targetZoom: CGFloat
+        if span < 48 {
+            targetZoom = min(2.4, max(1.5, 70 / max(span, 20)))
+        } else if forceZoom {
+            targetZoom = 2.0
+        } else {
+            return (1.0, CGPoint(x: 50, y: 50))
+        }
+        return (targetZoom, clampedCenter(CGPoint(x: (minX + maxX) / 2, y: (minY + maxY) / 2), zoom: targetZoom))
+    }
+
+    private static func clampedCenter(_ c: CGPoint, zoom: CGFloat) -> CGPoint {
+        let half = 50 / max(1, zoom)
+        return CGPoint(x: min(100 - half, max(half, c.x)), y: min(100 - half, max(half, c.y)))
+    }
+
+    private func syncZoomForCurrentStep() {
+        let cam = Self.stepCamera(for: session.current)
+        withAnimation(.spring(duration: 0.4)) {
+            zoom = cam.zoom
+            focus = cam.center
+        }
+    }
 
     var body: some View {
         GeometryReader { g in
             let w = g.size.width
             ZStack {
-                Color.white
-                if session.lesson == nil {
-                    // Only the line being drawn is redrawn as the finger moves, however much is on the paper.
-                    ArtworkView(art: Artwork(lines: session.art.lines.dropLast())).equatable()
-                    ArtworkView(art: Artwork(lines: session.art.lines.suffix(1))).equatable()
-                } else {
-                    ArtworkView(art: session.art)
-                }
-                if let step = session.current {
-                    Canvas { c, s in
-                        for (i, line) in step.lines.enumerated() {
-                            // Only what's still to be drawn: the dots go as they're drawn over.
-                            for (k, p) in line.enumerated() where k % 2 == 0 && !session.covered[i][k] {
-                                let z = w * 0.016, r = CGRect(x: p.x * w / 100 - z / 2, y: p.y * w / 100 - z / 2, width: z, height: z)
-                                c.fill(Path(ellipseIn: r.insetBy(dx: -z * 0.9, dy: -z * 0.9)), with: .color(Color(hex: "FFD83C").opacity(0.35)))
-                                c.fill(Path(ellipseIn: r), with: .color(Color(hex: "E8662A")))
+                ZStack {
+                    Color.white
+                    if session.lesson == nil {
+                        // Only the line being drawn is redrawn as the finger moves, however much is on the paper.
+                        ArtworkView(art: Artwork(lines: session.art.lines.dropLast())).equatable()
+                        ArtworkView(art: Artwork(lines: session.art.lines.suffix(1))).equatable()
+                    } else {
+                        ArtworkView(art: session.art)
+                    }
+                    if let step = session.current {
+                        Canvas { c, s in
+                            for (i, line) in step.lines.enumerated() {
+                                // Only what's still to be drawn: the dots go as they're drawn over.
+                                for (k, p) in line.enumerated() where k % 2 == 0 && !session.covered[i][k] {
+                                    let z = (w * 0.016) / max(1, zoom * 0.75)
+                                    let r = CGRect(x: p.x * w / 100 - z / 2, y: p.y * w / 100 - z / 2, width: z, height: z)
+                                    c.fill(Path(ellipseIn: r.insetBy(dx: -z * 0.9, dy: -z * 0.9)), with: .color(Color(hex: "FFD83C").opacity(0.35)))
+                                    c.fill(Path(ellipseIn: r), with: .color(Color(hex: "E8662A")))
+                                }
                             }
                         }
+                        if !touching, let line = session.nextLine {
+                            PencilHint(line: line, width: w, scale: 1 / max(1, zoom * 0.75))
+                        }
                     }
-                    if !touching, let line = session.nextLine { PencilHint(line: line, width: w) }
+                }
+                .scaleEffect(zoom)
+                .offset(x: (50 - focus.x) * w / 100 * zoom, y: (50 - focus.y) * w / 100 * zoom)
+                .clipped()
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0)
+                        .onChanged { v in
+                            touching = true
+                            let px = focus.x + (v.location.x / w - 0.5) * (100 / zoom)
+                            let py = focus.y + (v.location.y / w - 0.5) * (100 / zoom)
+                            session.draw(to: CGPoint(x: px, y: py))
+                        }
+                        .onEnded { _ in
+                            touching = false
+                            if session.lift() { onStep() }
+                        }
+                )
+                .simultaneousGesture(
+                    MagnifyGesture()
+                        .onChanged { v in
+                            let base = pinchBase ?? zoom
+                            if pinchBase == nil { pinchBase = zoom }
+                            let next = min(3.0, max(1.0, base * v.magnification))
+                            zoom = next
+                            focus = Self.clampedCenter(focus, zoom: next)
+                        }
+                        .onEnded { _ in pinchBase = nil }
+                )
+
+                // 1-tap Zoom In / Full View button in the corner
+                VStack {
+                    Spacer()
+                    HStack {
+                        Spacer()
+                        Button {
+                            Sounds.shared.play(.pop, volume: 0.5)
+                            withAnimation(.spring(duration: 0.35)) {
+                                if zoom > 1.05 {
+                                    zoom = 1.0
+                                    focus = CGPoint(x: 50, y: 50)
+                                } else {
+                                    let cam = Self.stepCamera(for: session.current, forceZoom: true)
+                                    zoom = cam.zoom
+                                    focus = cam.center
+                                }
+                            }
+                        } label: {
+                            HStack(spacing: 3) {
+                                Image(systemName: zoom > 1.05 ? "minus.magnifyingglass" : "plus.magnifyingglass")
+                                    .font(.system(size: 13, weight: .bold))
+                                Text(zoom > 1.05 ? "1×" : "ZOOM").font(.pixel(10))
+                            }
+                            .padding(.horizontal, 7).padding(.vertical, 5)
+                            .background(Rectangle().fill(Color.white.opacity(0.92)))
+                            .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
+                        }
+                        .buttonStyle(.plain)
+                        .padding(6)
+                        .accessibilityIdentifier("art.zoom")
+                    }
                 }
             }
-            .contentShape(Rectangle())
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { v in
-                        touching = true
-                        session.draw(to: CGPoint(x: v.location.x * 100 / w, y: v.location.y * 100 / w))
-                    }
-                    .onEnded { _ in
-                        touching = false
-                        if session.lift() { onStep() }
-                    }
-            )
         }
         .aspectRatio(1, contentMode: .fit)
         .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
+        .onAppear { syncZoomForCurrentStep() }
+        .onChange(of: session.step) { syncZoomForCurrentStep() }
+        .onChange(of: session.coloring) { if session.coloring { syncZoomForCurrentStep() } }
         .accessibilityElement()
         .accessibilityIdentifier("art.canvas")
         .accessibilityValue(Text(verbatim: session.coloring ? "color" : "step \(session.step)"))
@@ -402,6 +497,7 @@ private struct ArtBoard: View {
 private struct PencilHint: View {
     let line: [CGPoint]
     let width: CGFloat
+    var scale: CGFloat = 1.0
     @State private var start = Date.now
 
     var body: some View {
@@ -409,10 +505,10 @@ private struct PencilHint: View {
             let time = max(0.9, Double(line.count) * 0.035), cycle = time + 0.7
             let t = ctx.date.timeIntervalSince(start).truncatingRemainder(dividingBy: cycle)
             let p = line[min(Int(t / time * Double(line.count)), line.count - 1)]
-            Image(systemName: "pencil").font(.system(size: 34, weight: .black)).foregroundStyle(Color(hex: "3C7FD8"))
+            Image(systemName: "pencil").font(.system(size: 34 * scale, weight: .black)).foregroundStyle(Color(hex: "3C7FD8"))
                 .shadow(color: .white, radius: 2)
                 // The tip is at the bottom left.
-                .position(x: p.x * width / 100 + 15, y: p.y * width / 100 - 15)
+                .position(x: p.x * width / 100 + 15 * scale, y: p.y * width / 100 - 15 * scale)
                 .opacity(t > time + 0.3 ? 0 : 1)
         }
         .allowsHitTesting(false)
