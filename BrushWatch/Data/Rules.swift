@@ -24,7 +24,7 @@ struct Rules {
 
     /// Once in a while (this often, rolled once a mealtime) the tummy meter goes rainbow: then the pet can eat past
     /// full, growing with every bite, and after this many it's so big it stands on the Earth, seen from space.
-    var rainbowTummyChance = 0.2
+    var rainbowTummyChance = 0.5
     var rainbowTummyMeals = 10
 
     /// How long after the tummy gets full the pet poops (a beat so you see it get huge first).
