@@ -241,8 +241,8 @@ final class GameStore {
         mutate { s in
             s.brushCount += 1
             s.brushLog.append(now())
-            // An evening brushing charges Laser Eyes.
-            if Calendar.current.component(.hour, from: now()) >= BrushHistory.morningEndsAtHour { s.laserUsed = 0 }
+            // Every brushing charges Laser Eyes.
+            s.laserUsed = 0
             if s.brushCount % rules.rainbowEvery == 0 { s.pendingRainbowGifts += 1 } else { s.pendingGifts += 1 }
             if s.treasures.count < MoonRock.diggable.count { s.treasureBuried = true }
             if s.moonRocks.count < min(rules.moonRockCount, MoonRock.all.count) { s.moonGiftReady = true }

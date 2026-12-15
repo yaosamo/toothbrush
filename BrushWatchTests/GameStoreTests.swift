@@ -1035,7 +1035,7 @@ struct LaserAndMuseumTests {
         #expect(s.mustBrushFirst)
     }
 
-    @Test func laserLastsFifteenSecondsThenWaitsForAnEveningBrushing() {
+    @Test func laserLastsFifteenSecondsThenWaitsForABrushing() {
         clock.now = today(at: 20)
         let s = makeStore()
         #expect(s.laserLeft == 15)
@@ -1046,12 +1046,16 @@ struct LaserAndMuseumTests {
         #expect(s.laserLeft == 0)
         #expect(s.perform("act_laser") == .recharging)
         #expect(s.perform("act_jump") == .performed, "only the laser is locked")
-        // Waiting doesn't help, nor does a morning brushing.
+        // Waiting alone doesn't recharge it.
         clock.now = today(at: 8, plusDays: 1)
         #expect(s.perform("act_laser") == .recharging)
+        // A morning brushing recharges it.
         s.completeBrushing()
+        #expect(s.laserLeft == 15)
+        #expect(s.perform("act_laser") == .performed)
+        // Using it up again and brushing in the evening also recharges it.
+        s.useLaser(20)
         #expect(s.perform("act_laser") == .recharging)
-        // The evening one does.
         clock.now = today(at: 19, plusDays: 1)
         s.completeBrushing()
         #expect(s.laserLeft == 15)

@@ -192,8 +192,22 @@ enum MoonRockStack {
 
     private static let lock = NSLock()
     private static var cache: [String: Volume] = [:]
+    private static var meshCache: [String: [VoxelFace]] = [:]
     private static var frameCache: [String: CGImage] = [:]
     private static let colorSpace = CGColorSpaceCreateDeviceRGB()
+
+    /// One exposed face of a 2× EPX rounded 24×24 3D voxel mesh (used for treasures, gems, fossils, shells).
+    private struct VoxelFace {
+        let cx: Float, cy: Float, cz: Float
+        let nx: Float, ny: Float, nz: Float
+        let v0: (Float, Float, Float)
+        let v1: (Float, Float, Float)
+        let v2: (Float, Float, Float)
+        let v3: (Float, Float, Float)
+        let r: Float, g: Float, b: Float
+        let isK: Bool
+        let isFrontBack: Bool
+    }
 
     // Normalized key light (upper-left-front)
     private static let lx: Float = -0.449
@@ -392,8 +406,241 @@ enum MoonRockStack {
         return img
     }
 
-    /// Renders one 44×44 pixel-art frame of the 20×20×20 sprite stack at `angle` (radians).
+    /// Builds and caches the exposed faces of a 2× EPX corner-rounded 24×24 3D voxel mesh for any 12×12 museum piece.
+    private static func epxMesh(for rock: MoonRock, blinking: Bool) -> [VoxelFace] {
+        let key = blinking && !rock.blink.isEmpty ? "\(rock.id)#blink" : rock.id
+        lock.lock()
+        if let hit = meshCache[key] { lock.unlock(); return hit }
+        lock.unlock()
+
+        let base = rock.rows.map { Array($0) }
+        let bh = base.count, bw = base.first?.count ?? 0
+        guard bh > 0, bw > 0 else { return [] }
+
+        // 1. EPX 2× corner-rounding upscale (12×12 -> 24×24)
+        let h = bh * 2, w = bw * 2
+        var grid = Array(repeating: Array(repeating: Character("."), count: w), count: h)
+        func at(_ r: Int, _ c: Int) -> Character { (r < 0 || r >= bh || c < 0 || c >= bw) ? "." : base[r][c] }
+        for r in 0..<bh {
+            for c in 0..<bw {
+                let p = at(r, c), a = at(r - 1, c), b = at(r, c + 1), l = at(r, c - 1), d = at(r + 1, c)
+                var p1 = p, p2 = p, p3 = p, p4 = p
+                if l == a && l != d && a != b { p1 = a }
+                if a == b && a != l && b != d { p2 = b }
+                if d == l && d != b && l != a { p3 = l }
+                if b == d && b != a && d != l { p4 = d }
+                grid[r * 2][c * 2] = p1
+                grid[r * 2][c * 2 + 1] = p2
+                grid[r * 2 + 1][c * 2] = p3
+                grid[r * 2 + 1][c * 2 + 1] = p4
+            }
+        }
+
+        // 2. Euclidean distance transform from transparent / outer "K" outline
+        var dist = Array(repeating: Array(repeating: 99.0, count: w), count: h)
+        for r in 0..<h {
+            for c in 0..<w where grid[r][c] == "." || grid[r][c] == "K" { dist[r][c] = 0 }
+        }
+        let dirs: [(Int, Int, Double)] = [
+            (1, 0, 1), (-1, 0, 1), (0, 1, 1), (0, -1, 1),
+            (1, 1, 1.414), (-1, 1, 1.414), (1, -1, 1.414), (-1, -1, 1.414)
+        ]
+        for _ in 0..<10 {
+            for r in 0..<h {
+                for c in 0..<w where dist[r][c] > 0 {
+                    var best = dist[r][c]
+                    for (dr, dc, step) in dirs {
+                        let nr = r + dr, nc = c + dc
+                        let v = (nr < 0 || nr >= h || nc < 0 || nc >= w) ? 0.0 : dist[nr][nc]
+                        if v + step < best { best = v + step }
+                    }
+                    dist[r][c] = best
+                }
+            }
+        }
+        let maxD = max(1.0, dist.flatMap { $0 }.max() ?? 1.0)
+
+        var palette = rock.palette
+        if blinking { for (k, v) in rock.blink { palette[k] = v } }
+        var rgbMap: [Character: (Float, Float, Float)] = ["K": (27, 27, 42)]
+        for (k, col) in palette {
+            let hx = rgbHex(col)
+            rgbMap[k] = (Float((hx >> 16) & 0xFF), Float((hx >> 8) & 0xFF), Float(hx & 0xFF))
+        }
+
+        // 3. Build 3D occupancy grid (24 × 24 × 13)
+        let zHalfMax = 6
+        let zCount = zHalfMax * 2 + 1
+        var occ = [Bool](repeating: false, count: h * w * zCount)
+        var voxColor = [(Float, Float, Float, Bool)](repeating: (0, 0, 0, false), count: h * w * zCount)
+        let isGem = rock.isGem
+        let depthScale: Double = isGem ? 4.4 : rock.isTreasure ? 3.2 : 3.8
+
+        for r in 0..<h {
+            for c in 0..<w {
+                let ch = grid[r][c]
+                if ch == "." { continue }
+                let isK = ch == "K"
+                guard let rgb = rgbMap[ch] else { continue }
+                let u = dist[r][c] / maxD
+                let prof = isGem ? pow(u, 0.72) : sqrt(max(0.0, 1.0 - (1.0 - u) * (1.0 - u)))
+                let hz = isK ? 1 : min(zHalfMax, max(1, Int((prof * depthScale).rounded())))
+                for z in -hz...hz {
+                    let zi = z + zHalfMax
+                    let idx = (r * w + c) * zCount + zi
+                    occ[idx] = true
+                    voxColor[idx] = (rgb.0, rgb.1, rgb.2, isK)
+                }
+            }
+        }
+
+        // 4. Extract exposed faces only
+        let faceDefs: [(n: (Float, Float, Float), d: (Int, Int, Int), v: [(Float, Float, Float)])] = [
+            ((0, 0, 1),  (0, 0, 1),  [(-0.5,-0.5,0.5),(0.5,-0.5,0.5),(0.5,0.5,0.5),(-0.5,0.5,0.5)]),
+            ((0, 0,-1),  (0, 0,-1),  [(0.5,-0.5,-0.5),(-0.5,-0.5,-0.5),(-0.5,0.5,-0.5),(0.5,0.5,-0.5)]),
+            ((1, 0, 0),  (1, 0, 0),  [(0.5,-0.5,0.5),(0.5,-0.5,-0.5),(0.5,0.5,-0.5),(0.5,0.5,0.5)]),
+            ((-1, 0, 0), (-1, 0, 0), [(-0.5,-0.5,-0.5),(-0.5,-0.5,0.5),(-0.5,0.5,0.5),(-0.5,0.5,-0.5)]),
+            ((0, 1, 0),  (0,-1, 0),  [(-0.5,0.5,0.5),(0.5,0.5,0.5),(0.5,0.5,-0.5),(-0.5,0.5,-0.5)]),
+            ((0,-1, 0),  (0, 1, 0),  [(-0.5,-0.5,-0.5),(0.5,-0.5,-0.5),(0.5,-0.5,0.5),(-0.5,-0.5,0.5)]),
+        ]
+        var faces: [VoxelFace] = []
+        let halfXY = Float(w - 1) / 2.0
+        for r in 0..<h {
+            for c in 0..<w {
+                for zi in 0..<zCount {
+                    let idx = (r * w + c) * zCount + zi
+                    if !occ[idx] { continue }
+                    let (cr, cg, cb, isK) = voxColor[idx]
+                    let vx = Float(c) - halfXY
+                    let vy = halfXY - Float(r)
+                    let vz = Float(zi - zHalfMax)
+                    for fd in faceDefs {
+                        let nc = c + fd.d.0, nr = r + fd.d.1, nzi = zi + fd.d.2
+                        if nc >= 0 && nc < w && nr >= 0 && nr < h && nzi >= 0 && nzi < zCount {
+                            if occ[(nr * w + nc) * zCount + nzi] { continue }
+                        }
+                        faces.append(VoxelFace(
+                            cx: vx, cy: vy, cz: vz,
+                            nx: fd.n.0, ny: fd.n.1, nz: fd.n.2,
+                            v0: (vx + fd.v[0].0, vy + fd.v[0].1, vz + fd.v[0].2),
+                            v1: (vx + fd.v[1].0, vy + fd.v[1].1, vz + fd.v[1].2),
+                            v2: (vx + fd.v[2].0, vy + fd.v[2].1, vz + fd.v[2].2),
+                            v3: (vx + fd.v[3].0, vy + fd.v[3].1, vz + fd.v[3].2),
+                            r: cr, g: cg, b: cb, isK: isK,
+                            isFrontBack: abs(fd.n.2) > 0.5
+                        ))
+                    }
+                }
+            }
+        }
+        lock.lock()
+        meshCache[key] = faces
+        lock.unlock()
+        return faces
+    }
+
+    /// Renders the 2× EPX rounded 24×24 3D voxel mesh into a crisp CGImage.
+    private static func renderEPXVoxels(rock: MoonRock, yaw: Double, bob: Double, blinking: Bool, pixelSize: Int) -> CGImage? {
+        let faces = epxMesh(for: rock, blinking: blinking)
+        guard !faces.isEmpty else { return nil }
+        guard let ctx = CGContext(
+            data: nil, width: pixelSize, height: pixelSize,
+            bitsPerComponent: 8, bytesPerRow: pixelSize * 4,
+            space: colorSpace, bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue
+        ) else { return nil }
+
+        let pitch: Float = 0.28 // ~16° tilt
+        let cy = Float(cos(yaw)), sy = Float(sin(yaw))
+        let cp = cos(pitch), sp = sin(pitch)
+        let wF = Float(pixelSize), hF = Float(pixelSize)
+        let scale = (wF * 0.72) / 24.0
+        let camDist: Float = 68.0
+        let bobY = Float(bob) * (wF / 44.0)
+        let isMetal = rock.isGem || rock.isTreasure
+        let sweep = Float(sin(yaw * 2.0)) * 10.5
+
+        let hx = lx, hy = ly, hz = lz + 1.0
+        let hLen = sqrt(hx * hx + hy * hy + hz * hz)
+        let hnx = hx / hLen, hny = hy / hLen, hnz = hz / hLen
+
+        @inline(__always)
+        func rot(_ x: Float, _ y: Float, _ z: Float) -> (Float, Float, Float) {
+            let x1 = x * cy + z * sy
+            let z1 = -x * sy + z * cy
+            return (x1, y * cp - z1 * sp, y * sp + z1 * cp)
+        }
+        @inline(__always)
+        func proj(_ v: (Float, Float, Float)) -> (CGPoint, Float) {
+            let (rx, ry, rz) = rot(v.0, v.1, v.2)
+            let p = camDist / (camDist - rz)
+            // CoreGraphics origin is bottom-left (Y up), matching our +Y up voxel space!
+            return (CGPoint(x: CGFloat(wF * 0.5 + rx * scale * p), y: CGFloat(hF * 0.5 + ry * scale * p + bobY)), rz)
+        }
+
+        struct Quad {
+            let z: Float
+            let p0: CGPoint, p1: CGPoint, p2: CGPoint, p3: CGPoint
+            let r: CGFloat, g: CGFloat, b: CGFloat
+        }
+        var quads: [Quad] = []
+        quads.reserveCapacity(faces.count / 2)
+
+        for f in faces {
+            let (nx, ny, nz) = rot(f.nx, f.ny, f.nz)
+            if nz <= -0.05 { continue }
+
+            let (p0, z0) = proj(f.v0)
+            let (p1, z1) = proj(f.v1)
+            let (p2, z2) = proj(f.v2)
+            let (p3, z3) = proj(f.v3)
+
+            var factor: Float = 1.0
+            var spec: Float = 0.0
+            if !f.isK {
+                let ndotl = max(0, nx * lx + ny * ly + nz * lz)
+                // Crisp 3-band cel shading
+                factor = ndotl > 0.65 ? 1.12 : ndotl > 0.25 ? 0.92 : 0.66
+                if isMetal {
+                    if f.isFrontBack {
+                        let dist = abs((f.cx - f.cy * 0.6) - sweep)
+                        if dist < 3.4 { spec += (1.0 - dist / 3.4) * 0.42 }
+                    }
+                    let ndoth = max(0, nx * hnx + ny * hny + nz * hnz)
+                    if ndoth > 0.86 { spec += 0.35 }
+                }
+            }
+            let r = CGFloat(min(255, max(0, f.r * factor + spec * 255))) / 255.0
+            let g = CGFloat(min(255, max(0, f.g * factor + spec * 255))) / 255.0
+            let b = CGFloat(min(255, max(0, f.b * factor + spec * 255))) / 255.0
+            quads.append(Quad(z: (z0 + z1 + z2 + z3) * 0.25, p0: p0, p1: p1, p2: p2, p3: p3, r: r, g: g, b: b))
+        }
+
+        quads.sort { $0.z < $1.z }
+        ctx.setAllowsAntialiasing(true)
+        ctx.setLineWidth(0.6)
+        ctx.setLineJoin(.round)
+
+        for q in quads {
+            ctx.beginPath()
+            ctx.move(to: q.p0)
+            ctx.addLine(to: q.p1)
+            ctx.addLine(to: q.p2)
+            ctx.addLine(to: q.p3)
+            ctx.closePath()
+            ctx.setFillColor(red: q.r, green: q.g, blue: q.b, alpha: 1)
+            ctx.setStrokeColor(red: q.r, green: q.g, blue: q.b, alpha: 1)
+            ctx.drawPath(using: .fillStroke)
+        }
+        return ctx.makeImage()
+    }
+
+    /// Renders one frame of a museum piece at `angle` (radians):
+    /// - 20 Moon Rocks: crisp 44×44 orthographic 20×20×20 horizontal sprite stack.
+    /// - Treasures, Gems, Fossils & Shells: 2× EPX rounded 24×24 true 3D voxel mesh.
     static func render(rock: MoonRock, angle: Double, bob: Double = 0, blinking: Bool = false, squashY: Double = 0.68, showShadow: Bool = true) -> CGImage? {
+        if !hasStack(rock.id) {
+            return renderEPXVoxels(rock: rock, yaw: angle, bob: bob, blinking: blinking, pixelSize: showShadow ? 220 : 96)
+        }
         let vol = volume(for: rock, blinking: blinking)
         let buf = bufferSize
         var data = [UInt8](repeating: 0, count: buf * buf * 4)
@@ -721,7 +968,7 @@ struct MoonRockStackView: View {
         ZStack {
             if let img = MoonRockStack.render(rock: rock, angle: angle, bob: bob, blinking: blinking) {
                 Image(decorative: img, scale: 1)
-                    .interpolation(.none)
+                    .interpolation(MoonRockStack.hasStack(rock.id) ? .none : .medium)
                     .resizable()
                     .frame(width: size, height: size)
             } else {
@@ -802,7 +1049,7 @@ struct SpinningMuseumPiece: View {
     private func frameView(_ img: CGImage?) -> some View {
         if let img {
             Image(decorative: img, scale: 1)
-                .interpolation(.none)
+                .interpolation(MoonRockStack.hasStack(rock.id) ? .none : .medium)
                 .resizable()
                 .frame(width: size, height: size)
         } else {

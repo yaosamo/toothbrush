@@ -61,7 +61,7 @@ struct GameState: Codable, Equatable {
     var gems: [String] = []
     /// When each `GemSpot` last gave a gem (one a day each).
     var gemSpotsUsed: [String: Date] = [:]
-    /// Seconds of Laser Eyes used since it was last charged (an evening brushing charges it).
+    /// Seconds of Laser Eyes used since it was last charged (every brushing charges it).
     var laserUsed = 0.0
     /// The museum pieces whose room has been visited since they arrived. The rest are marked NEW!.
     var museumSeenPieces: Set<String> = []

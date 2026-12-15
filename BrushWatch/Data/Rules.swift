@@ -47,8 +47,8 @@ struct Rules {
     var alienEvery: ClosedRange<TimeInterval> = 45...120
     var alienCandies = ["food_candy", "food_lollipop", "food_gummy_bears", "food_chocolate_bar", "food_cotton_candy", "food_star_candy"]
 
-    /// Laser Eyes runs this long in all (only while it can fire), then it's locked until the next evening
-    /// brushing (after 2 pm) charges it up again.
+    /// Laser Eyes runs this long in all (only while it can fire), then it's locked until the next brushing
+    /// (morning or evening) charges it up again.
     var laserSeconds: TimeInterval = 15
 
     /// With Laser Eyes on, waves of alien ships keep swooping in to be blasted: a new one this long after the last.

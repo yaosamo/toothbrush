@@ -1458,7 +1458,7 @@ struct TractorTrip: Identifiable {
 
     // MARK: Laser
 
-    private static let laserEmpty = "Laser is empty! Brush in the evening to charge it."
+    private static let laserEmpty = "Laser is empty! Brush your teeth to charge it."
 
     /// On and able to fire: nothing is covering the scene.
     private var laserRunning: Bool {

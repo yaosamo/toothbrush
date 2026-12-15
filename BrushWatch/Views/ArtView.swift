@@ -75,9 +75,30 @@ struct ArtView: View {
         VStack(spacing: 12) {
             teacher("What shall we draw?")
             ScrollView {
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 3), spacing: 16) {
-                    ForEach(ArtLesson.all) { l in tile(l.id, l.name, l) }
-                    tile(Self.free, "Free Draw", nil)
+                VStack(alignment: .leading, spacing: 18) {
+                    ForEach(ArtLesson.Level.allCases, id: \.rawValue) { level in
+                        VStack(alignment: .leading, spacing: 10) {
+                            HStack(spacing: 6) {
+                                HStack(spacing: 2) {
+                                    ForEach(0..<level.rawValue, id: \.self) { _ in
+                                        Image(systemName: "star.fill").font(.system(size: 11))
+                                    }
+                                }
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 6).padding(.vertical, 3)
+                                .background(Rectangle().fill(Color(hex: level.colorHex)))
+                                .overlay(Rectangle().stroke(Color.ink, lineWidth: 2))
+                                Text(level.title).font(.pixel(14))
+                                Text("· \(level.subtitle)").font(.pixel(11)).opacity(0.65).lineLimit(1)
+                            }
+                            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 14), count: 3), spacing: 14) {
+                                ForEach(ArtLesson.lessons(in: level)) { l in tile(l.id, l.name, l) }
+                                if level == .beginner {
+                                    tile(Self.free, "Free Draw", nil)
+                                }
+                            }
+                        }
+                    }
                 }
                 .padding(.horizontal, 18).padding(.vertical, 6)
             }
