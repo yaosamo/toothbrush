@@ -197,64 +197,92 @@ struct ArtLesson: Identifiable {
 
         // MARK: Level 3 — Masterpieces (Famous Art!)
         ArtLesson(id: "mona_lisa", name: "Mona Lisa", level: .master, steps: [
-            Step(hint: "Start with a gentle oval face", lines: [arc(50, 31, 14, 18)]),
-            Step(hint: "Long flowing hair framing her face", lines: both(curve((50, 10), (32, 14), (26, 32), (24, 54), (30, 62)))),
-            Step(hint: "Calm eyes looking right at you", lines: both(arc(44, 29, 3, 2)) + both(curve((39, 25), (44, 24), (48, 25)))),
-            Step(hint: "A soft nose and that famous mysterious smile", lines: [curve((50, 29), (49, 36), (52, 37)), curve((44, 42), (50, 44), (56, 42))]),
-            Step(hint: "Her shoulders and Renaissance dress", lines: [
-                curve((30, 62), (20, 74), (18, 92)),
-                curve((70, 62), (80, 74), (82, 92)),
-                curve((36, 56), (50, 65), (64, 56)),
+            Step(hint: "Draw a soft egg shape for her face — narrower at the chin", lines: [
+                curve((35, 28), (35, 39), (41, 49), (50, 53), (59, 49), (65, 39), (65, 28)),
             ]),
-            Step(hint: "Her hands folded peacefully in front", lines: [
-                curve((28, 86), (44, 78), (62, 81), (70, 88)),
-                curve((34, 92), (50, 86), (66, 91)),
+            Step(hint: "Part her hair in the middle and sweep it softly past her cheeks", lines: [
+                curve((50, 17), (41, 19), (35, 28), (33, 40), (35, 52)),
+                curve((50, 17), (59, 19), (65, 28), (67, 40), (65, 52)),
+                curve((50, 10), (34, 12), (26, 26), (24, 44), (27, 60)),
+                curve((50, 10), (66, 12), (74, 26), (76, 44), (73, 60)),
             ]),
-            Step(hint: "Distant hills and a winding path behind her", lines: [
-                curve((6, 46), (16, 41), (24, 45)),
-                curve((75, 44), (84, 38), (94, 44)),
+            Step(hint: "Gentle almond eyes right across the middle of her face", lines: [
+                curve((38, 33), (42, 30.5), (46, 33)),
+                curve((38, 33), (42, 35), (46, 33)),
+                arc(42, 33, 1.8, 1.8),
+                curve((54, 33), (58, 30.5), (62, 33)),
+                curve((54, 33), (58, 35), (62, 33)),
+                arc(58, 33, 1.8, 1.8),
+                curve((37, 27.5), (42, 26), (47, 27.5)),
+                curve((53, 27.5), (58, 26), (63, 27.5)),
+            ]),
+            Step(hint: "A delicate nose and that famous mysterious little smile", lines: [
+                curve((50, 33), (48.5, 39), (50.5, 41), (52.5, 40)),
+                curve((44, 45.5), (47, 46.2), (50, 46), (53, 46.2), (56, 45.5)),
+                curve((47.5, 48.2), (50, 48.8), (52.5, 48.2)),
+            ]),
+            Step(hint: "Her neck, sloping shoulders, and Renaissance dress", lines: [
+                curve((43, 51), (42, 59)),
+                curve((57, 51), (58, 59)),
+                curve((27, 60), (16, 72), (14, 93)),
+                curve((73, 60), (84, 72), (86, 93)),
+                curve((36, 59), (50, 69), (64, 59)),
+            ]),
+            Step(hint: "Her hands folded peacefully in front of her", lines: [
+                curve((25, 84), (39, 77), (56, 79), (68, 86)),
+                curve((34, 91), (48, 85), (64, 88), (74, 93)),
+            ]),
+            Step(hint: "A balcony line and distant Tuscan hills behind her", lines: [
+                line((6, 55), (24, 55)),
+                line((76, 55), (94, 55)),
+                curve((6, 42), (14, 34), (24, 41)),
+                curve((76, 40), (85, 32), (94, 42)),
             ]),
         ]),
         ArtLesson(id: "starry_night", name: "Starry Night", level: .master, steps: [
-            Step(hint: "A giant swirling wind across the sky", lines: [
-                curve((10, 34), (26, 22), (44, 30), (54, 42), (42, 48), (34, 40)),
-                curve((46, 24), (62, 18), (74, 28), (66, 38)),
+            Step(hint: "One big sweeping wind curl across the night sky", lines: [
+                curve((10, 34), (26, 20), (48, 24), (56, 38), (46, 46), (36, 40), (40, 31)),
+                curve((48, 22), (66, 18), (74, 30), (65, 38)),
             ]),
-            Step(hint: "A glowing crescent moon in the corner", lines: [
-                arc(82, 20, 10, 10, -55, 145),
-                curve((87, 12), (80, 19), (74, 26)),
+            Step(hint: "A glowing crescent moon in the top corner", lines: [
+                arc(83, 18, 9.5, 9.5, -50, 150),
+                curve((88, 10), (81, 18), (75, 25)),
             ]),
-            Step(hint: "Swirling stars shining bright", lines: [arc(22, 16, 6, 6), arc(56, 14, 5, 5), arc(46, 56, 4.5, 4.5)]),
-            Step(hint: "Rolling hills under the night sky", lines: [
+            Step(hint: "Bright glowing stars with halos around them", lines: [
+                arc(20, 15, 4, 4), arc(20, 15, 8, 8),
+                arc(54, 13, 3.5, 3.5), arc(54, 13, 7, 7),
+                arc(40, 56, 3.5, 3.5),
+            ]),
+            Step(hint: "Rolling hills across the bottom", lines: [
                 curve((6, 70), (34, 62), (62, 70), (94, 62)),
                 curve((6, 86), (48, 80), (94, 88)),
             ]),
-            Step(hint: "A tall wavy cypress tree reaching up", lines: [
-                curve((14, 93), (12, 66), (16, 36), (22, 18), (26, 38), (29, 68), (28, 93)),
+            Step(hint: "A tall wavy cypress tree reaching up into the stars", lines: [
+                curve((14, 93), (11, 66), (16, 36), (22, 18), (27, 38), (29, 68), (28, 93)),
             ]),
-            Step(hint: "A little village and church steeple", lines: [
-                line((54, 82), (54, 68), (60, 52), (66, 68), (66, 82)),
-                line((72, 83), (72, 74), (82, 74), (82, 83)),
-                line((70, 74), (77, 68), (84, 74)),
+            Step(hint: "A cozy village and tall church steeple", lines: [
+                line((54, 82), (54, 68), (60, 50), (66, 68), (66, 82)),
+                line((72, 83), (72, 74), (84, 74), (84, 83)),
+                line((70, 74), (78, 67), (86, 74)),
             ]),
         ]),
         ArtLesson(id: "great_wave", name: "Great Wave", level: .master, steps: [
-            Step(hint: "The giant curling crest of the wave", lines: [
+            Step(hint: "The giant curling arch of the wave", lines: [
                 curve((8, 66), (18, 34), (42, 14), (66, 18), (74, 34), (62, 42)),
             ]),
-            Step(hint: "Foam claws reaching out at the tip", lines: [
+            Step(hint: "Foam claws reaching out at the crest", lines: [
                 curve((62, 42), (76, 42), (84, 32)),
                 curve((68, 28), (82, 24), (90, 18)),
                 curve((52, 24), (62, 32), (58, 44)),
             ]),
-            Step(hint: "The sweeping curve underneath the wave", lines: [
+            Step(hint: "The deep sweeping curve underneath the wave", lines: [
                 curve((8, 86), (26, 62), (48, 48), (62, 54), (78, 72), (92, 64)),
             ]),
-            Step(hint: "A brave little boat riding the swell", lines: [
+            Step(hint: "A brave little wooden boat riding the swell", lines: [
                 curve((26, 74), (46, 72), (64, 62)),
                 curve((28, 78), (48, 78), (64, 66)),
             ]),
-            Step(hint: "Snowy Mount Fuji far in the distance", lines: [
+            Step(hint: "Snowy Mount Fuji peeking in the distance", lines: [
                 curve((58, 86), (72, 70), (78, 62), (84, 70), (94, 86)),
                 line((74, 68), (78, 71), (82, 68)),
             ]),
@@ -267,54 +295,61 @@ struct ArtLesson: Identifiable {
                 curve((36, 56), (28, 72), (32, 90), (68, 90), (72, 72), (64, 56)),
                 line((36, 56), (64, 56)),
             ]),
-            Step(hint: "A line across the vase and the table", lines: [
+            Step(hint: "A stripe on the vase and the table edge", lines: [
                 line((30, 72), (70, 72)),
                 line((8, 86), (30, 86)),
                 line((70, 86), (92, 86)),
             ]),
-            Step(hint: "One big sunflower in the center", lines: [
-                arc(50, 26, 9, 9),
-                arc(50, 26, 16, 16),
-            ]),
+            Step(hint: "One big sunflower right in the center", lines: [arc(50, 26, 8.5, 8.5)] + (0..<8).map { k in
+                let a = Double(k) * 45 - 90, r = a * .pi / 180
+                return arc(50 + 13 * cos(r), 26 + 13 * sin(r), 5.5, 5.5, a - 110, a + 110)
+            }),
             Step(hint: "Two sunny blooms on the left and right", lines: [
-                arc(26, 36, 6, 6), arc(26, 36, 12, 12),
-                arc(74, 34, 6, 6), arc(74, 34, 12, 12),
+                arc(24, 38, 6, 6), arc(24, 38, 11.5, 11.5),
+                arc(76, 36, 6, 6), arc(76, 36, 11.5, 11.5),
             ]),
             Step(hint: "Stems dipping down into the vase", lines: [
-                line((50, 42), (50, 56)),
-                curve((32, 46), (40, 52), (44, 56)),
-                curve((68, 45), (60, 51), (56, 56)),
+                line((50, 44), (50, 56)),
+                curve((31, 47), (40, 52), (44, 56)),
+                curve((69, 46), (60, 51), (56, 56)),
             ]),
-            Step(hint: "Drooping leaves on the sides", lines: [
+            Step(hint: "Two drooping leaves on the sides", lines: [
                 curve((36, 52), (22, 50), (14, 58), (28, 60)),
                 curve((64, 52), (78, 48), (86, 56), (72, 58)),
             ]),
         ]),
         ArtLesson(id: "girl_pearl", name: "Pearl Earring", level: .master, steps: [
-            Step(hint: "Her face turned gently to the side", lines: [
-                curve((46, 26), (34, 34), (32, 48), (38, 60), (50, 62), (60, 54), (62, 38)),
+            Step(hint: "Her face turned gently over her shoulder", lines: [
+                curve((42, 24), (32, 34), (31, 46), (37, 57), (46, 59), (56, 53), (60, 40)),
             ]),
-            Step(hint: "The wrapped blue turban around her head", lines: [
-                curve((32, 36), (32, 18), (52, 12), (72, 20), (74, 42), (62, 50)),
-                curve((34, 28), (52, 22), (70, 30)),
+            Step(hint: "The wrapped turban sitting high around her head", lines: [
+                curve((33, 33), (33, 18), (51, 10), (70, 16), (74, 34), (60, 44)),
+                curve((33, 32), (48, 22), (69, 27)),
             ]),
-            Step(hint: "The long tail of the headscarf draping down", lines: [
-                curve((72, 36), (82, 52), (80, 74), (68, 82), (64, 64)),
+            Step(hint: "The long scarf tail draping gracefully down her back", lines: [
+                curve((72, 31), (82, 48), (82, 68), (72, 78), (64, 62), (65, 44)),
             ]),
-            Step(hint: "Bright eyes glancing over her shoulder", lines: [
-                arc(40, 42, 3, 2.5), arc(52, 42, 3, 2.5),
-                curve((36, 37), (41, 36), (44, 37)),
-                curve((49, 37), (53, 36), (56, 37)),
+            Step(hint: "Bright eyes looking right back over her shoulder", lines: [
+                curve((35, 39), (39, 36.8), (43, 39)),
+                curve((35, 39), (39, 41), (43, 39)),
+                arc(38.5, 39, 1.6, 1.6),
+                curve((48, 39.5), (52.5, 37.2), (56.5, 39.5)),
+                curve((48, 39.5), (52.5, 41.5), (56.5, 39.5)),
+                arc(52, 39.5, 1.6, 1.6),
+                curve((34, 34.5), (39, 33), (43, 34.5)),
+                curve((48, 34.8), (53, 33.2), (57, 35)),
             ]),
-            Step(hint: "A little nose and soft parted lips", lines: [
-                curve((44, 43), (42, 49), (46, 50)),
-                curve((41, 55), (46, 57), (51, 55)),
+            Step(hint: "A soft little nose and gentle parted lips", lines: [
+                curve((44, 39), (41, 46), (44.5, 47.5)),
+                curve((39, 52), (43, 51), (47, 52.5)),
+                curve((39.5, 52.5), (43, 55), (47, 52.8)),
             ]),
-            Step(hint: "The famous gleaming pearl earring and collar", lines: [
-                arc(61, 57, 4.5, 4.5),
-                curve((38, 60), (26, 74), (20, 92)),
-                curve((56, 62), (68, 76), (76, 92)),
-                curve((36, 72), (50, 78), (62, 72)),
+            Step(hint: "Her gleaming pearl earring and turned shoulder", lines: [
+                arc(59, 54, 4.5, 4.5),
+                arc(57.5, 52.5, 1.2, 1.2),
+                curve((39, 58), (26, 72), (20, 92)),
+                curve((54, 59), (66, 74), (74, 92)),
+                curve((36, 68), (47, 74), (58, 67)),
             ]),
         ]),
     ]
