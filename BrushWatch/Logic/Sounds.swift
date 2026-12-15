@@ -50,6 +50,13 @@ final class Sounds {
         case museumGems = "music_museum_gems.m4a"
         case museumFossils = "music_museum_fossils.m4a"
         case museumSea = "music_crystal_cave.m4a"
+        /// Art Class themes (CC0, picked randomly on entry); sources and credits are in README.md.
+        case artCalmPiano = "music_art_calm_piano.m4a"
+        case artAppleCider = "music_art_apple_cider.m4a"
+        case artEmptyStretch = "music_art_empty_stretch.m4a"
+
+        static let artTracks: [Track] = [.artCalmPiano, .artAppleCider, .artEmptyStretch]
+        static func randomArtTrack() -> Track { artTracks.randomElement() ?? .artCalmPiano }
 
         static func museumTrack(for room: Exhibit.Wing?) -> Track {
             switch room {

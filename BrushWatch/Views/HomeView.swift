@@ -51,6 +51,8 @@ struct HomeView: View {
     @State private var moonReveal: MoonRock?
     /// The museum is open; the pet shrinks and hops in through its little entrance (at `entranceFrame`).
     @State private var inMuseum = false
+    /// Randomly chosen CC0 track for the current Art Class session.
+    @State private var artTrack: Sounds.Track = .randomArtTrack()
     @State private var entranceFrame: CGRect = .zero
     /// Debug builds: the 🐞 menu is hidden until the pet is tapped in the secret rhythm (see `secretTap`).
     @AppStorage("debugMenuShown") private var debugShown = false
@@ -305,8 +307,9 @@ struct TractorTrip: Identifiable {
         }
         .foregroundStyle(Color.ink)
         .onChange(of: store.giantReady, initial: true) { _, ready in if ready { becomeGiant() } }
-        // Space music while the pet is up there (the Moon included, and as a giant); the museum has its own.
-        .onChange(of: inMuseum ? Sounds.Track.museum : store.state.inSpace || giant ? .space : .home, initial: true) { _, track in
+        // Space music while the pet is up there (the Moon included, and as a giant); museum & Art Class have their own.
+        .onChange(of: art) { _, open in if open { artTrack = .randomArtTrack() } }
+        .onChange(of: inMuseum ? Sounds.Track.museum : art ? artTrack : store.state.inSpace || giant ? .space : .home, initial: true) { _, track in
             Sounds.shared.setHomeTrack(track)
         }
         .task {

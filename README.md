@@ -110,3 +110,13 @@ All tracks below are CC0 from OpenGameArt, encoded to AAC at 128 kbps / 44.1 kHz
 | Crystal Cave | [Happy Lullaby (song17)](https://opengameart.org/node/20594) | The Cynic Project / cynicmusic.com / pixelsphere.org | `music_museum_gems.m4a` |
 | Dino Dig | [Jungle Simple Style 1](https://opengameart.org/content/jungle-simple-style-1) | Tozan | `music_museum_fossils.m4a` |
 | Under the Sea | [Crystal Cave (song18)](https://opengameart.org/content/crystal-cave-song18) | The Cynic Project / cynicmusic.com / pixelsphere.org | `music_crystal_cave.m4a` |
+
+### Art Class music
+
+Opening Art Class picks one of three CC0 tracks from OpenGameArt at random (encoded to 128 kbps AAC / 44.1 kHz stereo and level matched to about −19.15 LUFS), crossfading back to home/space music on exit:
+
+| Track | Artist | Bundled file |
+| --- | --- | --- |
+| [Calm Piano 1 (Vaporware)](https://opengameart.org/content/calm-piano-1-vaporware) | The Cynic Project / cynicmusic.com / pixelsphere.org | `music_art_calm_piano.m4a` |
+| [Apple Cider](https://opengameart.org/content/apple-cider) | Zane Little Music | `music_art_apple_cider.m4a` |
+| [Empty Stretch](https://opengameart.org/content/empty-stretch) | Zane Little Music | `music_art_empty_stretch.m4a` |
