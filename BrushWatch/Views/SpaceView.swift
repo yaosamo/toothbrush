@@ -403,24 +403,14 @@ struct MoonSurfaceBackground: View {
     }
 }
 
-/// A museum piece shown big: when it's found ("To the museum"), or up close in the museum (it slowly turns
-/// in 3D; drag or tap to spin it, tap outside or Back to put it back).
+/// A moon rock shown big: when it's found ("To the museum"), or up close in the museum (it slowly turns
+/// in the light; tap it to spin it, tap outside or Back to put it back).
 struct MoonRockReveal: View {
     let rock: MoonRock
     var closeUp = false
     let onPlace: () -> Void
     @State private var shown = false
-    @State private var spinBase = 0.0
-    @State private var spinStart = 0.0
-    @State private var spinAmount = 0.0
-    @State private var dragDelta = 0.0
-
-    private func spinExtra(at t: TimeInterval) -> Double {
-        guard spinAmount > 0 else { return spinBase }
-        let p = min(1, max(0, (t - spinStart) / 0.85))
-        let ease = 1 - pow(1 - p, 3)
-        return spinBase + spinAmount * ease
-    }
+    @State private var spins = 0.0
 
     var body: some View {
         ZStack {
@@ -428,34 +418,23 @@ struct MoonRockReveal: View {
                 .onTapGesture { if closeUp { onPlace() } }
             VStack(spacing: 14) {
                 Text(rock.isGem ? (closeUp ? "GEMSTONE" : "GEMSTONE!") : rock.isFossil ? (closeUp ? "FOSSIL" : "FOSSIL!") : rock.isShell ? (closeUp ? "FROM THE SEA" : "FROM THE SEA!") : rock.isTreasure ? (closeUp ? "DUG UP" : "TREASURE!") : (closeUp ? "FROM THE MOON" : "MOON ROCK!")).font(.pixel(closeUp ? 20 : 26))
-                let big: CGFloat = closeUp ? 250 : 175
+                let big: CGFloat = closeUp ? 190 : 120
                 TimelineView(.animation(minimumInterval: 1 / 30)) { ctx in
                     let t = ctx.date.timeIntervalSinceReferenceDate
-                    let angle = t * (closeUp ? 0.95 : 1.15) + spinExtra(at: t) + dragDelta
-                    let bob = sin(t * 2.4) * 1.0
-                    let blinking = !rock.blink.isEmpty && Int(t / 0.45) % 2 == 1
-                    MoonRockStackView(rock: rock, size: big, angle: angle, bob: bob, blinking: blinking)
+                    MoonRockView(rock: rock, size: big)
+                        .offset(y: CGFloat(sin(t * 2)) * 5)
+                        // Up close it turns slowly, catching the light.
+                        .rotation3DEffect(.degrees(closeUp ? sin(t * 0.8) * 28 + spins : 0), axis: (x: 0, y: 1, z: 0))
+                        .background(
+                            Circle().fill(rock.rarity.color.opacity(0.35)).frame(width: big * 1.4, height: big * 1.4)
+                                .scaleEffect(1 + 0.06 * sin(t * 3))
+                        )
                 }
-                .frame(width: big, height: big)
+                .frame(width: big * 1.5, height: big * 1.4)
                 .contentShape(Rectangle())
-                .gesture(
-                    DragGesture(minimumDistance: 6)
-                        .onChanged { v in
-                            guard closeUp else { return }
-                            dragDelta = Double(v.translation.width) * 0.02
-                        }
-                        .onEnded { v in
-                            guard closeUp else { return }
-                            spinBase += Double(v.translation.width) * 0.02
-                            dragDelta = 0
-                        }
-                )
                 .onTapGesture {
                     guard closeUp else { return }
-                    let now = Date().timeIntervalSinceReferenceDate
-                    spinBase = spinExtra(at: now)
-                    spinStart = now
-                    spinAmount = .pi * 2
+                    withAnimation(.easeOut(duration: 0.9)) { spins += 360 }
                     Sounds.shared.play(.pop)
                 }
                 .accessibilityIdentifier(closeUp ? "rock.closeup" : "rock.reveal")
